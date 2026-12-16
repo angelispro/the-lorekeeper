@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.74.3 (public beta)
+
+- **The Gothic voice suits any gothic world.** Its creature lore, Size Up lines and personas speak of the lake town, the deep wood and the wagon folk, not one published setting's places and people.
+
 ## 1.74.2 (public beta)
 
 - **Getting started asks for a style.** Norse, Gothic, The Lich or your own, in place of three published campaigns. A style sets the look, the names given to nameless people and how lore is told.

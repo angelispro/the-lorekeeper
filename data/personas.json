@@ -3146,7 +3146,7 @@
       "Valeriu"
      ],
      "epithet": [
-      "Who Drowned in the Ivlis",
+      "Who Drowned in the River",
       "the Unburied",
       "the Long Dead",
       "of the Third Pew",
@@ -3730,7 +3730,7 @@
       "Belena"
      ],
      "epithet": [
-      "of the Svalich Woods",
+      "of the Deep Wood",
       "Root-Fed",
       "Who Drinks the Rain Red",
       "the Needled",
@@ -3829,7 +3829,7 @@
      "[!vistani] the neighbour who informed on them paid back in kind",
      "one honest coin",
      "[!vistani] the wolves fed on someone else's livestock",
-     "to die in bed, which is ambition enough in Barovia",
+     "to die in bed, which is ambition enough in this valley",
      "a sweetheart who will not be taken at dusk",
      "[!vistani] the family graves kept safe from diggers",
      "work that does not involve corpses",
@@ -3849,7 +3849,7 @@
      "[!vistani] where an unmarked grave lies behind the mill, and who is in it",
      "[!vistani] that the tithe was paid with a neighbour's chickens",
      "that they once laughed at a funeral and still cannot stop",
-     "[!vistani] how much is still owed to a Vistana who never forgets a debt",
+     "[!vistani] how much is still owed to a wagon-woman who never forgets a debt",
      "that the last confession they made was a lie from start to finish",
      "[!vistani] that the garlic over the door is mostly onion",
      "[!vistani] that they opened the shutters one night because something asked politely",
@@ -3858,13 +3858,13 @@
      "that they have watered the wine for years and nobody has noticed",
      "[!vistani] that they moved a boundary stone three paces in the night",
      "[!vistani] which neighbour really started the fire, because it was them",
-     "[!vistani] that they stopped believing in the Morninglord years ago and go to church out of habit",
+     "[!vistani] that they stopped believing in the dawn god years ago and go to church out of habit",
      "that years ago they sold a lock of a child's hair to a stranger at the crossroads",
      "that the dog did not die of old age",
      "that they cannot picture their mother's face, and fear there is no soul left to remember with",
      "that the debt to the gravedigger was settled in a way neither of them will mention",
      "[!vistani] that a letter to someone lost in the Mists sits unsent under the floorboards",
-     "that the wedding ring on their finger came off a corpse in the Svalich Woods",
+     "that the wedding ring on their finger came off a corpse in the deep wood",
      "the name of the guard who takes bribes, and how much",
      "[vistani] which card was palmed during the last reading, and why",
      "[vistani] who it was that followed the caravan into the Mists one autumn and was not with it on the far side",
@@ -3874,7 +3874,7 @@
     ],
     "ties": [
      "[!vistani] {first} is the third cousin of a burgomaster who has never once admitted it.",
-     "[!vistani] {first} owes a Vistani caravan a favour and lies awake wondering what it will be.",
+     "[!vistani] {first} owes a wagon-folk caravan a favour and lies awake wondering what it will be.",
      "{first} buried both parents in one spring and the dog the next, and grieved the dog more openly.",
      "{first} shares a roof with a grandmother who speaks to the dead and is, worryingly, answered.",
      "[!vistani] {first} courted the gravedigger's daughter until the gravedigger measured them for a coffin, as a joke.",
@@ -3888,7 +3888,7 @@
      "{first} is married to someone who walks at night and comes home with muddy boots and no explanation.",
      "[!vistani] {first} is the only survivor of a family of nine, and the village finds that suspicious.",
      "[!vistani] {first} has a sibling on guard duty in another village and writes letters that are never answered.",
-     "[!vistani] {first} once traded with the Vistani and has been cheated, fairly, ever since.",
+     "[!vistani] {first} once traded with the wagon folk and has been cheated, fairly, ever since.",
      "[vistani] {first} rides in the third wagon of a caravan whose elder has never once explained a decision.",
      "[vistani] {first} is promised to a cousin from another camp and has opinions about it.",
      "[vistani] {first} shares a fire with a grandmother who reads the cards and is never wrong about bad news.",
@@ -4043,7 +4043,7 @@
      "[devil] {first} keeps a ledger of every villager who ever wished aloud for anything.",
      "{first} keeps score against a rival fiend two villages over.",
      "{first} was summoned by a desperate miller three generations ago and never quite left.",
-     "[devil] {first} is unfailingly courteous to the Vistani, because the Vistani read the small print.",
+     "[devil] {first} is unfailingly courteous to the wagon folk, because the wagon folk read the small print.",
      "[devil] {first} visits deathbeds uninvited and always brings excellent wine.",
      "[demon] {first} was trapped in the valley by a summoning gone wrong and blames everyone it meets.",
      "{first} haunts the crossroads outside a village where the gallows still creaks."
@@ -4132,7 +4132,7 @@
      "{first} fears the wolves of the valley because they never come alone.",
      "{first} once let a band of adventurers sleep in its cave and still has their forgotten kettle.",
      "{first} watches the castle lights from the high ridge and never goes closer.",
-     "{first} owes a Vistani grandmother a debt it cannot name and repays it in firewood.",
+     "{first} owes a wagon-folk grandmother a debt it cannot name and repays it in firewood.",
      "{first} is hunted every few winters by a burgomaster who wants its head over the hearth."
     ],
     "wins": [
@@ -4187,7 +4187,7 @@
      "{first} was chained beneath a mountain so long ago that the villages above forgot it was there.",
      "{first} keeps a burgomaster's family line in tribute and has outlived nine of them.",
      "{first} fought a silver wyrm in the valley's youth and still bears the scars.",
-     "{first} sleeps on a hoard that includes a Vistani wagon wheel it refuses to explain.",
+     "{first} sleeps on a hoard that includes a painted wagon wheel it refuses to explain.",
      "{first} fears the lord in the castle, who once looked at it and was not afraid.",
      "{first} was promised freedom by a voice in the dark and is still waiting for it.",
      "{first} counts the bells of a ruined church each night as though they were coins.",
@@ -4244,7 +4244,7 @@
     "ties": [
      "{first} crawled out of a sealed vault high in the mountains and still hears it calling.",
      "{first} wears the memories of a dead wizard and cannot always tell which are its own.",
-     "{first} trades secrets with a Vistani seer who never looks at it directly.",
+     "{first} trades secrets with a wagon-folk seer who never looks at it directly.",
      "{first} haunts an abandoned scriptorium and rewrites the books at night.",
      "{first} fears the lord in the castle, who listened to the same whispers and was not broken by them.",
      "{first} has been feeding on one village's nightmares and keeps them carefully frightened.",
@@ -4302,11 +4302,11 @@
     "ties": [
      "{first} has guarded the same rotten bridge for so long that travellers leave it bread.",
      "{first} was born in a wizard's menagerie and escaped when the tower fell.",
-     "{first} wars with the wolves of the Svalich Woods over every deer and every traveller.",
+     "{first} wars with the wolves of the deep wood over every deer and every traveller.",
      "{first} mimics the voices of drowned children and is ashamed of how well it works.",
      "{first} shares a cave with a hermit who believes it is a large and friendly dog.",
      "{first} fears the lord in the castle, whose wolves are bigger than they ought to be.",
-     "{first} leaves the Vistani alone because they once left it a lamb and a warning.",
+     "{first} leaves the wagon folk alone because they once left it a lamb and a warning.",
      "{first} lost an eye to a hunter from the village and remembers his smell."
     ],
     "wins": [
@@ -4364,7 +4364,7 @@
      "{first} fears the lord in the castle, who mocked its prayers and was not struck down.",
      "{first} lights candles in a ruined chapel every evening and has never missed one.",
      "{first} lost its wings in a fight it no longer remembers winning or losing.",
-     "{first} trusts the Vistani more than the clergy and is ashamed of it.",
+     "{first} trusts the wagon folk more than the clergy and is ashamed of it.",
      "{first} weeps rain whenever a child dies in the valley, and it rains often."
     ],
     "wins": [
@@ -4538,7 +4538,7 @@
      "{first} fears the lord in the castle, whose will moves the weather more surely than its own.",
      "{first} rattles the shutters of one particular house because a child there once spoke to it kindly.",
      "{first} sleeps in the riverbed and rises whenever the water runs red.",
-     "{first} was sealed in a jar by a Vistani tinker and sold three times before it broke free.",
+     "{first} was sealed in a jar by a wagon-folk tinker and sold three times before it broke free.",
      "{first} guards a mountain pass out of habit long after its orders were forgotten."
     ],
     "wins": [

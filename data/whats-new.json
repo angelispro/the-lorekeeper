@@ -2,6 +2,16 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.74.3",
+      "items": [
+        {
+          "id": "gothic-anywhere",
+          "text": "The Gothic voice speaks of the lake town and the deep wood, so it suits any gothic world.",
+          "show": "settings"
+        }
+      ]
+    },
+    {
       "version": "1.74.2",
       "items": [
         {
