@@ -286,6 +286,8 @@ globalThis.Lorekeeper ??= {};
     // `more` is the action's 2 lower in a fight (1.27.0), as the GM's client grades it.
     const shift = (L.setting("healthSizeUp") !== false ? L.healthShiftOf(tokenDoc?.actor).shift : 0) + (Number(more) || 0);
     const dcs = L.dcsWithFame(ruled ?? L.faceDcs(record, subject?.key, L.dcsSetting()), shift);
+    // 1.73.1: on a body the first band is given, so the roll is for the second.
+    if (L.isBody(tokenDoc?.actor)) return Math.max(1, L.autopsyDcs(dcs).learned - ((character ? L.homeGround(record, subject?.key, character.id) : null)?.bonus ?? 0));
     const home = character ? L.homeGround(record, subject?.key, character.id) : null;
     return Math.max(1, (Number(dcs?.common) || L.DEFAULT_DCS.common) - (home?.bonus ?? 0));
   };
@@ -487,7 +489,7 @@ globalThis.Lorekeeper ??= {};
    */
   const misjudgedFor = new Set();
   const misjudgeNow = async ({ message, row, character, tokenDoc, foeName, combat = null, flag = {} }) => {
-    if (row?.natural !== 1 || message?.flags?.[L.ID]?.sizeUp?.trial || !character || !tokenDoc) return [];
+    if (row?.natural !== 1 || L.isBody(tokenDoc?.actor) || message?.flags?.[L.ID]?.sizeUp?.trial || !character || !tokenDoc) return [];
     const key = row.id ?? message?.id ?? null;
     if (key && misjudgedFor.has(key)) return [];
     if (key) misjudgedFor.add(key);
@@ -591,9 +593,11 @@ globalThis.Lorekeeper ??= {};
     const health = L.setting("healthSizeUp") !== false ? L.healthShiftOf(actor) : { stage: null, shift: 0 };
     // The action in a fight (1.27.0): every band 2 lower, on top of health; the card says so.
     const actionShift = L.actionShift({ action: flag.action, inFight: !!fightNow });
-    const dcs = L.dcsWithFame(parsed?.dcs ?? L.faceDcs(record, subject.key, L.dcsSetting()), health.shift + actionShift);
+    const body = L.isBody(actor);
+    const living = L.dcsWithFame(parsed?.dcs ?? L.faceDcs(record, subject.key, L.dcsSetting()), health.shift + actionShift);
+    const dcs = body ? L.autopsyDcs(living) : living;   // 1.73.1: a body is opened up, not sized up
     // Names no one: a masked face is told as its alias elsewhere on the card, and the token name would give it away.
-    const healthSaid = [L.healthLine(health, { t }), actionShift ? t("LOREKEEPER.SizeAction.Lower", { n: -actionShift }) : ""].filter(Boolean).join(" ");
+    const healthSaid = [L.healthLine(health, { t }), actionShift ? t("LOREKEEPER.SizeAction.Lower", { n: -actionShift }) : "", body ? t("LOREKEEPER.Autopsy.Line", { n: L.AUTOPSY_HARDER }) : ""].filter(Boolean).join(" ");
     const home = L.homeGround(record, subject.key, character.id);
     // Who is asking matters (0.180.0): a reader who knows the calling from the inside reads a person better.
     const kinRole = flag.social && (!fightOf(tokenDoc) || flag.action) && !L.isBody(actor) && L.setting("kinReads") !== false && L.readablePerson(actor) ? L.kinRole(L.statTraits(actor, { name: tokenDoc.name }), tokenDoc.name) : null;
@@ -794,7 +798,7 @@ globalThis.Lorekeeper ??= {};
     if (personaNow && !personaNow.face && !fightOf(tokenDoc) && L.setting("personaLore") !== false) {
       const own = L.personaLoreNow(tokenDoc);
       const bands = Object.fromEntries(L.BANDS.map((b) => [b, own[b]?.length ? own[b] : (harvested?.[b] ?? [])]));
-      const band = L.earnedBand({ total, skill: row.skill, natural: flag.social ? row.skill : L.naturalSkill(subject, parsed), dcs }).band;
+      const band = L.earnedBand({ total, skill: row.skill, natural: flag.social || body ? row.skill : L.naturalSkill(subject, parsed), dcs }).band;
       const upto = band ? L.BANDS.slice(0, L.BANDS.indexOf(band) + 1) : [];
       const said = L.sayClues(Object.fromEntries(upto.map((b) => [b, bands[b] ?? []])), { total, dcs, skill: row.skill, seed: tokenDoc.uuid ?? subject.key, t });
       let intro = t("LOREKEEPER.Glimpse.Intro", { name: tokenDoc.name, look: flag.look || L.creatureLook(actor, { labels: labels(), t }) });
@@ -809,7 +813,7 @@ globalThis.Lorekeeper ??= {};
       return true;
     }
     // Insight rolled at a person with no profile: the ordinary read, Insight counted as natural so nothing is dropped for the module's own choice.
-    const natural = flag.social ? row.skill : L.naturalSkill(subject, parsed);
+    const natural = flag.social || body ? row.skill : L.naturalSkill(subject, parsed);
     const level = Number(character?.system?.details?.level ?? 0) || null;
     // 1.51.0 (a rehearsal: a dragon at 0 HP, defeated on the tracker, still read "looks deadly" beside "Right now: down"): the down are no danger.
     const down = Number(actor.system?.attributes?.hp?.value) <= 0 || !!tokenDoc.combatant?.defeated || !!actor.statuses?.has?.("dead");
@@ -820,7 +824,7 @@ globalThis.Lorekeeper ??= {};
     // What the party is chasing comes first (0.111.0, 26A): a clue naming a face they pulled string to from this one.
     const chased = L.chasedFaces(record, subject.key);
     const prefer = chased.length ? (s) => L.touchesChase(s, chased).length > 0 : null;
-    const clue = L.clueModeOn() && glimpse.band ? L.cluesFor({ band: glimpse.band, total, dcs, harvested, entryBands: entry?.bands ?? {}, viewerId: row.userId ?? null, prefer }) : null;
+    const clue = L.clueModeOn() && glimpse.band ? (body ? L.autopsyClues : L.cluesFor)({ band: glimpse.band, total, dcs, harvested, entryBands: entry?.bands ?? {}, viewerId: row.userId ?? null, prefer }) : null;
     if (clue) glimpse.texts = clue.texts;
     const chaseHit = [...new Set(Object.values(glimpse.texts).flat().flatMap((s) => L.touchesChase(s, chased).map((c) => c.name)))];
     const tiers = L.tierPips({ earned: glimpse.band, held: heldBefore });
@@ -933,7 +937,7 @@ globalThis.Lorekeeper ??= {};
       await L.saveRecord(L.stampSizeUp(rec, subject.key, characterKey, new Date().toISOString()));
     });
     if (seenKept || combat) { try { await L.syncSubject(L.getRecord(), subject.key); } catch (err) { warn("could not write The Lore", err); } }
-    L.rememberSizeUp?.(L.sizeUpMemory, { actorId: character.id, skill: row.skill, flag, earned: glimpse.band, at: Date.now() });
+    L.rememberSizeUp?.(L.sizeUpMemory, { actorId: character.id, skill: row.skill, flag, earned: body && glimpse.band === "common" ? null : glimpse.band, at: Date.now() });
     // The row stays on the card: the GM may still whisper more or write a ruling.
     return true;
   };

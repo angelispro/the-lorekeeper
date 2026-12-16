@@ -6314,6 +6314,7 @@
   "LOREKEEPER.SizeAction.socialTells": "Their mood, what they want, how they feel about you, whether they lie.",
   "LOREKEEPER.SizeAction.combatTells": "Their weak spots and weakest save, how they fight, their wounds and nerve.",
   "LOREKEEPER.SizeAction.Cancel": "Not now",
+  "LOREKEEPER.Autopsy.Line": "The body lies open: the first answer is given, the rest is {n} harder.",
   "LOREKEEPER.SizeAction.Lower": "Taking the action: every DC is {n} lower.",
   "LOREKEEPER.SizeAction.AddTitle": "Size Up as an action",
   "LOREKEEPER.SizeAction.AddAsk": "{count} sheets carry a Size Up with no action use yet: {names}. Add it? The quick bonus action use stays as it is.",

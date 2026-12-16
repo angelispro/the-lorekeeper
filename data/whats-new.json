@@ -2,6 +2,17 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.75.0",
+      "items": [
+        {
+          "id": "size-up-autopsy-public",
+          "text": "Size Up on the dead is an autopsy. The creature's first answer is given whatever the roll, whole; the other two come from the same roll at 5 harder than on the living. The skill, the lore and the card are the ones any Size Up uses, and the card says so.",
+          "show": "settings",
+          "group": "sizeup"
+        }
+      ]
+    },
+    {
       "version": "1.74.3",
       "items": [
         {

@@ -414,7 +414,13 @@ globalThis.Lorekeeper ??= {};
   L.inkStep = (words) => Math.min(60, 1500 / Math.max(1, words));
 
   /** A body: a creature at no hit points, looked at anew whatever was read of it in the fight. */
-  L.isBody = (actor) => { const hp = Number(actor?.system?.attributes?.hp?.value); return !!actor && Number.isFinite(hp) && hp <= 0; };
+  L.isBody = (actor) => { const hp = Number(actor?.system?.attributes?.hp?.value); return !!actor && (Number.isFinite(hp) && hp <= 0 || !!actor.statuses?.has?.("dead")); };
+  /**
+   * 1.73.1, the owner: sizing up the dead is an autopsy. The first band is given whatever the roll; each of the other two is this
+   * much harder than on the living. The lore and the skill are the ones any Size Up of the creature uses.
+   */
+  L.AUTOPSY_HARDER = 5;
+  L.autopsyDcs = (dcs = L.DEFAULT_DCS) => ({ ...L.dcsWithFame(dcs, L.AUTOPSY_HARDER), common: -99 });
   /** Did this update drop a creature to nothing? */
   L.fellNow = (changed) => { const v = changed?.system?.attributes?.hp?.value; return typeof v === "number" && v <= 0; };
   /** The mystery list without the fallen creature's kind. */
@@ -1133,6 +1139,13 @@ globalThis.Lorekeeper ??= {};
     for (const o of open) for (const s of o.fresh) if (n > 0 && !o.take.includes(s)) { o.take.push(s); n -= 1; }
     for (const o of open) if (o.take.length) { texts[o.b] = o.take; partial[o.b] = o.fresh.length > o.take.length; }
     return { texts, partial, totals };
+  };
+  /** An autopsy's clues (1.73.1): the first band whole, and the roll's own clues spent on the deeper bands alone. */
+  L.autopsyClues = ({ band = null, harvested = {}, ...rest } = {}) => {
+    const given = L.cluesFor({ ...rest, band: "common", harvested, count: Infinity });
+    if (!band || band === "common") return given;
+    const deep = L.cluesFor({ ...rest, band, harvested: { ...harvested, common: [] } });
+    return { texts: { ...given.texts, ...deep.texts }, partial: { ...given.partial, ...deep.partial }, totals: given.totals };
   };
   /**
    * How much of a face the party knows, by its clues (0.88.0): each band's known and total, for the dossier's "4 of 9". Null
@@ -1874,7 +1887,7 @@ globalThis.Lorekeeper ??= {};
   L.HEALTH_SHIFT = { fresh: 2, scratched: 2, hurt: 0, bloodied: -2, failing: -4 };
   L.healthShiftOf = (actor) => {
     const hp = actor?.system?.attributes?.hp, value = Number(hp?.value), max = Number(hp?.effectiveMax ?? hp?.max);
-    if (!Number.isFinite(value) || !(max > 0) || value <= 0) return { stage: null, shift: 0 };
+    if (!Number.isFinite(value) || !(max > 0) || L.isBody(actor)) return { stage: null, shift: 0 };   // 1.75.0: marked dead with hit points left is no "Unhurt"
     const stage = value >= max ? "fresh" : L.woundStage(actor);
     return { stage, shift: L.HEALTH_SHIFT[stage] ?? 0 };
   };

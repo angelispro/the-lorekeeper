@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.75.0 (public beta)
+
+From 1.74, a reload is enough.
+
+- **Size Up on the dead is an autopsy.** The creature's first answer is given whatever the roll, whole; the other two come from the same roll at 5 harder than on the living (with the standard 10 / 15 / 20, a 20 and a 25). The card says so.
+- A creature marked dead on the tracker or its token counts as a body too, whatever hit points it has left, and a natural 1 on a body no longer leaves the reader Misjudged.
+
 ## 1.74.3 (public beta)
 
 - **The Gothic voice suits any gothic world.** Its creature lore, Size Up lines and personas speak of the lake town, the deep wood and the wagon folk, not one published setting's places and people.
