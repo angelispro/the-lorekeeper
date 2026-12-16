@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.74.1 (public beta)
+
+- **Size Up has its own picture** on the sheet and in Items, where the first public version used one of Foundry's icons.
+
 ## 1.74.0 (public beta)
 
 - **GM-only data is safe from the first minute.** In a brand-new world, two modules setting up their GM-only files at the same moment could miss each other's, and one then kept its secrets where players' browsers could read them. Fixed.

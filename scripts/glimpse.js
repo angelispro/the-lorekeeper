@@ -437,7 +437,7 @@ globalThis.Lorekeeper ??= {};
   L.SIZE_UP_ACTION = SIZE_UP_ACTION;
   L.ACTION_DC_DROP = 2;
   // 1.29.1, the owner's art: a raider's eye under the axe, in place of Foundry's yellow target.
-  L.SIZE_UP_IMG = "icons/magic/perception/eye-ringed-glow-angry-red.webp";
+  L.SIZE_UP_IMG = `modules/${L.ID}/assets/size-up.webp`;
   L.SIZE_UP_OLD_IMG = "icons/skills/targeting/target-glowing-yellow.webp";
   // 1.29.1, the owner: "the bonus action can be used and the other is for what we talked about". The two uses named for what they
   // are in dnd5e's picker, and the description says what an NPC gets. The names they had before, swapped by Give Size Up.
