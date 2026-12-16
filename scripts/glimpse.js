@@ -806,7 +806,7 @@ globalThis.Lorekeeper ??= {};
 
   /**
    * Whether a read may say no tales are told of them (0.127.0, review): nothing found, the pages were read, and the campaign's
-   * book is not Example Campaigns' with that module off (examplesMissingFor where it is known, else that test alone).
+   * book is not the companion module' with that module off (examplesMissingFor where it is known, else that test alone).
    */
   L.noLoreFound = ({ harvested = null, failed = false } = {}) => !L.BANDS.some((b) => harvested?.[b]?.length) && !failed
     && !(L.examplesMissingFor?.() ?? (!!L.isExamplesFile?.(L.packById?.(L.campaignNow?.())?.profiles) && !L.examplesOn?.()));

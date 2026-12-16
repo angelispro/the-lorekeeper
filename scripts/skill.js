@@ -317,10 +317,11 @@ globalThis.Lorekeeper ??= {};
     return `<div class="lk-pc">${head}${folds}${missing}${every}</div>`;
   };
   /** Step 1: how many faces still owe a profile, Fill from the book (when the campaign has one) and Paste profiles. */
-  L.gapsProfilesHtml = ({ owed = null, book = null, off = false, t = (k) => k } = {}) => {
+  L.gapsProfilesHtml = ({ owed = null, book = null, off = false, books = true, t = (k) => k } = {}) => {
     const count = owed === null ? t("LOREKEEPER.Gaps.Counting") : owed ? t("LOREKEEPER.Gaps.Owed", { n: owed }) : t("LOREKEEPER.Gaps.NoneOwed");
-    // 0.127.0 (review): `off`, the book's profiles are in an Example Campaigns that is off here: said instead of From {book}.
-    const fill = `<div class="lk-set-row lk-set-tool"><span class="lk-set-words"><b>${esc(t("LOREKEEPER.Fill.Button"))}</b><small>${esc(book && off ? t("LOREKEEPER.Fill.ExamplesOff", { book }) : book ? t("LOREKEEPER.Gaps.FillFrom", { book }) : t("LOREKEEPER.Gaps.NoBook"))}</small></span>`
+    // 0.127.0 (review): `off`, the book's profiles are in the companion module that is off here: said instead of From {book}.
+    // 1.74.2: with no book of profiles to fill from at all, that row is left out.
+    const fill = !books ? "" : `<div class="lk-set-row lk-set-tool"><span class="lk-set-words"><b>${esc(t("LOREKEEPER.Fill.Button"))}</b><small>${esc(book && off ? t("LOREKEEPER.Fill.ExamplesOff", { book }) : book ? t("LOREKEEPER.Gaps.FillFrom", { book }) : t("LOREKEEPER.Gaps.NoBook"))}</small></span>`
       + `<button type="button" data-action="gapsFill"><i class="fa-solid fa-feather"></i> ${esc(t("LOREKEEPER.Tools.Run"))}</button></div>`;
     const paste = `<div class="lk-set-row lk-set-tool"><span class="lk-set-words"><b>${esc(t("LOREKEEPER.Import.Button"))}</b><small>${esc(t("LOREKEEPER.Import.LeadAi"))}</small></span>`
       + `<button type="button" data-action="gapsPaste"><i class="fa-solid fa-file-import"></i> ${esc(t("LOREKEEPER.Tools.Open"))}</button></div>`;

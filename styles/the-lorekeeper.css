@@ -4102,7 +4102,7 @@ body.lk-book-scholar .lk-bboard-title, body:not(.lk-book-norse, .lk-book-gothic,
 /* ---- a face's page as a book spread (pages A): the face on the left leaf, what is known on the right; the docked narrow
    page keeps one leaf. Only on paper (the light surface); a dark look keeps its plate. ---- */
 body { --lkb-rule-text: "❦"; }
-body.lk-book-norse { --lkb-rule-text: "ᛚᛟᚱᛖ · ᛟᚠ · ᚦᛖ · ᛊᛖᚱᛈᛖᚾᛏ · ᛊᛖᚨ"; }
+body.lk-book-norse { --lkb-rule-text: "ᛚᛟᚱᛖ · ᛟᚠ · ᚦᛖ · ᚷᚱᛖᛃ · ᛊᛖᚨ"; }
 body.lk-book-gothic { --lkb-rule-text: "✠"; }
 body.lk-book-lich { --lkb-rule-text: "◈"; }
 .application.lorekeeper.lorekeeper-dossier[data-lk-surface="light"] > .window-content { background: #efe5cf var(--lkb-paper) 0 0 / 420px; }

@@ -376,6 +376,10 @@ globalThis.Lorekeeper ??= {};
   /** A pack's title: the module's words for the three built in, a pack's own for another module's. */
   L.packTitle = (id, tr = t) => { const p = L.packById?.(id); return p?.titleKey ? tr(p.titleKey) : p?.title ?? String(id ?? ""); };
 
+  const STYLE_PROMPT = { raiders: "LOREKEEPER.Style.Prompt.raiders", strahd: "LOREKEEPER.Style.Prompt.strahd", vecna: "LOREKEEPER.Style.Prompt.vecna" };
+  /** The campaign as a writing prompt names it (1.74.2): a book by its title, a style as a kind of fantasy; "" for none. */
+  L.promptCampaign = (tr = t) => { const p = L.packById?.(L.campaignNow?.()); return !p ? "" : p.style ? tr(STYLE_PROMPT[p.id]) : L.packTitle(p.id, tr); };
+
   /** Every campaign the world's sources name, in the books' order (0.58.0: to say why there is no book). */
   L.booksNamed = (roots) => L.packsNamed(roots);
   /** What a campaign pack brings, for Settings (0.59.0): its title and a word for each part (profiles counted once read). */
@@ -386,7 +390,7 @@ globalThis.Lorekeeper ??= {};
     const n = read && typeof read === "object" && !read.then ? Object.keys(read).length : 0;
     // A voice of the GM's own by its name (review: a raw key showed).
     const voice = !p.voice ? null : p.voice.startsWith("custom:") ? L.installedVoices?.()?.find((v) => v.id === p.voice.slice(7))?.name ?? p.voice.slice(7) : t(`LOREKEEPER.Voice.${p.voice}`);
-    // 0.127.0 (review): profiles and factions in an Example Campaigns that is off are not listed as there; one tag says why.
+    // 0.127.0 (review): profiles and factions in the companion module that is off are not listed as there; one tag says why.
     const off = !!L.examplesMissingFor?.(id) && !L.examplesOn();
     return { id, title: L.packTitle(id), tags: [off ? t("LOREKEEPER.Campaign.ExamplesOff") : null, p.profiles && !off ? (n ? t("LOREKEEPER.Campaign.Profiles", { n }) : t("LOREKEEPER.Campaign.ProfilesAny")) : null, p.factionsFrom && !(off && p.factionsFrom === "book") ? t("LOREKEEPER.Campaign.Factions") : null,
       voice ? t("LOREKEEPER.Campaign.Voice", { voice }) : null, p.personas ? t("LOREKEEPER.Campaign.Personas") : null].filter(Boolean) };
@@ -404,6 +408,7 @@ globalThis.Lorekeeper ??= {};
   L.noBookLine = (roots, tr = t) => {
     const found = L.booksNamed(roots);
     if (found.length === 1) return "";
+    if (!L.PROFILE_BOOKS.length) return tr("LOREKEEPER.Review.NoBookStyle");
     const title = (b) => L.packTitle(b, tr);
     if (!found.length) return tr("LOREKEEPER.Review.NoBookNone", { names: L.PROFILE_BOOKS.map(title).join(", ") });
     return tr("LOREKEEPER.Review.NoBookMany", { names: `${found.slice(0, -1).map(title).join(", ")} ${tr("LOREKEEPER.Review.And")} ${title(found.at(-1))}` });
@@ -419,6 +424,8 @@ globalThis.Lorekeeper ??= {};
         // A pack installed from a file carries its profiles inline (0.60.0).
         const inline = L.packById?.(book)?.profiles;
         if (inline && typeof inline === "object") return structuredClone(inline);
+        // 1.74.2: a style has no book, so nothing is asked of the server.
+        if (L.packById?.(book)?.style) throw Object.assign(new Error(`no profile book ${book}`), { missing: true });
         const url = L.packById?.(book)?.profiles ?? `modules/${L.ID}/data/${book}-profiles.json`;
         // A book's profiles live in the examples module (0.90.0): without it on, there is no book, and nothing is fetched.
         if (L.isExamplesFile(url) && !L.examplesOn()) throw Object.assign(new Error(`no profile book ${book}`), { missing: true });
@@ -580,8 +587,8 @@ globalThis.Lorekeeper ??= {};
 
   /** After a read: offer the fill when faces owe a profile and a book is known. */
   L.offerFill = async ({ owing, book }) => {
-    if (!owing || !book) return false;
-    // 0.127.0 (review): a book in an Example Campaigns that is off has nothing to fill from: the GM is told why, not offered a fill that fails.
+    if (!owing || !book || !L.packById?.(book)?.profiles) return false;
+    // 0.127.0 (review): a book in the companion module that is off has nothing to fill from: the GM is told why, not offered a fill that fails.
     if (L.examplesMissingFor?.(book) && !L.examplesOn()) { ui.notifications?.warn?.(t("LOREKEEPER.Fill.ExamplesOff", { book: L.packTitle(book) })); return false; }
     const yes = await foundry.applications.api.DialogV2.confirm({
       window: { title: t("LOREKEEPER.Fill.Title") },

@@ -17,7 +17,7 @@ export const unholy = (type) => /^(undead|fiend)/i.test(String(type ?? "").trim(
 /**
  * The moment for one read: { key, sel } naming a moment in the bundle (Looks[key]) and what it plays, or null for the
  * old carved ring. look: a LOOKS entry; voice: the voice telling the read (L.voiceNameNow); raiders: a Raiders world with
- * the Example Campaigns module on (the Skald on Ormur's coil); vrWay: a VR_WAYS entry; type: the creature's type.
+ * the companion module module on (the Skald on Ormur's coil); vrWay: a VR_WAYS entry; type: the creature's type.
  */
 export function sizeUpMoment({ look = "voice", voice = "plain", raiders = false, vrWay = "light", type = "", band = "none" } = {}) {
   const tier = TIERS.includes(band) ? band : "none";

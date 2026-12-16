@@ -166,7 +166,7 @@ globalThis.Lorekeeper ??= {};
       lines.push(t("LOREKEEPER.Check.Book", { voice: facts.voice, size: facts.bookSize ?? 0 }));
       if (!facts.bookLoaded) warnings.push(t("LOREKEEPER.Check.BookMissing", { voice: facts.voice }));
     } else lines.push(t("LOREKEEPER.Check.BookOff"));
-    // 0.127.0 (review): Example Campaigns installed but off, or too old for its people's lore, is something to fix, never a green line beside "All is well".
+    // 0.127.0 (review): the companion module installed but off, or too old for its people's lore, is something to fix, never a green line beside "All is well".
     // Not installed at all is the GM's choice, so it stays the plain line it was.
     if (facts.examples) {
       const { title, on, version, installed } = facts.examples;
@@ -177,7 +177,7 @@ globalThis.Lorekeeper ??= {};
         if (version && L.compareVersions(version, L.EXAMPLES_LORE ?? "1.4.0") < 0) warnings.push(t("LOREKEEPER.Check.ExamplesOld", { title, version, needed: L.EXAMPLES_LORE ?? "1.4.0" }));
       }
     }
-    // 0.127.0 (review): Example Campaigns on while the sources name no one campaign, so none of it is read; the world's own name may say which.
+    // 0.127.0 (review): the companion module on while the sources name no one campaign, so none of it is read; the world's own name may say which.
     if (facts.examplesUnused) warnings.push(facts.examplesUnused.guess ? t("LOREKEEPER.Check.ExamplesUnusedGuess", { title: facts.examplesUnused.guess }) : t("LOREKEEPER.Check.ExamplesUnused"));
     lines.push(t(facts.midi ? "LOREKEEPER.Check.Midi" : "LOREKEEPER.Check.NoMidi"));
     // midi-qol is optional (0.90.0, sharing the module): its absence is a line, never a thing to fix.
@@ -398,12 +398,13 @@ globalThis.Lorekeeper ??= {};
    * One step of Getting started: its choices, each marked as chosen from the world's settings (the campaign the folders
    * name; the folders already ticked, else the largest offered; the voice; personas on or off).
    */
-  L.gettingStartedModel = ({ step = "campaign", packs = [], detected = null, sources = [], candidates = [], voices = [], settings = {}, examples = true } = {}) => {
+  L.gettingStartedModel = ({ step = "campaign", packs = [], detected = null, sources = [], candidates = [], voices = [], settings = {}, examples = true, style = false } = {}) => {
     const at = Math.max(0, L.GETTING_STARTED_STEPS.indexOf(step));
     const model = { step: L.GETTING_STARTED_STEPS[at], index: at + 1, total: L.GETTING_STARTED_STEPS.length - 1, multi: false, choices: [] };
     if (model.step === "campaign") {
       const set = settings.campaign ?? "auto";
       const chosen = set === "none" || packs.some((p) => p.id === set) ? set : (detected ?? "none");
+      model.style = !!style;
       // A book whose profiles are the examples module's says so while that module is off (0.90.0).
       model.choices = [...packs.map((p) => ({ value: p.id, label: p.title, found: p.id === detected, on: chosen === p.id, needsExamples: !examples && L.isExamplesFile?.(p.profiles) })), { value: "none", label: null, own: true, on: chosen === "none" }];
     } else if (model.step === "sources") {
@@ -430,16 +431,18 @@ globalThis.Lorekeeper ??= {};
   // What each voice sounds like (0.102.0, found in a blank world: the names alone told a new GM nothing). A voice of the GM's own has none.
   const VOICE_HINT = { auto: "LOREKEEPER.GettingStarted.VoiceHint.auto", sage: "LOREKEEPER.GettingStarted.VoiceHint.sage", skald: "LOREKEEPER.GettingStarted.VoiceHint.skald",
     vanrichten: "LOREKEEPER.GettingStarted.VoiceHint.vanrichten", off: "LOREKEEPER.GettingStarted.VoiceHint.off" };
+  // 1.74.2: without the companion module the first step asks for a style, not a published campaign.
+  const STYLE_HINT = { raiders: "LOREKEEPER.Style.Hint.raiders", strahd: "LOREKEEPER.Style.Hint.strahd", vecna: "LOREKEEPER.Style.Hint.vecna" };
   /** Getting started drawn: where it is, the question and what players see, the choices, Back, Skip setup, Next (Run them all and Finish at the end). */
-  L.gettingStartedHtml = (model, { t = (k) => k } = {}) => {
+  L.gettingStartedHtml = (model, { t = (k) => k, style = !!model.style } = {}) => {
     const e = L.escape;
-    const chips = L.GETTING_STARTED_STEPS.slice(0, -1).map((s, i) => `<span class="lk-gs-chip${i + 1 === model.index ? " on" : i + 1 < model.index ? " done" : ""}">${e(t(`LOREKEEPER.GettingStarted.StepName.${s}`))}</span>`).join("");
+    const chips = L.GETTING_STARTED_STEPS.slice(0, -1).map((s, i) => `<span class="lk-gs-chip${i + 1 === model.index ? " on" : i + 1 < model.index ? " done" : ""}">${e(t(s === "campaign" && style ? "LOREKEEPER.Style.Step" : `LOREKEEPER.GettingStarted.StepName.${s}`))}</span>`).join("");
     const kind = model.multi ? "checkbox" : "radio";
-    const note = (c) => (model.step === "campaign" ? (c.own ? t("LOREKEEPER.GettingStarted.OwnHint") : [c.found ? t("LOREKEEPER.GettingStarted.Found") : "", c.needsExamples ? t("LOREKEEPER.GettingStarted.NeedsExamples") : ""].filter(Boolean).join("; "))
+    const note = (c) => (model.step === "campaign" ? (c.own ? t(model.style ? "LOREKEEPER.Style.OwnHint" : "LOREKEEPER.GettingStarted.OwnHint") : [model.style && STYLE_HINT[c.value] ? t(STYLE_HINT[c.value]) : "", c.found ? t("LOREKEEPER.GettingStarted.Found") : "", c.needsExamples ? t("LOREKEEPER.GettingStarted.NeedsExamples") : ""].filter(Boolean).join("; "))
       : model.step === "sources" ? t("LOREKEEPER.GettingStarted.Pages", { n: c.pages })
         : model.step === "personas" ? t(c.value === "on" ? "LOREKEEPER.GettingStarted.OnHint" : "LOREKEEPER.GettingStarted.OffHint")
           : model.step === "voice" && VOICE_HINT[c.value] ? t(VOICE_HINT[c.value]) : "");
-    const label = (c) => (model.step === "campaign" && c.own ? t("LOREKEEPER.GettingStarted.Own") : model.step === "personas" ? t(c.value === "on" ? "LOREKEEPER.GettingStarted.On" : "LOREKEEPER.GettingStarted.Off") : c.label);
+    const label = (c) => (model.step === "campaign" && c.own ? t(model.style ? "LOREKEEPER.Style.Own" : "LOREKEEPER.GettingStarted.Own") : model.step === "personas" ? t(c.value === "on" ? "LOREKEEPER.GettingStarted.On" : "LOREKEEPER.GettingStarted.Off") : c.label);
     const choices = model.choices.map((c) => `<label class="lk-gs-choice${c.on ? " on" : ""}"><input type="${kind}" name="lk-gs" value="${e(c.value)}"${c.on ? " checked" : ""} /> <span><b>${e(label(c))}</b>${note(c) ? `<small>${e(note(c))}</small>` : ""}</span></label>`).join("");
     const done = model.step === "done";
     const body = done
@@ -448,7 +451,7 @@ globalThis.Lorekeeper ??= {};
         + `<p class="lk-gs-where"><i class="fa-solid fa-book-open-reader"></i> ${e(t("LOREKEEPER.GettingStarted.DoneWhere"))}</p>`
         // 0.134.0, the GM: the starting information says how to use each window.
         + `<p class="lk-gs-where"><i class="fa-solid fa-book-bookmark"></i> ${e(t("LOREKEEPER.GettingStarted.DoneGuideAll"))}</p>`
-      : `<h3 class="lk-gs-q">${e(t(`LOREKEEPER.GettingStarted.Q.${model.step}`))}</h3><p class="lk-muted">${e(t(model.table ? "LOREKEEPER.GettingStarted.H.table" : `LOREKEEPER.GettingStarted.H.${model.step}`))}</p>`
+      : `<h3 class="lk-gs-q">${e(t(model.style ? "LOREKEEPER.Style.Q" : `LOREKEEPER.GettingStarted.Q.${model.step}`))}</h3><p class="lk-muted">${e(t(model.table ? "LOREKEEPER.GettingStarted.H.table" : model.style ? "LOREKEEPER.Style.H" : `LOREKEEPER.GettingStarted.H.${model.step}`))}</p>`
         + (model.step === "look" && model.table ? L.tableTilesHtml({ id: model.choices.find((c) => c.on)?.value ?? "sea", own: model.own, name: "lk-gs", t })
           : model.step === "look" && L.lookStartTilesHtml ? L.lookStartTilesHtml({ preset: model.choices.find((c) => c.on)?.value ?? "saga", t })
           : model.step === "sources" && !model.choices.length ? `<p class="lk-muted">${e(t("LOREKEEPER.GettingStarted.NoSources"))}</p>` : `<div class="lk-gs-choices">${choices}</div>`);

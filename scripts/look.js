@@ -610,7 +610,7 @@ globalThis.Lorekeeper ??= {};
   L.BOOK_IDS = Object.freeze(["norse", "gothic", "lich", "scholar"]);
   L.THEME_IDS = L.BOOK_IDS;
   L.BOOKS = Object.freeze({
-    norse: Object.freeze({ title: "LOREKEEPER.Book.Title.norse", rule: "ᛚᛟᚱᛖ · ᛟᚠ · ᚦᛖ · ᛊᛖᚱᛈᛖᚾᛏ · ᛊᛖᚨ", mark: "᛫" }),
+    norse: Object.freeze({ title: "LOREKEEPER.Book.Title.norse", rule: "ᛚᛟᚱᛖ · ᛟᚠ · ᚦᛖ · ᚷᚱᛖᛃ · ᛊᛖᚨ", mark: "᛫" }),
     gothic: Object.freeze({ title: "LOREKEEPER.Book.Title.gothic", rule: "✠", mark: "·" }),
     lich: Object.freeze({ title: "LOREKEEPER.Book.Title.lich", rule: "✦ ◦ ✦", mark: "·" }),
     scholar: Object.freeze({ title: "LOREKEEPER.Book.Title.scholar", rule: "❧", mark: "·" })

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.74.2 (public beta)
+
+- **Getting started asks for a style.** Norse, Gothic, The Lich or your own, in place of three published campaigns. A style sets the look, the names given to nameless people and how lore is told.
+- Notes about data this module does not come with are gone.
+
 ## 1.74.1 (public beta)
 
 - **Size Up has its own picture** on the sheet and in Items, where the first public version used one of Foundry's icons.

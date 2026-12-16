@@ -100,7 +100,7 @@ globalThis.Lorekeeper ??= {};
     const pack = L.packById?.(L.campaignNow?.());
     // 0.127.0 (review): with its version, so one older than the people's lore is said.
     if (pack && L.isExamplesFile(pack.profiles)) facts.examples = { title: L.packTitle?.(pack.id, t) ?? pack.title, on: L.examplesOn(), installed: L.examplesInstalled(), version: game.modules?.get?.(L.EXAMPLES_ID)?.version ?? "" };
-    // 0.127.0 (review): Example Campaigns on, and no campaign found by the sources (not the GM's own "none"): said, with the book the world's name gives.
+    // 0.127.0 (review): the companion module on, and no campaign found by the sources (not the GM's own "none"): said, with the book the world's name gives.
     else if (!pack && L.examplesOn() && L.setting("campaign") !== "none") {
       const guess = L.campaignFromWorld?.(game.world?.id, game.world?.title) ?? null;
       facts.examplesUnused = { guess: guess && L.isExamplesFile(L.packById(guess)?.profiles) ? L.packTitle?.(guess, t) ?? guess : "" };
@@ -117,7 +117,7 @@ globalThis.Lorekeeper ??= {};
     try { await ChatMessage.create({ content: html, speaker: L.speaker(), whisper: [...new Set([game.user?.id, ...gmIds()])].filter(Boolean), flags: { [L.ID]: { check: true } } }); } catch (err) { warn("self-check card", err); }
     return check;
   };
-  /** 0.127.0 (review): a book world without its Example Campaigns (installed but off, or too old for its people's lore) is told once at login, by the active GM. */
+  /** 0.127.0 (review): a book world without its the companion module (installed but off, or too old for its people's lore) is told once at login, by the active GM. */
   L.examplesAtLogin = () => {
     if (!game.user?.isGM || (game.users?.activeGM && !game.users.activeGM.isSelf) || !L.examplesInstalled() || !L.examplesMissingFor()) return false;
     const title = L.packTitle?.(L.campaignNow(), t) ?? "";
@@ -346,7 +346,7 @@ globalThis.Lorekeeper ??= {};
       const rows = [...split.clear.map((r) => dress(r)), ...(hasNamed ? [{ divider: true }] : []), ...split.named.map((r) => dress(r, true))];
       const f = (id, key) => ({ id, label: t(key, { n: view.counts[id] }), active: this.filter === id });
       if (face) between.show = false;
-      // 0.127.0 (review): a book whose factions are in an Example Campaigns that is off says why it has none, as a campaign not found does.
+      // 0.127.0 (review): a book whose factions are in the companion module that is off says why it has none, as a campaign not found does.
       const examplesOff = !!book.campaign && L.packById?.(book.campaign)?.factionsFrom === "book" && L.examplesMissingFor?.(book.campaign) && !L.examplesOn();
       const noBook = face ? "" : examplesOff ? t("LOREKEEPER.Review.NoBookExamples", { title: L.packTitle?.(book.campaign, t) ?? book.campaign }) : book.campaign ? "" : L.noBookLine(L.sourceRoots?.() ?? []);
       return { face, between, bookFactions: starter, hasBook: !face && starter.length > 0, noBook, toMake, makeAllText: t("LOREKEEPER.Review.MakeAll", { n: toMake }),
@@ -592,11 +592,11 @@ globalThis.Lorekeeper ??= {};
     async _renderHTML() {
       const step = L.GETTING_STARTED_STEPS[this.at];
       const model = L.gettingStartedModel({
-        step, packs: L.packs().map((p) => ({ id: p.id, title: L.packTitle?.(p.id) ?? p.title, profiles: p.profiles })), examples: L.examplesOn(), detected: L.activePackId({ setting: "auto", roots: L.sourceRoots?.() ?? [] }),
+        step, packs: L.packs().map((p) => ({ id: p.id, title: L.packTitle?.(p.id) ?? p.title, profiles: p.profiles })), examples: L.examplesOn(), style: !!L.byStyle?.(), detected: L.activePackId({ setting: "auto", roots: L.sourceRoots?.() ?? [] }),
         sources: L.setting("sources") ?? [], candidates: step === "sources" ? L.sourceCandidatesNow() : [], voices: voiceChoices(),
         settings: { look: L.setting("look") ?? {}, tableColour: L.setting("tableColour") ?? "", tableColourOwn: L.setting("tableColourOwn") ?? {}, tableSuggested: L.tableNow?.().id, campaign: L.setting("campaign") ?? "auto", monsterVoice: L.setting("monsterVoice") ?? "auto", personas: L.setting("personas") }
       });
-      return L.gettingStartedHtml(model, { t });
+      return L.gettingStartedHtml(model, { t, style: !!L.byStyle?.() });
     }
     _replaceHTML(result, content) {
       content.innerHTML = result;
@@ -1046,7 +1046,7 @@ globalThis.Lorekeeper ??= {};
   let heroDrafts = null;
   const heroDraftsNow = async () => {
     if (heroDrafts) return heroDrafts;
-    // 1.0.0: a table's own drafted lines come with Example Campaigns (they name one table's heroes); none in the module itself.
+    // 1.0.0: a table's own drafted lines come with the companion module (they name one table's heroes); none in the module itself.
     try { const res = await globalThis.fetch(`${L.EXAMPLES_DATA}/hero-lines.json`, { cache: "no-store" }); heroDrafts = res?.ok ? await res.json() : {}; } catch (err) { warn("hero lines", err); heroDrafts = {}; }
     return heroDrafts;
   };
@@ -1162,7 +1162,8 @@ globalThis.Lorekeeper ??= {};
       return `<div class="lk-hl"><p class="lk-muted">${esc(t("LOREKEEPER.HeroLines.LeadTiers"))}</p><div class="lk-hl-chips">${chips}</div>`
         + `<div class="lk-hl-scroll"><table class="lk-hl-table"><thead><tr><th scope="col">${esc(t("LOREKEEPER.HeroLines.Playing"))}</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`
         + `<div class="lk-hl-foot"><label>${esc(t("LOREKEEPER.HeroLines.ShareLabel"))} <select data-lk-hl-share>${often}</select></label><span class="lk-hl-acts">`
-        + `<button type="button" data-lk-hl-drafts title="${esc(t("LOREKEEPER.HeroLines.DraftsHint"))}"><i class="fa-solid fa-wand-magic-sparkles"></i> ${esc(t("LOREKEEPER.HeroLines.Drafts"))}</button>`
+        // 1.74.2: the drafts are the companion module'; without it installed there are none to put in.
+        + (L.byStyle?.() ? "" : `<button type="button" data-lk-hl-drafts title="${esc(t("LOREKEEPER.HeroLines.DraftsHint"))}"><i class="fa-solid fa-wand-magic-sparkles"></i> ${esc(t("LOREKEEPER.HeroLines.Drafts"))}</button>`)
         + `<button type="button" data-lk-hl-import title="${esc(t("LOREKEEPER.HeroLines.ImportHint"))}"><i class="fa-solid fa-file-import"></i> ${esc(t("LOREKEEPER.HeroLines.Import"))}</button>`
         + `<button type="button" data-lk-hl-export title="${esc(t("LOREKEEPER.HeroLines.ExportHint"))}"><i class="fa-solid fa-file-export"></i> ${esc(t("LOREKEEPER.HeroLines.Export"))}</button>${undo}</span></div></div>`;
     }
@@ -1526,6 +1527,7 @@ globalThis.Lorekeeper ??= {};
     if (!game.user?.isGM) return null;
     // Only a pack with profiles fills them (review: one without was handed in and failed).
     let book = L.packById(L.campaignNow())?.profiles ? L.campaignNow() : null;
+    if (!book && !L.PROFILE_BOOKS.length) { ui.notifications?.info?.(t("LOREKEEPER.Gaps.NoBooks")); return null; }
     if (!book) {
       // The three built in keep their button words; another module's pack shows its title (0.59.0, never a raw key).
       const label = (b) => (game.i18n.has?.(`LOREKEEPER.Fill.Book.${b}`) ? t(`LOREKEEPER.Fill.Book.${b}`) : L.packTitle(b));
@@ -1533,7 +1535,7 @@ globalThis.Lorekeeper ??= {};
         buttons: L.PROFILE_BOOKS.map((b) => ({ action: b, label: label(b) })), rejectClose: false });
       if (!book) return null;
     }
-    // 0.127.0 (review): a book in an Example Campaigns that is off has nothing to fill from: the cause, not "could not be read".
+    // 0.127.0 (review): a book in the companion module that is off has nothing to fill from: the cause, not "could not be read".
     if (L.examplesMissingFor?.(book) && !L.examplesOn()) { ui.notifications?.warn?.(t("LOREKEEPER.Fill.ExamplesOff", { book: L.packTitle(book) })); return null; }
     try { const r = await L.fillProfiles({ book }); ui.notifications?.info?.(t("LOREKEEPER.Fill.Done", { filled: r.filled, quotes: r.quotes, remaining: r.remaining })); return r; }
     catch (err) { console.warn(`${L.ID} | fill`, err); ui.notifications?.warn?.(t("LOREKEEPER.Fill.Failed")); return null; }
@@ -1678,8 +1680,8 @@ globalThis.Lorekeeper ??= {};
       if (this.step === 1) {
         if (this.owed === null) { L.profilesOwedNow().then((n) => { this.owed = n; this.render(); }); }
         const book = L.packById?.(L.campaignNow?.())?.profiles ? L.packTitle?.(L.campaignNow()) : null;
-        // 0.127.0 (review): the step says the book's profiles wait on Example Campaigns, instead of promising them.
-        return bar + L.gapsProfilesHtml({ owed: this.owed, book, off: !!book && !!L.examplesMissingFor?.() && !L.examplesOn(), t });
+        // 0.127.0 (review): the step says the book's profiles wait on the companion module, instead of promising them.
+        return bar + L.gapsProfilesHtml({ owed: this.owed, book, off: !!book && !!L.examplesMissingFor?.() && !L.examplesOn(), books: L.PROFILE_BOOKS.length > 0, t });
       }
       if (this.step === 2) {
         if (!this.queue) { this.#gather(); return bar + L.draftHtml(null, { reading: true, t }); }

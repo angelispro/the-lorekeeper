@@ -693,7 +693,7 @@ globalThis.Lorekeeper ??= {};
   let bankAt = null;
   const overlayAt = new Map();
   /**
-   * 1.49.0: a campaign's own lines for a voice (the Raiders Skald, from the Example Campaigns module) laid over the bank's:
+   * 1.49.0: a campaign's own lines for a voice (the Raiders Skald, from the companion module module) laid over the bank's:
    * each entry it has replaces the bank's whole, the rest stand. Pure.
    */
   L.mergeVoiceOverlay = (bank, overlay) => {
@@ -706,7 +706,7 @@ globalThis.Lorekeeper ??= {};
   };
   /**
    * The line bank, read once from the module's data. Null when it cannot be read: the plain lines stand, and it is asked for again
-   * next time (0.175.0, audit: one failed read left the voice off for the whole session). 1.49.0: with the Example Campaigns
+   * next time (0.175.0, audit: one failed read left the voice off for the whole session). 1.49.0: with the companion module
    * module on, the campaign's own voice lines (data/sizeup-voice-<campaign>.json there) are laid over it.
    */
   const baseBank = () => (bankAt ??= (async () => {
@@ -748,7 +748,7 @@ globalThis.Lorekeeper ??= {};
       moment: L.voiceMoment({ kinFallen, body, weather: scene?.weather ?? null, night: dark }) };
   };
   const openersAt = new Map();
-  /** A monster book's opening lines (0.169.0): the module's, with Example Campaigns' own creatures over them when it is on. */
+  /** A monster book's opening lines (0.169.0): the module's, with the companion module' own creatures over them when it is on. */
   L.loadOpeners = (book) => {
     if (!book || !/^[a-z]+$/.test(book)) return Promise.resolve({});
     // A file that is not there (404) is none; a read that failed is asked for again next time (0.175.0, audit).

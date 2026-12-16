@@ -148,7 +148,7 @@ globalThis.Lorekeeper ??= {};
         if (!L.setting("sourcesDetected")) await game.settings.set(L.ID, "sourcesDetected", true);
       }
       await L.loadSourcePages();
-      // 0.127.0 (review): Example Campaigns off or too old in a book world, said once at login, after the sources are known.
+      // 0.127.0 (review): the companion module off or too old in a book world, said once at login, after the sources are known.
       try { L.examplesAtLogin?.(); } catch (err) { console.warn(`${L.ID} | example campaigns`, err); }
       if (await L.repairOwnership()) ui.notifications.warn(game.i18n.localize("LOREKEEPER.Repaired"));
       // The record's marks of play, seeded once from its meetings; The Lore's pages written in the date style chosen,

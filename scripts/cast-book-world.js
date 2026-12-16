@@ -174,7 +174,7 @@ globalThis.Lorekeeper ??= {};
     const e = L.getRecord().subjects?.[key];
     if (!game.user?.isGM || !e) return 0;
     const name = e.mask?.realName || e.name;
-    const prompt = L.linesAiPrompt({ name, sections: L.pageSections?.(key) ?? {}, lines: L.quotesOf(e), campaign: L.packTitle?.(L.campaignNow?.()) ?? "", t });
+    const prompt = L.linesAiPrompt({ name, sections: L.pageSections?.(key) ?? {}, lines: L.quotesOf(e), campaign: L.promptCampaign?.() ?? "", t });
     const esc = L.escape;
     const pasted = await foundry.applications.api.DialogV2.wait({ window: { title: t("LOREKEEPER.Lines.Ai.Title", { name }) }, position: { width: 620 }, classes: ["lk-lines-dialog"], rejectClose: false,
       content: `<div class="lk-lines-ai"><p>${esc(t("LOREKEEPER.Lines.Ai.StepCopy"))}</p><textarea name="prompt" rows="7" readonly>${esc(prompt)}</textarea><p><button type="button" data-lk-copy>${esc(t("LOREKEEPER.Lines.Ai.Copy"))}</button></p><p>${esc(t("LOREKEEPER.Lines.Ai.StepPaste"))}</p><textarea name="pasted" rows="7" placeholder="${esc(t("LOREKEEPER.Lines.Ai.PasteHint"))}"></textarea></div>`,

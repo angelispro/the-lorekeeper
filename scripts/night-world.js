@@ -662,7 +662,7 @@ globalThis.Lorekeeper ??= {};
         if (!action) return null;
         if (action === "again") { draft = await L.trackedDraftNow(table, { n: draft.want }); lines = [...draft.lines]; lead = t(lines.length >= draft.want ? "LOREKEEPER.Tracked.RefillLead" : "LOREKEEPER.Tracked.RefillShort", { table: table.name, n: draft.want, own: draft.own, said: draft.said, got: lines.length }); continue; }
         if (action === "ai") {
-          const text = L.tableAiPrompt({ name: table.name, campaign: L.packTitle?.(L.campaignNow?.()) ?? "", past: draft.past, known: draft.known, n: draft.want, t });
+          const text = L.tableAiPrompt({ name: table.name, campaign: L.promptCampaign?.() ?? "", past: draft.past, known: draft.known, n: draft.want, t });
           let copied = false;
           try { await navigator.clipboard.writeText(text); copied = true; ui.notifications?.info?.(t("LOREKEEPER.Tracked.Copied")); } catch { /* shown to copy by hand */ }
           if (!copied) await foundry.applications.api.DialogV2.prompt({ window: { title: t("LOREKEEPER.Tracked.CopyAi") }, position: { width: 640 }, rejectClose: false,

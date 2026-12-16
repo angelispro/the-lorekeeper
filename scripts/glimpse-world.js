@@ -109,7 +109,7 @@ globalThis.Lorekeeper ??= {};
     const voice = L.voiceNow();
     const book = await L.loadMonsterBook(voice);
     for (const name of [...(subject.names ?? []), subject.name]) { const lore = L.monsterLore(book, name); if (lore) return { lore }; }
-    // A named person of the campaign's book (0.118.0): the lore written with their profile, in the Example Campaigns.
+    // A named person of the campaign's book (0.118.0): the lore written with their profile, in the companion module.
     if (subject.kind !== "Places" && subject.kind !== "Lore") {
       try { await L.readyProfileBook?.(); } catch { /* no book this world */ }
       const lore = L.profileBookLore?.(L.currentProfileBook?.() ?? null, [...(subject.names ?? []), subject.name], { teller: L.tellerNow?.() ?? null });
@@ -131,7 +131,7 @@ globalThis.Lorekeeper ??= {};
     const v = L.voiceNow() ?? "";
     return v.startsWith("custom:") ? (L.installedVoices?.().find((x) => x.id === v.slice(7))?.name ?? v.slice(7)) : t(`LOREKEEPER.Voice.${v}`);
   };
-  /** 0.127.0 (review): a face a read found nothing on, in a book world whose Example Campaigns is installed but off or too old: the GMs told why, once a face a session. */
+  /** 0.127.0 (review): a face a read found nothing on, in a book world whose the companion module is installed but off or too old: the GMs told why, once a face a session. */
   const examplesTold = new Set();
   const warnExamplesGap = (subject) => {
     const name = String(subject?.name ?? "").trim();
@@ -373,7 +373,7 @@ globalThis.Lorekeeper ??= {};
       harvested = L.fillFromBook(harvested, book.lore);
       // A voice of the GM's own speaks only its own words: a creature it has nothing on, with a band still empty, tells the GM, so it can be given.
       if (warnGap && book.mine && gapBefore && subject.kind !== "Places" && subject.kind !== "Lore") L.warnVoiceMissing?.(book.mine, subject);
-      // 0.127.0 (review): nothing at all on a person or creature while Example Campaigns is off or too old: the GMs are told why.
+      // 0.127.0 (review): nothing at all on a person or creature while the companion module is off or too old: the GMs are told why.
       if (warnGap && subject.kind !== "Places" && subject.kind !== "Lore" && !L.BANDS.some((b) => harvested[b]?.length)) warnExamplesGap(subject);
     }
     return { harvested, parsed, sourceUuid, ruling, failed };
@@ -435,7 +435,7 @@ globalThis.Lorekeeper ??= {};
       if (book.lore && L.BANDS.some((b) => book.lore[b]?.length)) return L.readsModel({ source: "book", book: book.lore, bookName: L.bookVoiceName(book), dcs, t });
     } catch (err) { warn("reads", err); }
     const none = L.readsModel({ source: "none", dcs, t });
-    // 0.127.0 (review): no page, and the book a person or creature would be read from is in an Example Campaigns off or too old here: the note says so.
+    // 0.127.0 (review): no page, and the book a person or creature would be read from is in the companion module off or too old here: the note says so.
     if (subject.kind !== "Places" && subject.kind !== "Lore" && L.examplesMissingFor?.()) none.note = t("LOREKEEPER.Reads.NoneExamples", { title: L.packTitle?.(L.campaignNow(), t) ?? "", needed: L.EXAMPLES_LORE });
     return none;
   };
@@ -758,7 +758,7 @@ globalThis.Lorekeeper ??= {};
           // What the read taught kept in the same save as the read itself (review, 0.54.0); what it found in them kept on their
           // face too (0.126.0), with whether any talk of them exists at all. Aspects rolled for one token are that
           // token's, not the face's, so they are told and not kept.
-          // No word that no tales are told when the pages could not be read, or the book's lore is in Example Campaigns and that is off (0.127.0, review).
+          // No word that no tales are told when the pages could not be read, or the book's lore is in the companion module and that is off (0.127.0, review).
           const noLore = L.noLoreFound({ harvested, failed: loreFailed });
           const keep = (rec) => (aspectUse?.home === "token" ? rec : L.keepRead(rec, subject.key, { lines: plainBands, band, moment: [mood, intent].filter(Boolean), by: row.userId ?? null, byName: character.name,
             at, gameDate, privateTo, available: L.BANDS.filter((b) => read[b]?.length), noLore }));
@@ -1164,7 +1164,7 @@ globalThis.Lorekeeper ??= {};
     if (!ruling && subject.kind !== "Places" && subject.kind !== "Lore") {
       try { await L.readyProfileBook?.(); } catch { /* no book this world */ }
       harvested = L.fillFromBook(harvested, L.profileBookLore?.(L.currentProfileBook?.() ?? null, subject.names));
-      // 0.127.0 (review): with Example Campaigns off or too old the book could not be read, so the town is not told out on it.
+      // 0.127.0 (review): with the companion module off or too old the book could not be read, so the town is not told out on it.
       if (!L.BANDS.some((b) => harvested[b]?.length) && L.examplesMissingFor?.()) loreOk = false;
     }
     // 0.134.0: the town never repeats what the spoiler check flags (unless you said it is fine).

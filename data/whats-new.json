@@ -2,6 +2,16 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.74.2",
+      "items": [
+        {
+          "id": "styles-first",
+          "text": "Getting started asks what style your campaign is: Norse, Gothic, The Lich or your own.",
+          "show": "settings"
+        }
+      ]
+    },
+    {
       "version": "1.74.1",
       "items": [
         {
