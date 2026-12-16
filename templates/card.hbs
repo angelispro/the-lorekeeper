@@ -1,0 +1,459 @@
+{{!-- Fields are read as this.<name> so a Handlebars helper of the same name from another module can never shadow one. --}}
+{{#*inline "lorekeeperSceneRow"}}
+      <li class="lk-face lk-scene-row{{#if this.selected}} selected{{/if}}{{#if this.hidden}} hidden-token{{/if}}" data-action="pickSceneRow" data-key="{{this.key}}">
+        <img src="{{this.img}}" alt="" />
+        <div class="lk-face-main">
+          <b>{{this.name}}</b>{{#if this.distanceLabel}} <span class="lk-muted">{{this.distanceLabel}}</span>{{/if}}{{#if this.sourceLabel}} <span class="lk-muted">{{this.sourceLabel}}</span>{{/if}}
+          <div class="lk-muted">{{this.metLabel}}</div>
+          <div class="lk-badges">
+            {{#if this.marks.gavel}}<span class="lk-badge" title="{{localize 'LOREKEEPER.Scene.MarkGavel'}}">{{localize "LOREKEEPER.Scene.Ruling"}}</span>{{/if}}
+            {{#if this.masked}}<span class="lk-badge">{{localize "LOREKEEPER.Faces.Masked"}}</span>{{/if}}
+            {{#if this.chapter}}<span class="lk-badge">{{this.chapter}}</span>{{/if}}
+          </div>
+        </div>
+        {{#if this.missing.length}}<span class="lk-scene-miss">{{#each this.missing}}<span>{{this}}</span>{{/each}}</span>{{else}}<span class="lk-seals" title="{{localize 'LOREKEEPER.Scene.MarkBook'}} {{localize 'LOREKEEPER.Scene.MarkScroll'}}">{{#each this.held}}<i class="lk-seal lk-seal-{{this.band}}{{#if this.on}} on{{/if}}" title="{{this.label}}"></i>{{/each}}</span>{{/if}}
+      </li>
+{{/inline}}
+<div class="lk-card lk-roomed">
+  {{!-- The three rooms by moment (1.25.0, the owner's look B): Before, At the table, After, and a gear for setup. --}}
+  <nav class="lk-rooms" aria-label="{{localize 'LOREKEEPER.Title'}}">
+    {{#each this.rooms.rooms}}<button type="button" class="lk-room{{#if this.on}} on{{/if}}{{#if this.gear}} lk-room-gear{{/if}}" data-action="room" data-room="{{this.id}}" aria-pressed="{{#if this.on}}true{{else}}false{{/if}}" title="{{this.sub}}"><span class="lk-room-word">{{#if this.gear}}<i class="fa-solid {{this.icon}}"></i> {{/if}}{{this.label}}</span><span class="lk-room-sub">{{this.sub}}</span></button>{{/each}}
+    {{!-- The session's running time (0.84.0): the card is the GM's; hidden when no session runs. --}}
+    <span class="lk-clock" data-lk-clock title="{{localize 'LOREKEEPER.SessionClock.Running'}}"{{#unless this.clock}} hidden{{/unless}}><i class="fa-solid fa-hourglass-half"></i> <span>{{this.clock}}</span></span>
+  </nav>
+  {{#if this.isRoom}}
+  {{#if this.book}}
+  {{!-- The bound book (1.28.0, the owner's cover A): the title page on the left, the three rooms as the contents on the right. --}}
+  <div class="lk-main lk-room-page lk-book-page" data-book="{{this.book.id}}">
+    <div class="lk-bk-spread">
+      <section class="lk-bk-leaf lk-bk-left">
+        <div class="lk-bk-rule" aria-hidden="true">{{this.book.rule}}</div>
+        <div class="lk-bk-exlibris"><span class="lk-bk-exl-word">{{localize "LOREKEEPER.Book.ExLibris"}}</span><p class="lk-bk-title" role="heading" aria-level="2">{{this.book.title}}</p><span class="lk-bk-by">{{this.book.by}}</span></div>
+        {{#if this.book.since}}<div class="lk-bk-since"><p class="lk-bk-h" role="heading" aria-level="3">{{localize "LOREKEEPER.Book.Since"}}</p>{{#if this.book.sinceWhen}}<p class="lk-bk-when">{{this.book.sinceWhen}}</p>{{/if}}<p class="lk-bk-open">{{this.book.since}}</p></div>{{/if}}
+        <div class="lk-bk-rule lk-bk-foot" aria-hidden="true">{{this.book.rule}}</div>
+      </section>
+      <section class="lk-bk-leaf lk-bk-right lk-bk-contents">
+        <div class="lk-bk-rule" aria-hidden="true">{{this.book.rule}}</div>
+        <p class="lk-bk-h lk-bk-head" role="heading" aria-level="3">{{localize "LOREKEEPER.Book.Contents"}}</p>
+        <ol>{{#each this.book.contents}}<li class="lk-bk-ch{{#if this.on}} on{{/if}}"><button type="button" class="lk-bk-chname" data-action="room" data-room="{{this.id}}" aria-pressed="{{#if this.on}}true{{else}}false{{/if}}"><span class="lk-bk-num">{{this.roman}}.</span> <span>{{this.label}}</span> <small>{{this.sub}}</small></button>
+          <ul>{{#each this.lines}}<li><button type="button" class="lk-bk-line{{#if this.wait}} wait{{/if}}" data-action="{{this.action}}"{{#if this.tab}} data-tab="{{this.tab}}"{{/if}}{{#if this.hint}} title="{{this.hint}}"{{/if}}><span class="lk-bk-name">{{this.label}}</span><span class="lk-bk-dots" aria-hidden="true"></span><span class="lk-bk-count">{{this.count}}</span></button></li>{{/each}}</ul>
+          {{#if this.also.length}}<p class="lk-bk-also"><span>{{localize "LOREKEEPER.Room.Also" room=this.label}}</span> {{#each this.also}}<button type="button" class="lk-link-button" data-action="{{this.action}}">{{this.label}}</button>{{/each}}</p>{{/if}}
+        </li>{{/each}}</ol>
+        <div class="lk-bk-rule lk-bk-foot" aria-hidden="true">{{this.book.rule}}</div>
+      </section>
+    </div>
+  </div>
+  {{else}}
+  <div class="lk-main lk-room-page">
+    <div class="lk-room-doors">
+      {{#each this.rooms.doors}}<button type="button" class="lk-door{{#if this.big}} big{{/if}}" data-action="{{this.action}}"{{#if this.tab}} data-tab="{{this.tab}}"{{/if}}><span class="lk-door-name"><i class="fa-solid {{this.icon}}"></i> {{this.label}}{{#unless this.isTab}} <i class="fa-solid fa-arrow-up-right-from-square lk-door-out" aria-hidden="true"></i>{{/unless}}</span>{{#if this.hint}}<span class="lk-door-hint">{{this.hint}}</span>{{/if}}{{#if this.count}}<span class="lk-door-count{{#if this.isNew}} lk-tab-new{{/if}}">{{this.countLabel}}</span>{{/if}}</button>{{/each}}
+    </div>
+    {{#if this.rooms.hasAlso}}<p class="lk-room-also"><span>{{localize "LOREKEEPER.Room.Also" room=this.rooms.roomLabel}}</span> {{#each this.rooms.also}}<button type="button" class="lk-link-button" data-action="{{this.action}}">{{this.label}}</button>{{/each}}</p>{{/if}}
+  </div>
+  {{/if}}
+  {{else}}
+  {{!-- In a tab: the room's doors as a row, the tab lit; the room's name goes back to its page. --}}
+  <nav class="lk-tabs lk-room-row" aria-label="{{this.rooms.roomLabel}}">
+    <button type="button" class="lk-room-home" data-action="room" data-room="{{this.rooms.room}}" title="{{localize 'LOREKEEPER.Room.Home'}}"><i class="fa-solid fa-chevron-left"></i> {{this.rooms.roomLabel}}</button>
+    {{#each this.rooms.doors}}<button type="button" class="lk-tab{{#if this.active}} active{{/if}}{{#unless this.isTab}} lk-view{{/unless}}" data-action="{{this.action}}"{{#if this.tab}} data-tab="{{this.tab}}"{{/if}} title="{{this.hint}}"><i class="fa-solid {{this.icon}}"></i> <span class="lk-rail-word">{{this.label}}</span>{{#if this.count}} <span class="lk-tab-count{{#if this.isNew}} lk-tab-new{{/if}}">{{this.count}}</span>{{/if}}</button>{{/each}}
+  </nav>
+  <div class="lk-main">
+  {{!-- The windows of play, each named (0.96.0). --}}
+  {{#if this.isScene}}
+  <div class="lk-body lk-scene-body">
+    <h2>{{this.sceneName}}</h2>
+    {{!-- Side by side (0.61.0), as the Faces tab is: the lists, the picked face beside them and always in view. --}}
+    <div class="lk-faces-split lk-scene-split">
+    <div class="lk-faces-list">
+    {{#if this.sceneAlike.length}}
+    <div class="lk-alike">
+      <h3><i class="fa-solid fa-clone"></i> {{localize "LOREKEEPER.Alike.Head"}}</h3>
+      {{#each this.sceneAlike}}
+      <div class="lk-alike-row"><p><b>{{this.line}}</b> <span class="lk-muted">{{this.why}}</span></p>
+        <div class="lk-alike-acts"><button type="button" data-action="alikeRoll" data-token="{{this.b}}"><i class="fa-solid fa-dice"></i> {{this.rollLabel}}</button><button type="button" data-action="alikeLeave" data-a="{{this.a}}" data-b="{{this.b}}">{{localize "LOREKEEPER.Alike.Leave"}}</button></div></div>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{#if this.sceneOnMap.length}}
+    <h3>{{localize "LOREKEEPER.Scene.OnMap"}}</h3>
+    <ul class="lk-face-list lk-scene-list">
+      {{#each this.sceneOnMap}}{{> lorekeeperSceneRow}}{{/each}}
+    </ul>
+    {{/if}}
+    {{#if this.sceneReferred.length}}
+    <h3>{{localize "LOREKEEPER.Scene.Referred"}}</h3>
+    <ul class="lk-face-list lk-scene-list">
+      {{#each this.sceneReferred}}{{> lorekeeperSceneRow}}{{/each}}
+    </ul>
+    {{/if}}
+    {{#unless this.sceneRows.length}}<p class="lk-muted">{{localize "LOREKEEPER.Scene.Empty"}}</p>{{/unless}}
+    </div>
+    <section class="lk-face-panel lk-scene-panel">
+    {{#if this.picked}}
+      <div class="lk-face-head">{{#if this.picked.img}}<img src="{{this.picked.img}}" alt="" />{{/if}}<div><b class="lk-face-name">{{this.picked.name}}</b></div></div>
+      {{#if this.picked.loading}}<p class="lk-muted">{{localize "LOREKEEPER.Scene.Loading"}}</p>{{/if}}
+      {{#if this.picked.isRuling}}<p class="lk-note"><i class="fa-solid fa-gavel"></i> {{localize "LOREKEEPER.Scene.FromRuling"}}</p>{{/if}}
+      {{#each this.picked.bands}}
+      <div class="lk-known lk-known-{{this.band}}{{#if this.held}} held{{/if}}"><b>{{this.label}}</b>{{#if this.held}} <span class="lk-muted">{{#if this.heldBy}}{{this.heldBy}}{{else}}{{localize "LOREKEEPER.Scene.Held"}}{{/if}}</span>{{/if}}
+        {{#each this.lines}}<p>{{this}}</p>{{/each}}{{#unless this.lines.length}}<p class="lk-muted">{{localize "LOREKEEPER.Scene.NoTextTier"}}</p>{{/unless}}</div>
+      {{/each}}
+      <div class="lk-tell">
+        <label>{{localize "LOREKEEPER.Scene.Tell"}}
+          <select class="lk-tell-band">{{#each this.picked.bands}}<option value="{{this.band}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}</select>
+        </label>
+        <label>{{localize "LOREKEEPER.Scene.To"}}
+          <select class="lk-tell-player"{{#unless this.hasPlayers}} disabled{{/unless}}>{{#each this.players}}<option value="{{this.id}}"{{#if this.selected}} selected{{/if}}>{{this.name}}</option>{{/each}}</select>
+        </label>
+      </div>
+      <div class="lk-face-buttons">
+        <button type="button" data-action="tellWhisper" {{#unless this.canTell}}disabled{{/unless}}><i class="fa-solid fa-comment"></i> {{localize "LOREKEEPER.Scene.WhisperPlayer"}}</button>
+        <button type="button" data-action="tellAll" {{#unless this.canTell}}disabled{{/unless}}><i class="fa-solid fa-comments"></i> {{localize "LOREKEEPER.Scene.WhisperEveryone"}}</button>
+        <button type="button" data-action="tellReveal" {{#unless this.canTell}}disabled{{/unless}}><i class="fa-solid fa-bullhorn"></i> {{localize "LOREKEEPER.Card.Reveal"}}</button>
+        {{!-- 0.130.0 (findability): the handout Scene at a glance sends, and the mood the token HUD's face icon sets (a face on the map only). --}}
+        <button type="button" data-action="sceneHandout" title="{{localize 'LOREKEEPER.Handout.Hint'}}"><i class="fa-solid fa-envelope"></i> {{localize "LOREKEEPER.Handout.Button"}}</button>
+        {{#if this.picked.onMap}}<button type="button" data-action="sceneMood" title="{{localize 'LOREKEEPER.Mood.Hud'}}"><i class="fa-solid fa-face-meh"></i> {{localize "LOREKEEPER.Mood.Row"}}</button>{{/if}}
+        <button type="button" data-action="openScenePage"><i class="fa-solid fa-book-open"></i> {{localize "LOREKEEPER.Scene.OpenPage"}}</button>
+        <button type="button" data-action="openDramatis"><i class="fa-solid fa-scroll"></i> {{localize "LOREKEEPER.Scene.OpenDramatis"}}</button>
+      </div>
+    {{else}}<p class="lk-muted lk-face-pick">{{localize "LOREKEEPER.Scene.Pick"}}</p>{{/if}}
+    </section>
+    </div>
+  </div>
+  {{else if this.isMap}}
+  <div class="lk-body lk-map-body">
+    {{!-- 0.130.0 (findability): the corkboard view is the Pinboard, as the players' home names it; the Questions board is another window. --}}
+    <div class="lk-map-views">
+      <button type="button" class="{{#if this.isMapBoard}}active{{/if}}" data-action="mapView" data-view="board"><i class="fa-solid fa-thumbtack"></i> {{localize "LOREKEEPER.Cork.Pinboard"}}</button>
+      <button type="button" class="{{#unless this.isMapBoard}}active{{/unless}}" data-action="mapView" data-view="web"><i class="fa-solid fa-circle-nodes"></i> {{localize "LOREKEEPER.Cork.Web"}}</button>
+    </div>
+    {{#if this.isMapBoard}}
+    <div class="lk-cork-host"></div>
+    {{else}}
+    <div class="lk-map-stage">
+      <canvas class="lk-web"></canvas>
+      <div class="lk-map-tools">
+        <button type="button" data-action="mapUnfocus" title="{{localize 'LOREKEEPER.Web.Unfocus'}}"><i class="fa-solid fa-compress"></i></button>
+        <button type="button" data-action="mapWindow" title="{{localize 'LOREKEEPER.Map.Window'}}"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></button>
+      </div>
+      <div class="lk-web-dock">
+        <button type="button" data-action="mapZoomIn" title="{{localize 'LOREKEEPER.Web.ZoomIn'}}" aria-label="{{localize 'LOREKEEPER.Web.ZoomIn'}}"><i class="fa-solid fa-plus"></i></button>
+        <button type="button" data-action="mapZoomOut" title="{{localize 'LOREKEEPER.Web.ZoomOut'}}" aria-label="{{localize 'LOREKEEPER.Web.ZoomOut'}}"><i class="fa-solid fa-minus"></i></button>
+        <button type="button" data-action="mapFit" title="{{localize 'LOREKEEPER.Web.Fit'}}" aria-label="{{localize 'LOREKEEPER.Web.Fit'}}"><i class="fa-solid fa-expand"></i></button>
+      </div>
+      <p class="lk-map-hint">{{localize "LOREKEEPER.Map.HintTouch"}}</p>
+    </div>
+    {{/if}}
+  </div>
+  {{else if this.isSettings}}
+  <div class="lk-body lk-settings-body">{{{this.settingsHtml}}}</div>
+  {{else if this.isSession}}
+  {{!-- The Session tab (0.129.0): tonight, its buttons, the last sessions, and the session's settings, in one place. --}}
+  <div class="lk-body lk-session-body">
+    {{!-- 1.8.0 (S2A): Now on top. Before, during or after a session, only that moment's buttons; the rest folds below. --}}
+    <section class="lk-tonight lk-now lk-now-{{this.session.moment}} lk-tonight-{{this.session.tonight.phase}}">
+      <h3>{{this.session.tonight.title}}</h3>
+      <p class="lk-muted">{{this.session.tonight.line}}</p>
+      {{#if this.session.tonight.leftOut}}<p class="lk-muted lk-left-out">{{this.session.tonight.leftOut}}</p>{{/if}}
+      <div class="lk-session-buttons">
+        {{!-- 1.16.0 (C1): Start now, and Begin tonight (C3B). --}}
+        {{#if this.session.canStart}}<button type="button" class="lk-session-main" data-action="clockStart" title="{{localize 'LOREKEEPER.ClockSteer.StartNowHint'}}"><i class="fa-solid fa-play"></i> {{localize "LOREKEEPER.ClockSteer.StartNow"}}</button>{{/if}}
+        {{#if this.session.isDuring}}{{#unless this.session.canStart}}<button type="button" data-action="beginTonight" title="{{localize 'LOREKEEPER.Begin.Hint'}}"><i class="fa-solid fa-door-open"></i> {{localize "LOREKEEPER.Begin.Title"}}</button>{{/unless}}{{/if}}
+        {{#if this.session.isBefore}}
+        <button type="button" data-action="sessionPrevious"{{#if this.session.greet}} class="lk-session-due"{{/if}} title="{{localize 'LOREKEEPER.SessionTab.PreviousHint'}}"><i class="fa-solid fa-scroll"></i> {{localize "LOREKEEPER.SessionClock.PostPreviously"}}</button>
+        <button type="button" data-action="lastTime" title="{{localize 'LOREKEEPER.LastTime.Blurb'}}"><i class="fa-solid fa-thumbtack"></i> {{localize "LOREKEEPER.LastTime.Pinboard"}}</button>
+        <button type="button" data-action="beatAdd" title="{{localize 'LOREKEEPER.Beats.AddLead'}}"><i class="fa-solid fa-flag"></i> {{localize "LOREKEEPER.Beats.Plan"}}</button>
+        {{/if}}
+        {{#if this.session.isDuring}}
+        {{#if this.session.greet}}<button type="button" data-action="sessionPrevious" class="lk-session-due" title="{{localize 'LOREKEEPER.SessionTab.PreviousHint'}}"><i class="fa-solid fa-scroll"></i> {{localize "LOREKEEPER.SessionClock.PostPreviously"}}</button>{{/if}}
+        <button type="button" data-action="openNight" title="{{localize 'LOREKEEPER.Night.Hint'}}"><i class="fa-solid fa-eye"></i> {{localize "LOREKEEPER.Night.Glance"}}</button>
+        <button type="button" data-action="rollsNight" title="{{localize 'LOREKEEPER.Rolls.Blurb'}}"><i class="fa-solid fa-dice-d20"></i> {{localize "LOREKEEPER.Rolls.Heading"}}</button>
+        {{/if}}
+        {{#if this.session.isAfter}}
+        {{#if this.session.lastSaga}}<button type="button" data-action="sagaRead" data-uuid="{{this.session.lastSaga}}"><i class="fa-solid fa-book-skull"></i> {{localize "LOREKEEPER.SessionTab.ReadSaga"}}</button>{{/if}}
+        <button type="button" data-action="nextTime" title="{{localize 'LOREKEEPER.NextTime.Lead'}}"><i class="fa-solid fa-thumbtack"></i> {{localize "LOREKEEPER.NextTime.Button"}}</button>
+        <button type="button" data-action="writePrep" title="{{localize 'LOREKEEPER.Prep.ButtonHint'}}"><i class="fa-solid fa-scroll"></i> {{localize "LOREKEEPER.Prep.Button"}}</button>
+        {{/if}}
+        {{#unless this.session.isAfter}}<button type="button" class="lk-session-main" data-action="sagaEnd" title="{{localize 'LOREKEEPER.Saga.Blurb'}}"><i class="fa-solid fa-flag-checkered"></i> {{localize "LOREKEEPER.Saga.Window"}}</button>{{/unless}}
+      </div>
+      <p class="lk-now-counts"><span>{{localize "LOREKEEPER.Beats.Count" done=this.session.beats.counts.done total=this.session.beats.counts.total}}</span> · <span>{{localize "LOREKEEPER.Secrets.Count" found=this.session.secrets.counts.found total=this.session.secrets.counts.total}}</span>{{#if this.session.cliff}} · <span class="lk-now-cliff" title="{{localize 'LOREKEEPER.Cliff.Head'}}"><i class="fa-solid fa-mountain"></i> {{this.session.cliff}}</span>{{/if}}</p>
+    </section>
+    {{!-- Tonight's plan: the beats (S5), the secrets, who was told what. --}}
+    <details class="lk-session-fold lk-session-plan"{{#if this.session.planOpen}} open{{/if}} data-lk-fold="plan">
+      <summary>{{localize "LOREKEEPER.SessionTab.Plan"}} <span class="lk-muted">{{localize "LOREKEEPER.Beats.Count" done=this.session.beats.counts.done total=this.session.beats.counts.total}} · {{localize "LOREKEEPER.Secrets.Count" found=this.session.secrets.counts.found total=this.session.secrets.counts.total}}</span></summary>
+    <h4 class="lk-session-sub">{{localize "LOREKEEPER.Beats.Head" done=this.session.beats.counts.done total=this.session.beats.counts.total}}</h4>
+    {{#if this.session.beats.rows.length}}
+    <ul class="lk-secret-list lk-beat-list">
+      {{#each this.session.beats.rows}}<li class="lk-secret lk-beat{{#if this.done}} done{{/if}}">
+        <input type="checkbox" data-lk-beat="{{this.id}}"{{#if this.done}} checked{{/if}} aria-label="{{localize 'LOREKEEPER.Beats.Tick'}}" />
+        <span class="lk-secret-text">{{this.text}}{{#if this.carried}} <span class="lk-muted lk-beat-carried">· {{this.carriedLine}}</span>{{/if}}</span>
+        <button type="button" class="lk-link-button lk-secret-drop" data-action="beatRemove" data-id="{{this.id}}" title="{{localize 'LOREKEEPER.Beats.Remove'}}" aria-label="{{localize 'LOREKEEPER.Beats.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+      </li>{{/each}}
+    </ul>
+    {{else}}<p class="lk-muted">{{localize "LOREKEEPER.Beats.Empty"}}</p>{{/if}}
+    <div class="lk-session-buttons">
+      <button type="button" data-action="beatAdd"><i class="fa-solid fa-plus"></i> {{localize "LOREKEEPER.Beats.Add"}}</button>
+    </div>
+    {{!-- Secrets for tonight (0.132.0): each ticks itself when the party learns it; the GM can tick by hand. --}}
+    <h4 class="lk-session-sub">{{localize "LOREKEEPER.Secrets.Head" found=this.session.secrets.counts.found total=this.session.secrets.counts.total}}</h4>
+    {{#if this.session.secrets.rows.length}}
+    <ul class="lk-secret-list">
+      {{#each this.session.secrets.rows}}<li class="lk-secret{{#if this.found}} done{{/if}}">
+        <input type="checkbox" data-lk-secret="{{this.id}}"{{#if this.found}} checked{{/if}} aria-label="{{localize 'LOREKEEPER.Secrets.Tick'}}" />
+        <span class="lk-secret-text">{{this.text}}{{#if this.face}} <span class="lk-muted">· {{this.face}}</span>{{/if}}</span>
+        {{#if this.foundLine}}<small class="lk-secret-found">{{this.foundLine}}</small>{{/if}}
+        <button type="button" class="lk-link-button lk-secret-drop" data-action="secretRemove" data-id="{{this.id}}" title="{{localize 'LOREKEEPER.Secrets.Remove'}}" aria-label="{{localize 'LOREKEEPER.Secrets.Remove'}}"><i class="fa-solid fa-xmark"></i></button>
+      </li>{{/each}}
+    </ul>
+    {{else}}<p class="lk-muted">{{localize "LOREKEEPER.Secrets.Empty"}}</p>{{/if}}
+    <div class="lk-session-buttons">
+      <button type="button" data-action="secretFromLore"><i class="fa-solid fa-plus"></i> {{localize "LOREKEEPER.Secrets.FromLore"}}</button>
+      <button type="button" data-action="secretOwn"><i class="fa-solid fa-plus"></i> {{localize "LOREKEEPER.Secrets.Own"}}</button>
+    </div>
+    {{!-- Told tonight (0.191.0): a row a person, the bands earned tonight lit, what they were told. --}}
+    <h4 class="lk-session-sub">{{localize "LOREKEEPER.ToldTonight.Title"}}{{#if this.session.told.rows.length}} · <span class="lk-told-count">{{this.session.told.head}}</span>{{/if}}</h4>
+    {{#if this.session.told.rows.length}}
+    <ul class="lk-told-list">
+      {{#each this.session.told.rows}}<li class="lk-told-person">
+        <span class="lk-told-arch" aria-hidden="true">{{this.initial}}</span>
+        <div class="lk-told-body">
+          <div class="lk-told-name"><b>{{this.name}}</b>{{#if this.hasSeals}}{{#each this.seals}} <i class="lk-told-seal lk-told-{{this.band}}{{#if this.on}} on{{/if}}">{{this.letter}}</i>{{/each}}{{/if}}{{#if this.canon}} <span class="lk-told-chip lk-told-canon">{{localize "LOREKEEPER.ToldTonight.Canon"}}</span>{{/if}}{{#if this.table}} <span class="lk-told-chip lk-told-table">{{localize "LOREKEEPER.Tracked.Chip"}}</span>{{/if}}{{#if this.misreads.length}} <span class="lk-told-chip lk-told-mis">{{localize "LOREKEEPER.ToldTonight.MisreadChip"}}</span>{{/if}}</div>
+          {{#each this.lines}}<p>{{this}}</p>{{/each}}
+          {{#each this.misreads}}<p class="lk-told-misline">{{this}}</p>{{/each}}
+          {{#if this.byLine}}<small class="lk-muted">{{this.byLine}}</small>{{/if}}
+        </div>
+      </li>{{/each}}
+    </ul>
+    {{else}}<p class="lk-muted">{{localize "LOREKEEPER.ToldTonight.Empty"}}</p>{{/if}}
+    <div class="lk-session-buttons">
+      <button type="button" data-action="loreCheck" title="{{localize 'LOREKEEPER.LoreCheck.ButtonHint'}}"><i class="fa-solid fa-scale-balanced"></i> {{localize "LOREKEEPER.LoreCheck.Button"}}</button>
+    </div>
+    </details>
+    {{!-- Before the next session: notes, the prep, the letter, Next time for the players (S8). --}}
+    <details class="lk-session-fold lk-session-next"{{#if this.session.nextOpen}} open{{/if}} data-lk-fold="next">
+      <summary>{{localize "LOREKEEPER.SessionTab.Before" n=this.session.nextN}} <span class="lk-muted">{{#if this.session.nextTime}}{{localize "LOREKEEPER.NextTime.Pinned"}}{{/if}}</span></summary>
+      <div class="lk-session-buttons">
+        <button type="button" data-action="readNotes" title="{{localize 'LOREKEEPER.ReadNotes.ToolHint'}}"><i class="fa-solid fa-feather-pointed"></i> {{localize "LOREKEEPER.ReadNotes.Title"}}</button>
+        <button type="button" class="lk-session-main" data-action="writePrep" title="{{localize 'LOREKEEPER.Prep.ButtonHint'}}"><i class="fa-solid fa-scroll"></i> {{localize "LOREKEEPER.Prep.Button"}}</button>
+        <button type="button" data-action="copyLetter" title="{{localize 'LOREKEEPER.Letter.CopyHint'}}"><i class="fa-solid fa-envelope-open-text"></i> {{localize "LOREKEEPER.Letter.Copy"}}</button>
+        <button type="button" data-action="nextTime" title="{{localize 'LOREKEEPER.NextTime.Lead'}}"><i class="fa-solid fa-thumbtack"></i> {{localize "LOREKEEPER.NextTime.Button"}}</button>
+      </div>
+      {{#if this.session.nextTime}}<div class="lk-next-preview">{{{this.session.nextHtml}}}</div>{{else}}<p class="lk-muted">{{localize "LOREKEEPER.NextTime.None"}}</p>{{/if}}
+    </details>
+    <details class="lk-session-fold lk-session-past-fold"{{#if this.session.pastOpen}} open{{/if}}>
+      <summary>{{localize "LOREKEEPER.SessionTab.Past"}}</summary>
+    {{#if this.session.past.length}}
+    <ul class="lk-session-past">
+      {{#each this.session.past}}<li><span class="lk-session-what"><b>{{this.label}}</b> <span class="lk-muted">{{this.when}}{{#if this.met}} · {{this.met}}{{/if}}</span></span>{{#if this.sagaLabel}}<button type="button" class="lk-link-button" data-action="sagaSession" data-key="{{this.key}}">{{this.sagaLabel}}</button>{{/if}}</li>{{/each}}
+    </ul>
+    {{else}}<p class="lk-muted">{{localize "LOREKEEPER.SessionTab.PastEmpty"}}</p>{{/if}}
+    <button type="button" class="lk-link-button lk-session-all" data-action="openSessions"><i class="fa-solid fa-book-open"></i> {{localize "LOREKEEPER.SessionTab.All"}}</button>
+    </details>
+    <details class="lk-session-fold lk-session-set"{{#if this.session.settingsOpen}} open{{/if}}>
+      <summary>{{localize "LOREKEEPER.SessionTab.Settings"}}</summary>
+      {{!-- 0.136.0: one session number everywhere, put right here once. --}}
+      <label class="lk-session-number" title="{{localize 'LOREKEEPER.SessionNumber.Hint'}}">{{localize "LOREKEEPER.SessionNumber.Label"}} <input type="number" min="1" step="1" value="{{this.session.number}}" data-lk-session-number /></label>
+      <div class="lk-settings lk-session-settings">{{{this.session.settings}}}</div>
+    </details>
+  </div>
+  {{else}}
+  {{#if this.isFaces}}
+  <div class="lk-body lk-faces-body">
+    <div class="lk-faces-head">
+      <input type="text" class="lk-faces-search" placeholder="{{localize 'LOREKEEPER.Faces.Search'}}" value="{{this.facesQuery}}" />
+    </div>
+    <div class="lk-filters">
+      {{#each this.filters}}<button type="button" class="lk-filter{{#if this.active}} active{{/if}}" data-action="filterFaces" data-filter="{{this.id}}">{{this.label}} <span>{{this.count}}</span></button>{{/each}}
+      {{#if this.groups.length}}<button type="button" class="lk-link-button lk-fold-all" data-action="foldFacesGroups"><i class="fa-solid {{#if this.allFolded}}fa-angles-down{{else}}fa-angles-up{{/if}}"></i> {{this.foldAllText}}</button>{{/if}}
+    </div>
+    {{!-- Side by side (0.60.0): the list, a chapter folding away; the face picked beside it, always in view. --}}
+    <div class="lk-faces-split">
+    <div class="lk-faces-list" data-lk-faces-keys tabindex="0" aria-label="{{localize 'LOREKEEPER.Faces.KeysHint'}}">
+    {{#if this.moved}}<p class="lk-face-moved">{{this.moved.text}} <button type="button" class="lk-link-button" data-action="undoChapterMove">{{localize "LOREKEEPER.Faces.UndoMove"}}</button> <button type="button" class="lk-link-button" data-action="dismissChapterMove" aria-label="{{localize 'LOREKEEPER.WebEdit.Close'}}" title="{{localize 'LOREKEEPER.WebEdit.Close'}}"><i class="fa-solid fa-xmark"></i></button></p>{{/if}}
+    {{#if this.hasFaces}}
+      {{#each this.groups}}
+      <button type="button" class="lk-face-group{{#if this.current}} current{{/if}}{{#if this.collapsed}} folded{{/if}}" data-action="toggleFacesGroup" data-group="{{this.id}}" aria-expanded="{{#if this.collapsed}}false{{else}}true{{/if}}" title="{{this.toggleText}}"><i class="fa-solid {{#if this.collapsed}}fa-caret-right{{else}}fa-caret-down{{/if}}"></i> <span class="lk-face-group-name">{{this.label}}</span>{{#if this.current}} <em>{{localize "LOREKEEPER.Ledger.Current"}}</em>{{/if}} <span class="lk-muted">{{this.count}}</span></button>
+      {{#if this.ask}}<div class="lk-face-ask" title="{{this.ask.hint}}"><span class="lk-muted">{{localize "LOREKEEPER.Faces.NotAChapter"}}</span> <button type="button" class="lk-link-button" data-action="chapterToElsewhere" data-chapter="{{this.key}}">{{localize "LOREKEEPER.Faces.ToElsewhere"}}</button> <button type="button" class="lk-link-button" data-action="keepChapter" data-chapter="{{this.key}}">{{localize "LOREKEEPER.Faces.KeepChapter"}}</button></div>{{/if}}
+      {{#unless this.collapsed}}
+      <ul class="lk-face-list">
+        {{#each this.faces}}
+        <li class="lk-face{{#if this.selected}} selected{{/if}}{{#if this.extra}} extra{{/if}}" data-action="pickFace" data-key="{{this.key}}">
+          <img src="{{this.img}}" alt="" />
+          <div class="lk-face-main">
+            <b>{{this.title}}</b>
+            <div class="lk-face-sub">{{this.sub}}</div>
+          </div>
+          <span class="lk-held-dots">{{#each this.held}}<i class="lk-held lk-held-{{this.band}}{{#if this.on}} on{{/if}}" title="{{this.label}}"></i>{{/each}}</span>
+          <div class="lk-badges">
+            {{#if this.masked}}{{#unless this.revealed}}<span class="lk-badge mask" title="{{localize 'LOREKEEPER.Faces.Masked'}}"><i class="fa-solid fa-mask"></i></span>{{/unless}}{{/if}}
+            {{#unless this.hasEntry}}<span class="lk-badge warn" title="{{localize 'LOREKEEPER.Faces.NoEntry'}}"><i class="fa-solid fa-triangle-exclamation"></i></span>{{/unless}}
+            {{#unless this.hasProfile}}{{#if this.wantsProfile}}<span class="lk-badge no-profile" title="{{localize 'LOREKEEPER.Faces.NoProfileTitle'}}"><i class="fa-solid fa-scroll"></i></span>{{/if}}{{/unless}}
+          </div>
+        </li>
+        {{/each}}
+      </ul>
+      {{/unless}}
+      {{/each}}
+    {{else}}<p class="lk-muted">{{localize "LOREKEEPER.Faces.Empty"}}</p>{{/if}}
+    </div>
+    <section class="lk-face-panel">
+    {{#if this.face}}
+      <div class="lk-face-head"><img src="{{this.face.img}}" alt="" /><div><b class="lk-face-name">{{this.face.title}}</b><div class="lk-face-meetings">{{this.face.meetings}}</div>{{#if this.face.seenAs}}<div class="lk-face-seenas">{{this.face.seenAs}}</div>{{/if}}</div></div>
+      <div class="lk-face-facts">
+        <span class="lk-standing lk-standing-{{this.face.standing.word}}">{{this.face.standing.label}}</span>
+        {{#each this.face.factions}}<span class="lk-fac-pill ink-{{this.ink}}" style="--fac: {{this.colour}}">{{this.name}}</span>{{/each}}
+        <span class="lk-held-dots">{{#each this.face.held}}<i class="lk-held lk-held-{{this.band}}{{#if this.on}} on{{/if}}" title="{{this.label}}"></i>{{/each}}</span> <span class="lk-muted">{{this.face.heldText}}</span>
+      </div>
+      {{!-- A card a band (0.103.0): the world's word for it, what it means here, whether the party holds it. --}}
+      <div class="lk-band-cards">{{#each this.face.bandCards}}<div class="lk-band-card lk-band-{{this.band}}{{#if this.on}} on{{/if}}" title="{{this.meaning}}"><span class="lk-band-card-name">{{this.name}}</span><b>{{this.state}}</b><i class="lk-band-card-bar" aria-hidden="true"></i></div>{{/each}}</div>
+      {{#if this.face.masked}}
+      <label>{{localize "LOREKEEPER.Faces.Alias"}} <input type="text" class="lk-alias-input" value="{{this.face.alias}}" /></label>
+      <button type="button" data-action="showFace">{{#if this.face.showFace}}<i class="fa-solid fa-eye"></i>{{else}}<i class="fa-solid fa-eye-slash"></i>{{/if}} {{localize "LOREKEEPER.Faces.ShowFace"}}</button>
+      {{/if}}
+      <label>{{localize "LOREKEEPER.Faces.Chapter"}}
+        <select class="lk-chapter-select">
+          {{#each this.face.chapterOptions}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}
+          <option value="__lk-new__">{{localize "LOREKEEPER.Faces.NewChapter"}}</option>
+        </select>
+      </label>
+      <label>{{localize "LOREKEEPER.Faces.Note"}} <input type="text" class="lk-note-input" value="{{this.face.note}}" /></label>
+      <div class="lk-face-buttons">
+        <button type="button" data-action="met"><i class="fa-solid fa-handshake"></i> {{localize "LOREKEEPER.Faces.Met"}}</button>
+        {{#if this.face.masked}}<button type="button" class="lk-masked-mark" disabled title="{{localize 'LOREKEEPER.Faces.MaskedHint'}}"><i class="fa-solid fa-mask"></i> {{localize "LOREKEEPER.Faces.MaskedMark"}}</button>{{else}}<button type="button" data-action="mask"><i class="fa-solid fa-mask"></i> {{localize "LOREKEEPER.Faces.Mask"}}</button>{{/if}}
+        <button type="button" data-action="extra" title="{{localize 'LOREKEEPER.Faces.ExtraHint'}}">{{#if this.face.extra}}{{localize "LOREKEEPER.Faces.Unextra"}}{{else}}{{localize "LOREKEEPER.Faces.Extra"}}{{/if}}</button>
+        <button type="button" data-action="openEntry"><i class="fa-solid fa-scroll"></i> {{localize "LOREKEEPER.Faces.OpenEntry"}}</button>
+        <button type="button" data-action="paste"><i class="fa-solid fa-paste"></i> {{localize "LOREKEEPER.Faces.Paste"}}</button>
+        <button type="button" data-action="mergeFaces" title="{{localize 'LOREKEEPER.Merge.Hint'}}"><i class="fa-solid fa-code-merge"></i> {{localize "LOREKEEPER.Merge.Button"}}</button>
+        <button type="button" class="lk-face-dossier" data-action="faceDossier" title="{{localize 'LOREKEEPER.Faces.DossierHint'}}"><i class="fa-solid fa-id-card"></i> {{localize "LOREKEEPER.Faces.Dossier"}}</button>
+        {{!-- Reveal at the end, never in Mask's spot, and asked first (0.65.0). --}}
+        {{#if this.face.masked}}<button type="button" class="lk-reveal" data-action="revealFace" title="{{localize 'LOREKEEPER.Faces.MaskedHint'}}"><i class="fa-solid fa-eye"></i> {{localize "LOREKEEPER.Faces.RevealDots"}}</button><button type="button" class="lk-unmask" data-action="unmaskFace" title="{{localize 'LOREKEEPER.Faces.UnmaskHint'}}"><i class="fa-solid fa-mask"></i> {{localize "LOREKEEPER.Faces.Unmask"}}</button>{{/if}}
+      </div>
+      <h3 class="lk-ties-head">{{localize "LOREKEEPER.Ties.Title"}}{{#if this.face.proposalCount}} <button type="button" class="lk-link-button" data-action="confirmAllTies">{{localize "LOREKEEPER.Ties.ConfirmAll" count=this.face.proposalCount}}</button>{{/if}}</h3>
+      <div class="lk-face-ties">{{{this.face.tiesHtml}}}</div>
+    {{else}}{{#if this.lastFace}}<div class="lk-last-face" data-key="{{this.lastFace.key}}">
+          <div class="lk-last-plate"><img src="{{this.lastFace.img}}" alt="" /><div><b class="lk-last-name">{{this.lastFace.name}}</b><small>{{this.lastFace.why}}</small></div></div>
+          {{#if this.lastFace.seem}}<p class="lk-last-seem">{{this.lastFace.seem}}</p>{{/if}}
+          <div class="lk-last-held"><span class="lk-seals">{{#each this.lastFace.held}}<i class="lk-seal lk-seal-{{this.band}}{{#if this.on}} on{{/if}}" title="{{this.label}}"></i>{{/each}}</span><span class="lk-muted">{{this.lastFace.heldText}}</span></div>
+          {{#if this.lastFace.missing}}<p class="lk-muted lk-last-missing">{{this.lastFace.missing}}</p>{{/if}}
+          <div class="lk-last-acts"><button type="button" class="lk-last-open" data-action="openLearned" data-key="{{this.lastFace.key}}">{{localize "LOREKEEPER.Faces.LastOpen"}}</button><button type="button" class="lk-link-button" data-action="pickFace" data-key="{{this.lastFace.key}}">{{localize "LOREKEEPER.Faces.LastShow"}}</button><button type="button" class="lk-link-button" data-action="lastWrite" data-key="{{this.lastFace.key}}">{{localize "LOREKEEPER.WriteLore.Write"}}</button>{{#if this.lastFace.canTell}}<button type="button" class="lk-link-button" data-action="lastTell" data-key="{{this.lastFace.key}}">{{localize "LOREKEEPER.Faces.LastTell"}}</button>{{/if}}</div>
+        </div>{{else}}<p class="lk-muted lk-face-pick">{{localize "LOREKEEPER.Faces.Pick"}}</p>{{/if}}{{/if}}
+    </section>
+    </div>
+  </div>
+  {{else}}
+  <section class="lk-rows">
+    <h2>{{localize "LOREKEEPER.Card.Pending"}}</h2>
+    {{!-- 1.15.0 (D-LK2): a dismiss by hand can be undone. --}}
+    {{#if this.undoDismiss}}<p class="lk-face-moved lk-undo-dismiss">{{this.undoDismiss}} <button type="button" class="lk-link-button" data-action="undoDismiss">{{localize "LOREKEEPER.Card.Undo"}}</button></p>{{/if}}
+    {{#if this.hasRows}}
+    <ul>
+      {{#each this.rows}}
+      <li class="lk-row{{#if this.selected}} selected{{/if}}" data-action="selectRow" data-id="{{this.id}}">
+        {{#if this.img}}<img src="{{this.img}}" alt="" />{{else}}<i class="fa-solid fa-user" aria-hidden="true"></i>{{/if}}
+        <div class="lk-row-main">
+          <b>{{this.actorName}}</b> <span class="lk-muted">{{this.userName}}</span>
+          <div>{{this.skillLabel}} <b class="lk-total">{{this.total}}</b>{{#if this.home}} <span class="lk-home">{{this.home}}</span>{{/if}}{{#if this.advantage}} <span class="lk-adv">{{this.advantage}}</span>{{/if}}
+            <span class="lk-band lk-band-{{this.earned.band}}">{{this.bandLabel}}</span></div>
+          {{#if this.earned.droppedNote}}<div class="lk-note">{{this.earned.droppedNote}}
+            <button type="button" class="lk-link-button" data-action="toggleNatural" data-id="{{this.id}}">{{localize "LOREKEEPER.Card.TreatNatural"}}</button></div>
+          {{else if this.treatNatural}}<div class="lk-note">{{localize "LOREKEEPER.Card.TreatedNatural"}}
+            <button type="button" class="lk-link-button" data-action="toggleNatural" data-id="{{this.id}}">{{localize "LOREKEEPER.Card.Undo"}}</button></div>{{/if}}
+        </div>
+        {{!-- The roll picked is the card's hero (0.96.0, E2): its own Whisper, as soon as there is something to send. --}}
+        {{#if this.selected}}{{#if @root.canSend}}<button type="button" class="lk-row-send" data-action="whisperRoller"><i class="fa-solid fa-comment"></i> {{localize "LOREKEEPER.Card.WhisperTo" name=this.actorName}}</button>{{/if}}{{/if}}
+        <button type="button" class="lk-x" data-action="dismissRow" data-id="{{this.id}}" title="{{localize 'LOREKEEPER.Card.Dismiss'}}"><i class="fa-solid fa-xmark"></i></button>
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}<p class="lk-muted">{{localize "LOREKEEPER.Card.NoRows"}}</p>{{/if}}
+  </section>
+  {{#if this.learned.length}}
+  <section class="lk-learned">
+    <h2>{{localize "LOREKEEPER.Learned.Title"}}</h2>
+    <ul>
+      {{!-- A feed (0.100.0): the face, who learned what of it and when, its band on the right. --}}
+      {{#each this.learned}}<li class="lk-feed-row" data-action="openLearned" data-key="{{this.key}}" title="{{localize 'LOREKEEPER.Learned.Hint'}}"><img class="lk-feed-pic" src="{{this.img}}" alt="" /><span class="lk-feed-text">{{localize "LOREKEEPER.Learned.Line" who=this.whoName name=this.name}}<small class="lk-muted">{{this.when}}{{#if this.more}} · {{this.more}}{{/if}}</small></span><span class="lk-seals" title="{{this.tier}}">{{#each this.held}}<i class="lk-seal lk-seal-{{this.band}}{{#if this.on}} on{{/if}}" title="{{this.label}}"></i>{{/each}}</span></li>{{/each}}
+    </ul>
+  </section>
+  {{/if}}
+
+  <div class="lk-body">
+    <section class="lk-subjects">
+      <h2>{{localize "LOREKEEPER.Card.Subject"}}</h2>
+      {{#if this.offered.length}}
+      <ul class="lk-chips">
+        {{#each this.offered}}
+        <li><button type="button" class="lk-chip{{#if this.selected}} selected{{/if}}{{#if this.hidden}} hidden-token{{/if}}" data-action="pickSubject" data-key="{{this.key}}" title="{{this.kind}}">
+          {{#if this.img}}<img src="{{this.img}}" alt="" />{{/if}}{{this.name}}{{#if this.distance}} <span class="lk-muted">{{this.distance}}</span>{{/if}}</button></li>
+        {{/each}}
+      </ul>
+      {{/if}}
+      <input type="text" class="lk-search" placeholder="{{localize 'LOREKEEPER.Card.Search'}}" value="{{this.searchQuery}}" />
+      {{#if this.searchResults.length}}
+      <ul class="lk-chips">
+        {{#each this.searchResults}}
+        <li><button type="button" class="lk-chip{{#if this.selected}} selected{{/if}}" data-action="pickSubject" data-key="{{this.key}}" title="{{this.kind}}">{{this.name}}</button></li>
+        {{/each}}
+      </ul>
+      {{/if}}
+    </section>
+
+    {{#if this.hasSubject}}
+    <section class="lk-subject">
+      <h2>{{this.subject.name}} <span class="lk-muted">{{this.subject.kind}}{{#if this.subject.natural}} · {{this.subject.natural}}{{/if}} · DC {{this.dcs}}</span>
+        <button type="button" class="lk-link-button" data-action="openSubject"><i class="fa-solid fa-arrow-up-right-from-square"></i></button></h2>
+      {{#if this.hasCandidates}}
+      <ul class="lk-chips lk-candidates">
+        {{#each this.candidates}}
+        <li><button type="button" class="lk-chip{{#if this.chosen}} selected{{/if}}{{#if this.isRuling}} ruling{{/if}}" data-action="pickCandidate" data-uuid="{{this.uuid}}">
+          {{#if this.isRuling}}<i class="fa-solid fa-gavel"></i> {{/if}}{{this.name}} <span class="lk-muted">{{this.journalName}}</span></button></li>
+        {{/each}}
+      </ul>
+      {{else}}<p class="lk-muted">{{#if this.bookNote}}{{this.bookNote}}{{else}}{{localize "LOREKEEPER.Card.NoPages"}}{{/if}}</p>{{/if}}
+
+      <h3>{{localize "LOREKEEPER.Card.Known"}} <span class="lk-muted">{{this.heldCount}}</span></h3>
+      {{#if this.known.length}}
+      {{#each this.known}}
+      <div class="lk-known"><b>{{this.label}}</b> <span class="lk-muted">{{this.actor}}, {{this.when}}</span>
+        {{#each this.lines}}<p>{{this}}</p>{{/each}}</div>
+      {{/each}}
+      {{else}}<p class="lk-muted">{{localize "LOREKEEPER.Card.KnowsNothing"}}</p>{{/if}}
+
+      {{#if this.earnedHead}}<h3>{{localize "LOREKEEPER.Card.Earned"}}</h3>{{/if}}
+      {{#if this.noMore}}<p class="lk-note">{{localize "LOREKEEPER.Card.NoMore"}}</p>{{/if}}
+      {{#if this.pageSilent}}<p class="lk-note">{{this.pageSilent}}</p>{{/if}}
+      {{#each this.texts}}
+      <div class="lk-send"><b>{{this.label}}</b>
+        <div class="lk-text" contenteditable="true" data-band="{{this.band}}">{{#each this.lines}}<p>{{this}}</p>{{/each}}</div></div>
+      {{/each}}
+      {{#unless this.texts.length}}{{#unless this.noMore}}{{#unless this.pageSilent}}{{#unless this.noSource}}<p class="lk-muted">{{localize "LOREKEEPER.Card.NothingNew"}}</p>{{/unless}}{{/unless}}{{/unless}}{{/unless}}
+
+      <h3>{{localize "LOREKEEPER.Card.Befell"}}</h3>
+      {{#each this.befell}}<p class="lk-befell"><time>{{this.when}}</time> {{this.text}}</p>{{/each}}
+      <div class="lk-befell-add">
+        <input type="text" class="lk-befell-input" placeholder="{{localize 'LOREKEEPER.Card.BefellHint'}}" value="{{this.befellDraft}}" />
+        <button type="button" data-action="addBefell">{{localize "LOREKEEPER.Card.Add"}}</button>
+      </div>
+    </section>
+    {{/if}}
+  </div>
+  <footer class="lk-footer">
+    {{!-- The send buttons only when there is something to send (0.96.0, E1): a roll waiting or a subject picked. --}}
+    {{#if this.canAct}}
+    {{#if this.sends}}<span class="lk-muted">{{this.sends}}</span>{{/if}}
+    <button type="button" data-action="whisperRoller" {{#unless this.canSend}}disabled{{/unless}}><i class="fa-solid fa-comment"></i> {{localize "LOREKEEPER.Card.WhisperRoller"}}</button>
+    <button type="button" data-action="whisperAll" {{#unless this.canSend}}disabled{{/unless}}{{#if this.allWarning}} class="lk-warn" title="{{localize 'LOREKEEPER.Card.AllWarning'}}"{{/if}}><i class="fa-solid fa-comments"></i> {{localize "LOREKEEPER.Card.WhisperAll"}}{{#if this.allWarning}} <i class="fa-solid fa-triangle-exclamation"></i>{{/if}}</button>
+    <button type="button" data-action="reveal" {{#unless this.canSend}}disabled{{/unless}}><i class="fa-solid fa-bullhorn"></i> {{localize "LOREKEEPER.Card.Reveal"}}</button>
+    <button type="button" data-action="nothing" {{#unless this.selectedRow}}disabled{{/unless}}><i class="fa-solid fa-ban"></i> {{localize "LOREKEEPER.Card.Nothing"}}</button>
+    {{else}}<span class="lk-muted lk-footer-wait">{{localize "LOREKEEPER.Card.SendWait"}}</span>{{/if}}
+    <span class="lk-spacer"></span>
+    <button type="button" data-action="ruling" {{#unless this.hasSubject}}disabled{{/unless}} title="{{localize 'LOREKEEPER.Card.RulingHint'}}"><i class="fa-solid fa-gavel"></i> {{localize "LOREKEEPER.Card.Ruling"}}</button>
+    <button type="button" data-action="useRuling" {{#unless this.hasSubject}}disabled{{/unless}}>{{localize "LOREKEEPER.Card.UseRuling"}}</button>
+    {{!-- 0.130.0 (findability): its words beside the icon. --}}
+    <button type="button" data-action="rebuild" title="{{localize 'LOREKEEPER.Card.RebuildHint'}}"><i class="fa-solid fa-rotate"></i> {{localize "LOREKEEPER.Card.Rebuild"}}</button>
+  </footer>
+  {{/if}}
+
+{{/if}}
+</div>
+  {{/if}}
+</div>

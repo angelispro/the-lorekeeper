@@ -1,0 +1,65 @@
+<div class="lk-timeline">
+  {{!-- What happened (0.95.0): one timeline, narrowed by face (and chapter for the GM); Previously and the sessions a button away. --}}
+  <div class="lk-timeline-bar">
+    <label><span class="lk-sr">{{localize "LOREKEEPER.Happened.Face"}}</span>
+      <select class="lk-timeline-face">
+        <option value="">{{localize "LOREKEEPER.Happened.AllFaces"}}</option>
+        {{#each this.faces}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}
+      </select>
+    </label>
+    {{#if this.isGM}}<label><span class="lk-sr">{{localize "LOREKEEPER.Timeline.Chapter"}}</span>
+      <select class="lk-timeline-chapter">
+        <option value="">{{localize "LOREKEEPER.Timeline.AllChapters"}}</option>
+        {{#each this.chapters}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}
+      </select>
+    </label>{{/if}}
+    <span class="lk-muted">{{localize "LOREKEEPER.Timeline.Count" count=this.count}}</span>
+    <span class="lk-spacer"></span>
+    <button type="button" class="lk-timeline-tool" data-action="view" aria-pressed="{{#if this.isRibbon}}true{{else}}false{{/if}}"><i class="fa-solid {{#if this.isRibbon}}fa-list{{else}}fa-timeline{{/if}}"></i> {{#if this.isRibbon}}{{localize "LOREKEEPER.Ribbon.List"}}{{else}}{{localize "LOREKEEPER.Ribbon.Show"}}{{/if}}</button>
+    <button type="button" class="lk-timeline-tool" data-action="sessions"><i class="fa-solid fa-book-open"></i> {{localize "LOREKEEPER.Happened.BySession"}}</button>
+    {{#if this.isGM}}<button type="button" class="lk-timeline-tool" data-action="recap" title="{{localize 'LOREKEEPER.Recap.Hint'}}"><i class="fa-solid fa-scroll"></i> {{localize "LOREKEEPER.Happened.Post"}}</button>
+    <button type="button" class="lk-timeline-tool" data-action="toJournal" title="{{localize 'LOREKEEPER.Timeline.ToJournalHint'}}"><i class="fa-solid fa-book"></i> {{localize "LOREKEEPER.Timeline.ToJournal"}}</button>{{/if}}
+  </div>
+  {{#if this.isRibbon}}
+  {{#if this.hasNights}}
+  <div class="lk-ribbon" tabindex="0" role="list" aria-label="{{localize 'LOREKEEPER.Ribbon.Label'}}">
+    <div class="lk-ribbon-track">
+      <span class="lk-ribbon-axis" aria-hidden="true"></span>
+      {{#each this.ribbon.nights}}
+      <div class="lk-ribbon-night{{#if this.up}} up{{else}} down{{/if}}{{#if this.last}} last{{/if}}" role="listitem">
+        <div class="lk-ribbon-pins">{{#each this.pins}}<span class="lk-ribbon-pin {{this.kind}}">{{this.text}}</span>{{/each}}</div>
+        <button type="button" class="lk-ribbon-bead" data-action="night" data-day="{{this.day}}" data-tooltip="{{localize 'LOREKEEPER.Ribbon.Open'}}" aria-label="{{this.label}}: {{localize 'LOREKEEPER.Ribbon.Open'}}"></button>
+        <span class="lk-ribbon-label">{{this.label}}</span>
+      </div>
+      {{/each}}
+    </div>
+  </div>
+  <p class="lk-muted lk-ribbon-hint">{{localize "LOREKEEPER.Ribbon.Hint"}}</p>
+  {{else}}
+  <p class="lk-muted">{{localize "LOREKEEPER.Timeline.Empty"}}</p>
+  {{/if}}
+  {{else}}
+  {{#if this.day}}<p class="lk-ribbon-day"><span>{{localize "LOREKEEPER.Ribbon.Only" night=this.dayLabel}}</span> <button type="button" class="lk-timeline-tool" data-action="allNights">{{localize "LOREKEEPER.Ribbon.All"}}</button></p>{{/if}}
+  {{#if this.hasRows}}
+  <ol class="lk-timeline-rows">
+    {{#each this.rows}}
+    <li class="lk-timeline-row{{#if this.met}} met{{/if}}{{#if this.isNew}} lk-new{{/if}}">
+      <span class="lk-timeline-when">{{this.when}}</span>
+      <span class="lk-timeline-said">{{#if this.table}}<b class="lk-timeline-name lk-timeline-table"><i class="fa-solid fa-dice-d20"></i> {{this.name}}</b>{{else}}<button type="button" class="lk-link-button lk-timeline-name" data-action="open" data-key="{{this.key}}">{{this.name}}</button>{{/if}}
+      <span class="lk-timeline-text">{{this.text}}</span></span>
+      {{#if this.chapter}}<span class="lk-badge">{{this.chapter}}</span>{{/if}}
+    </li>
+    {{/each}}
+  </ol>
+  {{#if this.showPaging}}
+  <div class="lk-timeline-paging">
+    <button type="button" data-action="newer"{{#unless this.paged.hasNewer}} disabled{{/unless}}><i class="fa-solid fa-chevron-left"></i> {{localize "LOREKEEPER.Timeline.Newer"}}</button>
+    <span class="lk-muted">{{localize "LOREKEEPER.Timeline.Page" from=this.paged.from to=this.paged.to total=this.paged.total}}</span>
+    <button type="button" data-action="older"{{#unless this.paged.hasOlder}} disabled{{/unless}}>{{localize "LOREKEEPER.Timeline.Older"}} <i class="fa-solid fa-chevron-right"></i></button>
+  </div>
+  {{/if}}
+  {{else}}
+  <p class="lk-muted">{{localize "LOREKEEPER.Timeline.Empty"}}</p>
+  {{/if}}
+  {{/if}}
+</div>

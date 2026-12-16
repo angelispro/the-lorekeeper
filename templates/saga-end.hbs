@@ -1,0 +1,67 @@
+{{!-- End the session (0.82.0, from the Grand Bazaar; 1.8.0 S1A, one window): the saga's title, where things stand, and every
+step of the end a tick, as the GM left them. No form: Enter never reloads the page. --}}
+<div class="lk-saga-end">
+  {{!-- 1.16.0 (C4, the owner's B): three steps in one window; nothing else opens. --}}
+  <nav class="lk-end-tabs" aria-label="{{localize 'LOREKEEPER.Saga.Window'}}">{{#each this.stepTabs}}<span class="lk-end-tab{{#if this.on}} on{{/if}}"{{#if this.on}} aria-current="step"{{/if}}><span class="lk-end-numeral">{{this.numeral}}</span> {{this.label}}</span>{{/each}}</nav>
+  {{#if this.stepWriting}}
+  <ol class="lk-end-progress">{{#each this.writing}}<li class="lk-end-row {{this.status}}"><span>{{this.label}}</span><span class="lk-end-state">{{this.word}}</span></li>{{/each}}</ol>
+  <p class="lk-muted lk-end-later">{{localize "LOREKEEPER.EndThree.Later"}}</p>
+  {{else if this.stepDone}}
+  <ol class="lk-end-progress">{{#each this.writing}}<li class="lk-end-row {{this.status}}"><span>{{this.label}}</span><span class="lk-end-state">{{this.word}}</span></li>{{/each}}</ol>
+  {{#if this.told}}
+  {{!-- 1.23.0 (the Scroll): the saga's opening words bleed in here once, and its seal lands at the foot. --}}
+  <section class="lk-saga-told"><h3 class="lk-wrap-title">{{this.told.title}}</h3><p class="lk-wrap-story">{{this.told.story}}</p>{{{this.told.seal}}}</section>
+  {{/if}}
+  <div class="lk-end-links">
+    {{#if this.links.saga}}<button type="button" data-action="endOpen" data-open="saga"><i class="fa-solid fa-book-skull"></i> {{localize "LOREKEEPER.SessionTab.ReadSaga"}}</button>{{/if}}
+    {{#if this.links.wrap}}<button type="button" data-action="endOpen" data-open="wrap"><i class="fa-solid fa-scroll"></i> {{localize "LOREKEEPER.EndThree.Wrap"}}</button>{{/if}}
+    {{#if this.links.timeline}}<button type="button" data-action="endOpen" data-open="timeline"><i class="fa-solid fa-timeline"></i> {{localize "LOREKEEPER.EndThree.Timeline"}}</button>{{/if}}
+    {{#if this.links.backup}}<button type="button" data-action="endOpen" data-open="backups"><i class="fa-solid fa-box-archive"></i> {{this.links.backup}}</button>{{/if}}
+  </div>
+  <footer class="lk-saga-foot">
+    <button type="button" class="lk-end-go" data-action="notYet">{{localize "LOREKEEPER.EndThree.Close"}}</button>
+  </footer>
+  {{else}}
+  <label class="lk-saga-title">{{localize "LOREKEEPER.Saga.Title"}}
+    <input type="text" name="title" value="{{this.title}}">
+  </label>
+  <p class="lk-muted">{{this.date}}</p>
+  <label class="lk-end-cliff">{{localize "LOREKEEPER.Cliff.Ask"}}
+    <textarea name="cliff" rows="2" placeholder="{{localize 'LOREKEEPER.Cliff.Hint'}}">{{this.cliff}}</textarea>
+  </label>
+  <fieldset class="lk-end-steps">
+    <legend>{{localize "LOREKEEPER.EndStep.Head"}}</legend>
+    {{#each this.steps}}
+    <label class="lk-end-step"><input type="checkbox" name="step-{{this.key}}" {{#if this.checked}}checked{{/if}}> {{this.label}}</label>
+    {{#if this.saga}}
+    <details class="lk-end-sections">
+      <summary>{{localize "LOREKEEPER.Saga.Sections"}}</summary>
+      {{#each ../this.sections}}
+      <label class="lk-saga-section"><input type="checkbox" name="{{this.key}}" {{#if this.checked}}checked{{/if}}> {{this.label}}</label>
+      {{/each}}
+    </details>
+    {{/if}}
+    {{#if this.personas}}
+    <div class="lk-end-personas">
+      {{#each ../this.personas}}
+      <div class="lk-end-persona" data-persona="{{this.uuid}}">
+        <span class="lk-end-persona-who"><b>{{this.name}}</b><small>{{this.line}}</small></span>
+        <label><input type="radio" name="persona-{{@index}}" value="keep" {{#if this.keep}}checked{{/if}}> {{localize "LOREKEEPER.PersonaNight.Keep"}}</label>
+        <label><input type="radio" name="persona-{{@index}}" value="go" {{#if this.go}}checked{{/if}}> {{localize "LOREKEEPER.PersonaNight.Go"}}</label>
+        <label><input type="radio" name="persona-{{@index}}" value="" {{#unless this.keep}}{{#unless this.go}}checked{{/unless}}{{/unless}}> {{localize "LOREKEEPER.PersonaNight.Leave"}}</label>
+      </div>
+      {{/each}}
+      <p class="lk-muted">{{localize "LOREKEEPER.PersonaNight.Hint"}}</p>
+    </div>
+    {{/if}}
+    {{/each}}
+  </fieldset>
+  <p class="lk-muted lk-end-since">{{localize "LOREKEEPER.EndStep.Since" since=this.since}}</p>
+  {{#unless this.bazaar}}<p class="lk-muted">{{localize "LOREKEEPER.Saga.NoBazaar"}}</p>{{/unless}}
+  <p class="hint">{{localize "LOREKEEPER.Saga.StartsNext"}}{{#if this.bazaar}} {{localize "LOREKEEPER.Saga.StartsNextBazaar"}}{{/if}}</p>
+  <footer class="lk-saga-foot">
+    <button type="button" class="lk-end-go" data-action="write"><i class="fa-solid fa-flag-checkered"></i> {{localize "LOREKEEPER.Saga.Window"}}</button>
+    <button type="button" data-action="notYet">{{localize "LOREKEEPER.EndStep.NotYet"}}</button>
+  </footer>
+  {{/if}}
+</div>

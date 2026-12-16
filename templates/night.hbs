@@ -1,0 +1,56 @@
+<div class="lk-night">
+  <div class="lk-night-bar">
+    <span class="lk-night-scene"><i class="fa-solid fa-map"></i> {{this.sceneName}}</span>
+    <label>{{localize "LOREKEEPER.Night.Chapter"}}
+      <select class="lk-night-chapter">
+        <option value="">{{this.followLabel}}</option>
+        {{#each this.chapters}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}
+      </select>
+    </label>
+    <button type="button" class="lk-night-tool" data-action="refresh" title="{{localize 'LOREKEEPER.Night.Refresh'}}"><i class="fa-solid fa-rotate"></i></button>
+    <button type="button" class="lk-night-tool" data-action="handout" title="{{localize 'LOREKEEPER.Handout.Hint'}}"><i class="fa-solid fa-envelope"></i> {{localize "LOREKEEPER.Handout.Button"}}</button>
+    {{!-- Rumours to hand out (0.132.0). --}}
+    <button type="button" class="lk-night-tool" data-action="rumours" title="{{localize 'LOREKEEPER.Rumours.DrawHint'}}"><i class="fa-solid fa-beer-mug-empty"></i> {{localize "LOREKEEPER.Rumours.Draw"}}</button>
+  </div>
+  <section class="lk-night-faces">
+    <h3>{{localize "LOREKEEPER.Night.OnScene"}}</h3>
+    {{#if this.hasScene}}
+    <ul>
+      {{#each this.scene}}
+      <li class="lk-night-face{{#unless this.onMap}} referred{{/unless}}">
+        <img src="{{this.img}}" alt="" />
+        <div class="lk-night-body">
+          <div class="lk-night-head">
+            <button type="button" class="lk-link-button lk-night-name" data-action="dossier" data-key="{{this.key}}">{{this.name}}</button>
+            {{#if this.masked}}<span class="lk-badge">{{this.alias}}</span>{{/if}}
+            <span class="lk-standing lk-standing-{{this.standing.word}}">{{this.standing.label}}</span>
+            <button type="button" class="lk-link-button" data-action="colder" data-key="{{this.key}}"><i class="fa-solid fa-minus"></i></button>
+            <button type="button" class="lk-link-button" data-action="warmer" data-key="{{this.key}}"><i class="fa-solid fa-plus"></i></button>
+            {{#if this.band}}<span class="lk-badge" title="{{localize 'LOREKEEPER.Night.Held'}}">{{this.bandLabel}}</span>{{/if}}
+            {{#if this.readByNames}}<span class="lk-badge" title="{{localize 'LOREKEEPER.Night.ReadBy'}}">&#x2694; {{this.readByNames}}</span>{{/if}}
+          </div>
+          {{#if this.quote}}<p class="lk-night-quote">&ldquo;{{this.quote}}&rdquo;</p>{{/if}}
+          {{#if this.persona}}<p class="lk-night-persona">{{this.persona}}</p>{{/if}}
+          {{#each this.play}}<p class="lk-night-play"><strong><em>{{this.label}}.</em></strong> {{this.text}}</p>{{/each}}
+          <div class="lk-night-actions">
+            {{#if this.canSay}}<button type="button" data-action="say" data-key="{{this.key}}"><i class="fa-solid fa-comment"></i> {{localize "LOREKEEPER.Dossier.Say"}}</button>{{/if}}
+            <button type="button" data-action="met" data-key="{{this.key}}"><i class="fa-solid fa-handshake"></i> {{localize "LOREKEEPER.Faces.Met"}}</button>
+            <button type="button" data-action="handout" data-key="{{this.key}}"><i class="fa-solid fa-envelope"></i> {{localize "LOREKEEPER.Handout.Button"}}</button>
+          </div>
+        </div>
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}<p class="lk-muted">{{localize "LOREKEEPER.Night.NoFaces"}}</p>{{/if}}
+  </section>
+  {{#if this.hasChapterFaces}}
+  <section class="lk-night-chapterfaces">
+    <h3>{{localize "LOREKEEPER.Night.InChapter" chapter=this.chapter}}</h3>
+    <ul class="lk-night-chips">{{#each this.chapterFaces}}<li><button type="button" class="lk-link-button" data-action="dossier" data-key="{{this.key}}"><img src="{{this.img}}" alt="" /> {{this.name}}</button></li>{{/each}}</ul>
+  </section>
+  {{/if}}
+  <section class="lk-night-recent">
+    <h3>{{localize "LOREKEEPER.Night.Recent"}}</h3>
+    {{#if this.hasRecent}}<ul>{{#each this.recent}}<li><button type="button" class="lk-link-button" data-action="dossier" data-key="{{this.key}}">{{this.name}}</button>: {{this.text}}</li>{{/each}}</ul>{{else}}<p class="lk-muted">{{localize "LOREKEEPER.Timeline.Empty"}}</p>{{/if}}
+  </section>
+</div>

@@ -1,0 +1,60 @@
+<div class="lk-board">
+  <div class="lk-board-bar">
+    <input type="text" class="lk-board-new" placeholder="{{localize 'LOREKEEPER.Board.NewHint'}}" />
+    <button type="button" data-action="ask"><i class="fa-solid fa-thumbtack"></i> {{localize "LOREKEEPER.Board.Ask"}}</button>
+    <button type="button" data-action="web" title="{{localize 'LOREKEEPER.Board.OnWeb'}}"><i class="fa-solid fa-circle-nodes"></i></button>
+  </div>
+  <section>
+    <h3>{{localize "LOREKEEPER.Board.Open"}}</h3>
+    {{#if this.hasOpen}}
+    <ul class="lk-board-list">
+      {{#each this.open}}
+      <li class="lk-board-q{{#unless this.visible}} lk-board-q-hidden{{/unless}}">
+        <p class="lk-board-text">{{this.text}}</p>
+        <p class="lk-board-meta">{{#if this.askedBy}}{{localize "LOREKEEPER.Board.AskedBy" name=this.askedBy}}{{/if}}{{#if this.isGM}}{{/if}}</p>
+        <div class="lk-board-faces">
+          {{#each this.faces}}<span class="lk-board-face"><button type="button" class="lk-link-button" data-action="open" data-key="{{this.key}}"><img src="{{this.img}}" alt="" /> {{this.name}}</button>{{#if ../../isGM}}<button type="button" class="lk-link-button lk-board-x" data-action="unlink" data-id="{{../id}}" data-key="{{this.key}}" title="{{localize 'LOREKEEPER.Board.Unlink'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</span>{{/each}}
+        </div>
+        {{#if ../isGM}}
+        <div class="lk-board-actions">
+          <button type="button" data-action="link" data-id="{{this.id}}"><i class="fa-solid fa-link"></i> {{localize "LOREKEEPER.Board.Link"}}</button>
+          <button type="button" data-action="visible" data-id="{{this.id}}">{{#if this.visible}}<i class="fa-solid fa-eye"></i> {{localize "LOREKEEPER.Board.Shown"}}{{else}}<i class="fa-solid fa-eye-slash"></i> {{localize "LOREKEEPER.Board.Hidden"}}{{/if}}</button>
+          <button type="button" data-action="resolve" data-id="{{this.id}}"><i class="fa-solid fa-gavel"></i> {{localize "LOREKEEPER.Board.Resolve"}}</button>
+          <button type="button" data-action="remove" data-id="{{this.id}}" title="{{localize 'LOREKEEPER.Board.Remove'}}"><i class="fa-solid fa-trash"></i></button>
+        </div>
+        {{/if}}
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}<p class="lk-muted">{{localize "LOREKEEPER.Board.Empty"}}</p>{{/if}}
+  </section>
+  {{#if this.hasTheories}}
+  <section>
+    <h3>{{localize "LOREKEEPER.Theory.Title"}}</h3>
+    <ul class="lk-board-list">
+      {{#each this.theories}}
+      <li class="lk-board-q{{#if this.judged}} {{#if this.verdict}}true{{else}}false{{/if}}{{/if}}">
+        <p class="lk-board-text"><button type="button" class="lk-link-button" data-action="open" data-key="{{this.key}}">{{this.name}}</button>: {{this.text}}</p>
+        <p class="lk-board-meta">{{this.by}}{{#if this.judged}} · {{this.verdictLabel}}{{/if}}</p>
+        {{#unless this.judged}}<div class="lk-board-actions"><button type="button" data-action="judgeTrue" data-key="{{this.key}}" data-id="{{this.id}}"><i class="fa-solid fa-check"></i> {{localize "LOREKEEPER.Board.True"}}</button><button type="button" data-action="judgeFalse" data-key="{{this.key}}" data-id="{{this.id}}"><i class="fa-solid fa-xmark"></i> {{localize "LOREKEEPER.Board.False"}}</button></div>{{/unless}}
+      </li>
+      {{/each}}
+    </ul>
+  </section>
+  {{/if}}
+  {{#if this.hasResolved}}
+  <section>
+    <h3>{{localize "LOREKEEPER.Board.Resolved"}}</h3>
+    <ul class="lk-board-list resolved">
+      {{#each this.resolved}}
+      <li class="lk-board-q {{#if this.resolved.truth}}true{{else}}false{{/if}}" data-lk-answer="{{this.id}}">
+        <span class="lk-knot" aria-hidden="true">{{#if this.resolved.truth}}{{localize "LOREKEEPER.Board.True"}}{{else}}{{localize "LOREKEEPER.Board.False"}}{{/if}}</span>
+        <p class="lk-board-text">{{this.text}}</p>
+        <p class="lk-board-answer">{{#if this.resolved.truth}}<i class="fa-solid fa-check"></i>{{else}}<i class="fa-solid fa-xmark"></i>{{/if}} {{this.resolved.answer}}</p>
+        {{#if ../isGM}}<div class="lk-board-actions"><button type="button" data-action="remove" data-id="{{this.id}}" title="{{localize 'LOREKEEPER.Board.Remove'}}"><i class="fa-solid fa-trash"></i></button></div>{{/if}}
+      </li>
+      {{/each}}
+    </ul>
+  </section>
+  {{/if}}
+</div>

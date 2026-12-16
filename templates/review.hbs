@@ -1,0 +1,95 @@
+<div class="lk-review">
+  {{#if this.hasBook}}
+  <section class="lk-review-book">
+    <h3>{{localize "LOREKEEPER.Review.BookFactions"}}</h3>
+    <p class="lk-muted">{{localize "LOREKEEPER.Review.BookFactionsHint"}}</p>
+    <div class="lk-review-book-list">
+      {{#each this.bookFactions}}
+      <span class="lk-review-book-fac{{#if this.made}} made{{/if}}"><span class="lk-fac-pill ink-{{this.ink}}" style="--fac: {{this.colour}}">{{this.name}}</span>{{#if this.made}} <span class="lk-muted">{{localize "LOREKEEPER.Review.Made"}}</span>{{#if this.madeId}} <button type="button" data-action="factionWords" data-id="{{this.madeId}}" title="{{localize 'LOREKEEPER.Review.WordsHint'}}"><i class="fa-solid fa-feather"></i> {{localize "LOREKEEPER.Review.Words"}}</button>{{/if}}{{else}} <button type="button" data-action="makeFaction" data-index="{{this.index}}">{{localize "LOREKEEPER.Review.Make"}}</button>{{/if}}</span>
+      {{/each}}
+    </div>
+    {{#if this.toMake}}<button type="button" data-action="makeAllFactions"><i class="fa-solid fa-flag"></i> {{this.makeAllText}}</button>{{/if}}
+  </section>
+  {{else if this.noBook}}
+  <section class="lk-review-book lk-review-nobook">
+    <h3>{{localize "LOREKEEPER.Review.BookFactions"}}</h3>
+    <p class="lk-muted">{{this.noBook}}</p>
+  </section>
+  {{/if}}
+  {{#if this.between.show}}
+  <section class="lk-review-feuds">
+    <h3>{{localize "LOREKEEPER.Review.Between"}}</h3>
+    <p class="lk-muted">{{localize "LOREKEEPER.Review.BetweenHint"}}</p>
+    {{#each this.between.feuds}}
+    <div class="lk-review-feud">
+      <div class="lk-review-feud-who">
+        <span class="lk-fac-pill ink-{{this.a.ink}}" style="--fac: {{this.a.colour}}">{{this.a.name}}</span>
+        <select data-feud="{{this.id}}" aria-label="{{../kindLabel}}">{{#each this.options}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}</select>
+        <span class="lk-fac-pill ink-{{this.b.ink}}" style="--fac: {{this.b.colour}}">{{this.b.name}}</span>
+        <span class="lk-review-feud-act">
+          <button type="button" class="lk-feud-eye{{#if this.shown}} shown{{/if}}" data-action="toggleFeud" data-feud="{{this.id}}" title="{{localize 'LOREKEEPER.Review.FeudEyeHint'}}">{{#if this.shown}}<i class="fa-solid fa-eye"></i> {{localize "LOREKEEPER.Review.FeudShown"}}{{else}}<i class="fa-solid fa-eye-slash"></i> {{localize "LOREKEEPER.Review.FeudHidden"}}{{/if}}</button>
+          <button type="button" data-action="removeFeud" data-feud="{{this.id}}" title="{{localize 'LOREKEEPER.Review.RemoveFeud'}}" aria-label="{{localize 'LOREKEEPER.Review.RemoveFeud'}}"><i class="fa-solid fa-xmark"></i></button>
+        </span>
+      </div>
+      {{#if this.label}}<div class="lk-muted lk-review-feud-said">{{this.label}}</div>{{/if}}
+    </div>
+    {{/each}}
+    {{#if this.between.missing}}<button type="button" data-action="addBookFeuds"><i class="fa-solid fa-book"></i> {{this.between.missingText}}</button>{{/if}}
+    <div class="lk-review-feud-add">
+      <span class="lk-muted">{{localize "LOREKEEPER.Review.FeudOwn"}}</span>
+      <select name="feudA" aria-label="{{localize 'LOREKEEPER.Review.FeudOwn'}}">{{#each this.between.factions}}<option value="{{this.id}}">{{this.name}}</option>{{/each}}</select>
+      <select name="feudKind" aria-label="{{this.kindLabel}}">{{#each this.between.kinds}}<option value="{{this.value}}">{{this.label}}</option>{{/each}}</select>
+      <select name="feudB" aria-label="{{localize 'LOREKEEPER.Review.FeudOwn'}}">{{#each this.between.factions}}<option value="{{this.id}}"{{#if this.second}} selected{{/if}}>{{this.name}}</option>{{/each}}</select>
+      <button type="button" data-action="addFeud"><i class="fa-solid fa-plus"></i> {{localize "LOREKEEPER.Review.AddFeud"}}</button>
+    </div>
+  </section>
+  {{/if}}
+  {{#if this.face}}
+  <div class="lk-review-face">
+    <span>{{this.face.only}}</span>
+    <button type="button" data-action="everyFace"><i class="fa-solid fa-users"></i> {{localize "LOREKEEPER.Review.EveryFace"}}</button>
+    {{#if this.face.put.length}}<select class="lk-review-put" data-key="{{this.face.key}}" aria-label="{{localize 'LOREKEEPER.Factions.PutIn'}}"><option value="">{{localize "LOREKEEPER.Factions.PutIn"}}</option>{{#each this.face.put}}<option value="{{this.id}}">{{this.label}}</option>{{/each}}</select>{{/if}}
+  </div>
+  {{/if}}
+  {{#if this.empty}}
+  {{#if this.face}}<p class="lk-muted">{{this.face.empty}}</p>{{else}}<p class="lk-muted">{{localize "LOREKEEPER.Review.Empty"}}</p>{{/if}}
+  {{else}}
+  <div class="lk-review-filters">
+    {{#each this.filters}}<button type="button" data-action="filter" data-filter="{{this.id}}" class="{{#if this.active}}active{{/if}}">{{this.label}}</button>{{/each}}
+    <button type="button" data-action="lookAgain" title="{{localize 'LOREKEEPER.Review.LookAgainHint'}}"><i class="fa-solid fa-rotate"></i> {{localize "LOREKEEPER.Review.LookAgain"}}</button>
+  </div>
+  {{#if this.none}}<p class="lk-muted">{{localize "LOREKEEPER.Review.NoneHere"}}</p>{{/if}}
+  {{#each this.rows}}
+  {{#if this.divider}}
+  {{#unless ../asking}}{{#if ../hasClear}}<div class="lk-review-foot"><button type="button" data-action="confirmAll"><i class="fa-solid fa-check-double"></i> {{../confirmAllText}}</button></div>{{/if}}{{/unless}}
+  {{#if ../asking}}<div class="lk-review-foot"><span>{{../askText}}</span> <button type="button" data-action="confirmAllYes"><i class="fa-solid fa-check-double"></i> {{localize "LOREKEEPER.Review.Yes"}}</button> <button type="button" data-action="confirmAllNo">{{localize "LOREKEEPER.Review.No"}}</button></div>{{/if}}
+  <div class="lk-review-divider">{{../namedText}}</div>
+  {{else}}
+  <div class="lk-review-row{{#if this.weak}} lk-review-named{{/if}}">
+    {{#if this.isTie}}
+    <div class="lk-review-who">{{this.aName}} <span class="lk-muted">{{../and}}</span> {{this.bName}}</div>
+    {{else}}
+    <div class="lk-review-who">{{this.name}} <span class="lk-muted">{{../joins}}</span> <span class="lk-fac-pill ink-{{this.faction.ink}}" style="--fac: {{this.faction.colour}}">{{this.faction.name}}</span>{{#unless this.faction.shown}} <span class="lk-muted">{{../hiddenNote}}</span>{{/unless}}</div>
+    {{/if}}
+    <div class="lk-review-said">&ldquo;{{{this.saidHtml}}}&rdquo;</div>
+    <div class="lk-review-act">
+      {{#if this.isTie}}<select data-row="{{this.id}}" aria-label="{{../kindLabel}}">{{#each this.options}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}</select>{{/if}}
+      <button type="button" data-action="confirmRow" data-row="{{this.id}}"><i class="fa-solid fa-check"></i> {{localize "LOREKEEPER.Ties.Confirm"}}</button>
+      <button type="button" data-action="dismissRow" data-row="{{this.id}}" title="{{localize 'LOREKEEPER.Ties.DismissHint'}}"><i class="fa-solid fa-xmark"></i> {{localize "LOREKEEPER.Review.Dismiss"}}</button>
+    </div>
+  </div>
+  {{/if}}
+  {{/each}}
+  {{#unless this.none}}{{#unless this.hasNamed}}
+  <div class="lk-review-foot">
+    {{#if this.asking}}
+    <span>{{this.askText}}</span>
+    <button type="button" data-action="confirmAllYes"><i class="fa-solid fa-check-double"></i> {{localize "LOREKEEPER.Review.Yes"}}</button>
+    <button type="button" data-action="confirmAllNo">{{localize "LOREKEEPER.Review.No"}}</button>
+    {{else}}
+    <button type="button" data-action="confirmAll"><i class="fa-solid fa-check-double"></i> {{this.confirmAllText}}</button>
+    {{/if}}
+  </div>
+  {{/unless}}{{/unless}}
+  {{/if}}
+</div>

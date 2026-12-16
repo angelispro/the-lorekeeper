@@ -1,0 +1,77 @@
+{
+ "$comment": "Lorekeeper profile formula. Give this whole file to any AI (ChatGPT, Claude, Gemini, a model of your own) with your notes on each NPC, and ask for the output object only. Paste the answer into Read profiles from text. In Foundry, Settings > What players learn > Profiles with your AI saves this file with your campaign voice added.",
+ "output_shape": {
+  "<NPC full name>": {
+   "quote": "One line the NPC would say to the party, in their own voice, player-safe (no spoilers), 8 to 25 words, no quotation marks.",
+   "block": "The stat block to build the actor from when the NPC has no actor of their own: a creature name exactly as the compendium names it (veteran, commoner, priest, mage, knight, bandit captain, cult fanatic, spy, noble). Omit for an NPC who has their own actor or stat block.",
+   "chapter": "The chapter or arc the NPC belongs to, exactly as the journal names it. Omit when unsure.",
+   "aliases": [
+    "Other names the table uses for them: first name alone, a title, a nickname. Empty list when none."
+   ],
+   "sections": {
+    "Resonance": "What the NPC should make the players feel, and why: three or four feelings each tied to a trait or situation. One sentence, starts with the name.",
+    "Emotions": "The four or five emotions the NPC most often shows. One sentence: '<Name> most often feels ...'.",
+    "Motivations": "Three concrete things the NPC wants right now. One sentence: '<Name> wants ...'.",
+    "Inspirations": "Two or three characters from film, books or television to channel, each with its work in parentheses. One sentence: 'When playing <Name>, channel ...'.",
+    "Persona": "Three layers in three sentences: 'To the world, <Name> is ...', 'To those they trust, ...', 'Only <Name> knows that ...'.",
+    "Morale": "What the NPC does in a fight and what makes them flee or surrender. One sentence: 'In a fight, <Name> would ...'.",
+    "Relationships": "Who they are to the people around them, by name and role, in one sentence: '<Name> is the <role> of <person>, the <role> of <person> ...'.",
+    "Tells": "What a sharp observer, or anyone who asks around, can pick up about them without being told a secret: something they do while you are with them (a habit, who they keep glancing at, a gap between their words and their hands), what people around them commonly say about them, and an aim they make no secret of. Open on what they do, not on who they are (never \"Name is a ...\"), and leave their build and clothes to the first look. At most two sentences, starts with the name, under 50 words. Players hear this on a good Insight roll, so never a hidden plan, allegiance, identity or twist.",
+    "Heart": "What a great Insight roll reads in them: the feeling under everything (a love, a fear, a guilt, a hunger) and the small physical tell that gives it away, one the Tells did not use (not the same object or gesture). One or two sentences, starts with the name, under 40 words. Skip the worn tells: a tightening jaw, a smile that never reaches the eyes, a laugh a beat late, white knuckles. It must be something you could read in a face, never a plan, a fact, an identity or a twist; it may point straight at what matters.",
+    "Win": "The one outcome the NPC would count as a great victory. One short sentence, no name needed.",
+    "Loss": "The one outcome that would break them. One short sentence.",
+    "Treatment": "How they answer good treatment, then bad, in one sentence split by a semicolon: '<Good treatment> and <reaction>; <bad treatment> and <reaction>'."
+   }
+  }
+ },
+ "at_a_glance": {
+  "Quote": "One line to the party in their own voice, player-safe.",
+  "Resonance": "What the table should feel about them, and why.",
+  "Emotions": "The four or five feelings they show most.",
+  "Motivations": "Three things they want right now.",
+  "Inspirations": "Two or three characters to play them like.",
+  "Persona": "To the world, to those they trust, and what only they know.",
+  "Morale": "How they fight, and what makes them run or yield.",
+  "Relationships": "Who they are to the people around them.",
+  "Tells": "What a sharp eye or local talk picks up; never a secret.",
+  "Heart": "The feeling under everything, and the sign that gives it away.",
+  "Win": "Their best outcome.",
+  "Loss": "The outcome that would break them.",
+  "Treatment": "How they answer good treatment, and bad."
+ },
+ "rules": [
+  "Return one JSON object keyed by full name, nothing else: no prose, no code fence.",
+  "Every section is plain text, one paragraph, 40 to 120 words for Persona and Relationships, under 60 for the rest, under 1200 characters always.",
+  "Write in the present tense, third person, in the voice of a GM guide; never address the players.",
+  "Keep what the source says; invent only the Inspirations and small texture, and never a fact that contradicts the source.",
+  "Use the full name as the key, spelt exactly as the stat block or journal spells it, so the module ties it to the right actor.",
+  "Set block only for an NPC built on a generic stat block; use the compendium's creature name, lower case, singular.",
+  "No em dashes anywhere. Use a comma, a semicolon or a full stop.",
+  "Several NPCs go in one object, one key each."
+ ],
+ "example": {
+  "Maren Holloway": {
+   "quote": "Two coppers to cross. Four if you're running from something.",
+   "block": "commoner",
+   "aliases": [
+    "Maren",
+    "the ferrywoman"
+   ],
+   "sections": {
+    "Resonance": "Maren should inspire trust for her plain dealing, curiosity about how much she notices, and unease at how calmly she talks about the river taking people.",
+    "Emotions": "Maren most often feels watchful, dryly amused, tired, and fiercely protective of the children who play on her dock.",
+    "Motivations": "Maren wants to keep the ferry running, to be paid in coin rather than favours, and to see the toll-bridge upriver never built.",
+    "Inspirations": "When playing Maren, channel Charon with a sense of humour, Granny Weatherwax (Discworld) and Captain Nemo (Twenty Thousand Leagues Under the Sea).",
+    "Persona": "To the village, Maren is the ferrywoman who has crossed the Grey Water every day for thirty years. To those she trusts, she is sharp and funny, and knows every boat and smuggler on the river. Only Maren knows that she sank the toll-bridge barge, and that its builder drowned with it.",
+    "Morale": "In a fight, Maren swings her boat pole and makes for the water; she gives up at once if a child is threatened.",
+    "Relationships": "Maren is the aunt of Pip, the dock boy, a trading partner of the Grey Water smugglers, and the old rival of Reeve Halden over the toll-bridge.",
+    "Tells": "Maren's hands are rope-scarred and she counts coins without looking at them. River folk say she knows every boat on the Grey Water by its wake, and she tells anyone who asks that the toll-bridge will never be built.",
+    "Heart": "Maren is fiercely protective of the children on her dock; her eyes go to Pip whenever a stranger steps aboard.",
+    "Win": "The toll-bridge given up for good, and the ferry handed to Pip one day.",
+    "Loss": "The bridge built, or the truth about the barge coming out.",
+    "Treatment": "Honest payment earns her loyalty; threats earn a slow, wet crossing and a story told at every inn on the river."
+   }
+  }
+ },
+ "prompt": "You write NPC profiles for a tabletop roleplaying game master. Using the formula, the rules and the example in this file, the campaign it names (if any) and the notes I give you, return the output object for each NPC I name. Output the JSON object only."
+}

@@ -1,0 +1,108 @@
+<div class="lk-web-wrap{{#if this.board}} lk-web-board{{/if}}">
+  {{#if this.isPlayer}}
+  {{!-- Things a player can do (0.130.0): what /ask, /sizeup and /backstory did, where a player can see it. --}}
+  <div class="lk-home-try" role="group" aria-label="{{localize 'LOREKEEPER.Hub.Try'}}">
+    <span class="lk-home-try-head">{{localize "LOREKEEPER.Hub.Try"}}</span>
+    <button type="button" data-action="tryAsk" title="{{localize 'LOREKEEPER.Hub.AskHint'}}"><i class="fa-solid fa-comments"></i> {{localize "LOREKEEPER.Hub.Ask"}}</button>
+    <button type="button" data-action="tryRoom" title="{{localize 'LOREKEEPER.Room.ButtonHint'}}"><i class="fa-solid fa-users-viewfinder"></i> {{localize "LOREKEEPER.Room.Button"}}</button>
+    <button type="button" data-action="tryHere" title="{{localize 'LOREKEEPER.Hub.HereHint'}}"><i class="fa-solid fa-location-dot"></i> {{localize "LOREKEEPER.Hub.Here"}}</button>
+    <button type="button" data-action="tryItem" title="{{localize 'LOREKEEPER.Hub.ItemHint'}}"><i class="fa-solid fa-gem"></i> {{localize "LOREKEEPER.Hub.Item"}}</button>
+    <button type="button" data-action="tryResearch" title="{{localize 'LOREKEEPER.Research.Hint'}}"><i class="fa-solid fa-book-open-reader"></i> {{localize "LOREKEEPER.Research.Button"}}</button>
+    {{#if this.tablesOut}}<button type="button" data-action="tryTable" title="{{localize 'LOREKEEPER.Tracked.ButtonHint'}}"><i class="fa-solid fa-dice-d20"></i> {{localize "LOREKEEPER.Tracked.Button"}}</button>{{/if}}
+    <button type="button" data-action="tryBackstory" title="{{localize 'LOREKEEPER.Hub.BackstoryHint'}}"><i class="fa-solid fa-people-roof"></i> {{localize "LOREKEEPER.Hub.Backstory"}}</button>
+  </div>
+  {{/if}}
+  <div class="lk-map-views">
+    {{#if this.isPlayer}}
+    {{!-- 1.7.0: the Try row folds under one button, so a player's Web has two bars over it, not three. --}}
+    <button type="button" class="lk-try-toggle" data-action="tryToggle" aria-expanded="false" title="{{localize 'LOREKEEPER.Hub.Try'}}"><i class="fa-solid fa-dice-d20"></i> {{localize "LOREKEEPER.Hub.Try"}} <i class="fa-solid fa-caret-down"></i></button>
+    {{!-- A player's home (0.94.0): People first, then the Web (while open to them), Factions and Our notes. --}}
+    <button type="button" class="{{#if this.peopleView}}active{{/if}}" data-action="webView" data-view="people"><i class="fa-solid fa-users"></i> {{localize "LOREKEEPER.Hub.People"}}</button>
+    {{#if this.webOpen}}<button type="button" class="{{#if this.webView}}active{{/if}}" data-action="webView" data-view="web"><i class="fa-solid fa-circle-nodes"></i> {{localize "LOREKEEPER.Cork.Web"}}</button>{{/if}}
+    <button type="button" class="{{#if this.factionsView}}active{{/if}}" data-action="webView" data-view="factions"><i class="fa-solid fa-user-secret"></i> {{localize "LOREKEEPER.Factions.View"}}</button>
+    <button type="button" class="{{#if this.notesView}}active{{/if}}" data-action="webView" data-view="notes"><i class="fa-solid fa-feather"></i> {{localize "LOREKEEPER.Hub.OurNotes"}}</button>
+    {{!-- The GM's answers to what this player asked (0.106.0), a count of the new ones. --}}
+    <button type="button" class="{{#if this.answersView}}active{{/if}}" data-action="webView" data-view="answers"><i class="fa-solid fa-envelope-open-text"></i> {{localize "LOREKEEPER.Hub.Answers"}}{{#if this.answersNew}} <span class="lk-badge">{{this.answersNew}}</span>{{/if}}</button>
+    <button type="button" class="{{#if this.board}}active{{/if}}" data-action="webView" data-view="board"><i class="fa-solid fa-thumbtack"></i> {{localize "LOREKEEPER.Cork.Pinboard"}}</button>
+    {{!-- The party's case file (0.132.0): everything the party knows, on one page. --}}
+    <button type="button" class="{{#if this.caseView}}active{{/if}}" data-action="webView" data-view="casefile"><i class="fa-solid fa-folder-open"></i> {{localize "LOREKEEPER.CaseFile.Title"}}</button>
+    {{!-- What happened (0.130.0): the timeline and the sessions, a window of their own. --}}
+    <button type="button" data-action="openHappened" title="{{localize 'LOREKEEPER.Hub.HappenedHint'}}"><i class="fa-solid fa-timeline"></i> {{localize "LOREKEEPER.Happened.Title"}} <i class="fa-solid fa-arrow-up-right-from-square lk-view-out"></i></button>
+    {{else}}
+    <button type="button" class="{{#if this.board}}active{{/if}}" data-action="webView" data-view="board"><i class="fa-solid fa-thumbtack"></i> {{localize "LOREKEEPER.Cork.Pinboard"}}</button>
+    <button type="button" class="{{#if this.webView}}active{{/if}}" data-action="webView" data-view="web"><i class="fa-solid fa-circle-nodes"></i> {{localize "LOREKEEPER.Cork.Web"}}</button>
+    <button type="button" class="{{#if this.factionsView}}active{{/if}}" data-action="webView" data-view="factions"><i class="fa-solid fa-user-secret"></i> {{localize "LOREKEEPER.Factions.View"}}</button>
+    {{/if}}
+  </div>
+  {{#if this.peopleView}}
+  <div class="lk-home-host"></div>
+  {{else if this.notesView}}
+  <div class="lk-home-host"></div>
+  {{else if this.answersView}}
+  <div class="lk-home-host"></div>
+  {{else if this.caseView}}
+  <div class="lk-home-host"></div>
+  {{else if this.board}}
+  <div class="lk-cork-host"></div>
+  {{else if this.factionsView}}
+  <div class="lk-factions-host"></div>
+  {{else}}
+  <div class="lk-web-bar">
+    <button type="button" class="lk-web-people-toggle" data-action="people" aria-expanded="false"><i class="fa-solid fa-bars"></i> {{localize "LOREKEEPER.Web.People"}}</button>
+    <input type="text" class="lk-web-search" placeholder="{{localize 'LOREKEEPER.Web.Search'}}" value="{{this.query}}" autocomplete="off" />
+    <ul class="lk-web-results">{{#each this.results}}<li data-key="{{this.key}}">{{this.name}}</li>{{/each}}</ul>
+    {{#if this.focusName}}<span class="lk-web-focus">{{this.focusName}}</span>{{/if}}
+    <span class="lk-web-hint" hidden></span>
+    <span class="lk-spacer"></span>
+    {{#if this.isGM}}<button type="button" data-action="partyReady" data-lk-pt-ready class="lk-pt-ready" title="{{localize 'LOREKEEPER.Party.ReadyHint'}}" hidden><i class="fa-solid fa-link"></i> <span></span></button>{{/if}}
+    {{#if this.isGM}}<button type="button" data-action="asPlayers" class="{{#if this.asPlayersOn}}active{{/if}}" title="{{localize 'LOREKEEPER.Web.AsPlayersHint'}}"><i class="fa-solid fa-eye"></i> {{localize "LOREKEEPER.Web.AsPlayers"}}</button>{{/if}}
+    {{#if this.canNew}}<button type="button" data-action="showNew" class="{{#if this.newOn}}active{{/if}}" title="{{localize 'LOREKEEPER.Web.NewHint'}}"><i class="fa-solid fa-star"></i> {{localize "LOREKEEPER.Web.New"}}</button>{{/if}}
+    {{#if this.guessCount}}<button type="button" data-action="guesses" class="{{#if this.guessesOn}}active{{/if}}" title="{{localize 'LOREKEEPER.Web.GuessesHint'}}"><i class="fa-solid fa-route"></i> {{localize "LOREKEEPER.Web.Guesses"}} ({{this.guessCount}})</button>{{/if}}
+    {{#unless this.isGM}}<button type="button" data-action="metTogether" class="{{#if this.metOn}}active{{/if}}" title="{{localize 'LOREKEEPER.Web.MetTogetherHint'}}"><i class="fa-solid fa-people-arrows"></i> {{localize "LOREKEEPER.Web.MetTogether"}}</button>{{/unless}}
+    <button type="button" data-action="factions" class="{{#if this.factionsOn}}active{{/if}}" title="{{localize 'LOREKEEPER.Web.FactionsHint'}}" aria-label="{{localize 'LOREKEEPER.Web.Factions'}}"><i class="fa-solid fa-flag"></i> <span class="lk-web-lab">{{localize "LOREKEEPER.Web.Factions"}}</span></button>
+    <button type="button" data-action="unfocus" title="{{localize 'LOREKEEPER.Web.WholeWebHint'}}" aria-label="{{localize 'LOREKEEPER.Web.WholeWeb'}}"><i class="fa-solid fa-arrows-to-dot"></i> <span class="lk-web-lab">{{localize "LOREKEEPER.Web.WholeWeb"}}</span></button>
+    {{!-- 1.7.0: who the party knows for a need (7C), and the Web night by night (5B). --}}
+    <button type="button" data-action="whoOpen" title="{{localize 'LOREKEEPER.Who.Title'}}"><i class="fa-solid fa-magnifying-glass-location"></i> {{localize "LOREKEEPER.Who.Button"}}</button>
+    <button type="button" data-action="replayToggle" title="{{localize 'LOREKEEPER.WebReplay.Hint'}}" aria-label="{{localize 'LOREKEEPER.WebReplay.Hint'}}"><i class="fa-solid fa-clock-rotate-left"></i></button>
+    {{!-- How this person draws the web (0.103.0). --}}
+    <button type="button" data-action="viewDrawer" title="{{localize 'LOREKEEPER.WebLook.Hint'}}" aria-label="{{localize 'LOREKEEPER.WebLook.Title'}}"><i class="fa-solid fa-sliders"></i> {{localize "LOREKEEPER.WebLook.Button"}}</button>
+    <button type="button" data-action="hold" title="{{localize 'LOREKEEPER.Web.HoldHint'}}" aria-label="{{localize 'LOREKEEPER.Web.Hold'}}"><i class="fa-solid {{#if this.held}}fa-play{{else}}fa-pause{{/if}}"></i> <span class="lk-web-lab">{{#if this.held}}{{localize "LOREKEEPER.Web.Release"}}{{else}}{{localize "LOREKEEPER.Web.Hold"}}{{/if}}</span></button>
+    {{!-- Room to read (0.155.0): the key and the how-to lines wait behind one button, and the map gets the room. --}}
+    <button type="button" class="lk-web-key-button" data-action="webKey" aria-expanded="{{#if this.keyOpen}}true{{else}}false{{/if}}" title="{{localize 'LOREKEEPER.Web.KeyHint'}}"><i class="fa-solid fa-circle-info"></i> {{localize "LOREKEEPER.Web.KeyButton"}}</button>
+  </div>
+  <div class="lk-web-body">
+    <aside class="lk-web-people">
+      {{#each this.people}}<h4>{{this.label}}</h4><ul>{{#each this.people}}<li data-key="{{this.key}}"><b>{{this.name}}</b>{{#if this.sub}}<small>{{this.sub}}</small>{{/if}}</li>{{/each}}</ul>{{/each}}
+    </aside>
+    <div class="lk-web-stage"><canvas class="lk-web" tabindex="0" aria-label="{{localize 'LOREKEEPER.Web.Title'}}"></canvas>
+      <div class="lk-web-replay" hidden></div>
+      <div class="lk-web-path" role="status" hidden><i class="fa-solid fa-route"></i> <span></span><button type="button" data-action="pathClear">{{localize "LOREKEEPER.WebPath.Clear"}}</button></div>
+      <div class="lk-web-dock">
+        <button type="button" data-action="zoomIn" title="{{localize 'LOREKEEPER.Web.ZoomIn'}}" aria-label="{{localize 'LOREKEEPER.Web.ZoomIn'}}"><i class="fa-solid fa-plus"></i></button>
+        <button type="button" data-action="zoomOut" title="{{localize 'LOREKEEPER.Web.ZoomOut'}}" aria-label="{{localize 'LOREKEEPER.Web.ZoomOut'}}"><i class="fa-solid fa-minus"></i></button>
+        <button type="button" data-action="fitAll" title="{{localize 'LOREKEEPER.Web.Fit'}}" aria-label="{{localize 'LOREKEEPER.Web.Fit'}}"><i class="fa-solid fa-expand"></i></button>
+      </div>
+      <div class="lk-web-empty"{{#unless this.empty}} hidden{{/unless}}><b>{{localize "LOREKEEPER.Web.EmptyTitle"}}</b><span>{{localize "LOREKEEPER.Web.Empty"}}</span></div>
+      <div class="lk-web-card" role="dialog" tabindex="-1" hidden></div>
+      <ul class="lk-web-key"{{#unless this.keyOpen}} hidden{{/unless}}>
+        <li class="lk-key-met"{{#unless this.metShown}} hidden{{/unless}}><span class="lk-key-line met"></span> {{localize "LOREKEEPER.Web.KeyMet"}}</li>
+        <li><span class="lk-key-line bond"></span> {{localize "LOREKEEPER.Web.KeyBond"}}</li>
+        {{#each this.bondKinds}}<li><span class="lk-key-line bond-{{this.kind}}"></span> {{this.label}}</li>{{/each}}
+        <li class="lk-key-faction"{{#unless this.factionsOn}} hidden{{/unless}}><span class="lk-key-flag"></span> {{localize "LOREKEEPER.Web.KeyFaction"}}</li>
+        {{#if this.isGM}}<li class="lk-key-gm"><span class="lk-key-line bond dashed"></span> {{localize "LOREKEEPER.Web.KeyUnrevealed"}}</li>{{/if}}
+        <li><span class="lk-key-arrow" aria-hidden="true">&rarr;</span> {{localize "LOREKEEPER.Web.KeyOneWay"}}</li>
+        <li><span class="lk-key-line heard"></span> {{localize "LOREKEEPER.Heard.NotSure"}}</li>
+        <li class="lk-muted">{{localize "LOREKEEPER.WebPath.Hint"}}</li>
+        {{#if this.isGM}}<li><span class="lk-key-area"></span> {{localize "LOREKEEPER.Web.KeyArea"}}</li>{{/if}}
+        {{#if this.isGM}}<li class="lk-muted lk-key-gm"><span class="lk-key-plus" aria-hidden="true">+</span> {{localize "LOREKEEPER.WebEdit.Handle"}}</li>{{/if}}
+        {{#if this.isGM}}<li class="lk-muted lk-key-gm"><span class="lk-key-cut" aria-hidden="true">×</span> {{localize "LOREKEEPER.Web.CutHint"}}</li>{{/if}}
+        <li class="lk-muted">{{localize "LOREKEEPER.Web.HintTouch"}}</li>
+      </ul>
+      <div class="lk-web-undo" role="status" hidden><span></span><button type="button" data-lk-web-undo>{{localize "LOREKEEPER.Web.Undo"}}</button></div>
+    </div>
+    <aside class="lk-web-ledger" aria-live="polite" tabindex="-1" hidden></aside>
+    <aside class="lk-web-look" hidden></aside>
+    <aside class="lk-web-who" hidden></aside>
+  </div>
+  {{/if}}
+</div>

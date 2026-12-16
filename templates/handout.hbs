@@ -1,0 +1,8 @@
+<div class="lk-handout-form">
+  <p class="lk-muted">{{localize "LOREKEEPER.Handout.Lead"}}</p>
+  <div class="form-group"><label>{{localize "LOREKEEPER.Handout.StyleLabel"}}</label><div class="form-fields"><select name="style">{{#each this.styles}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}</select></div></div>
+  <div class="form-group"><label>{{localize "LOREKEEPER.Handout.TitleLabel"}}</label><div class="form-fields"><input type="text" name="title" value="{{this.title}}" /></div></div>
+  <div class="form-group"><label>{{localize "LOREKEEPER.Handout.TextLabel"}}</label><div class="form-fields"><textarea name="text" rows="8">{{this.text}}</textarea></div></div>
+  <div class="form-group"><label>{{localize "LOREKEEPER.Handout.FromLabel"}}</label><div class="form-fields"><input type="text" name="from" value="{{this.from}}" /></div></div>
+  <div class="form-group"><label>{{localize "LOREKEEPER.Handout.ToLabel"}}</label><div class="form-fields lk-handout-users">{{#each this.users}}<label><input type="checkbox" name="users" value="{{this.id}}"{{#if this.active}} checked{{/if}} /> {{this.name}}</label>{{/each}}</div></div>
+</div>

@@ -1,0 +1,21 @@
+<div class="lk-whoknows">
+  {{#if this.hasRows}}
+  <table>
+    <thead>
+      <tr><th>{{localize "LOREKEEPER.WhoKnows.Face"}}</th><th>{{localize "LOREKEEPER.WhoKnows.Held"}}</th>{{#each this.characters}}<th>{{this.name}}</th>{{/each}}</tr>
+    </thead>
+    <tbody>
+      {{#each this.rows}}
+      <tr class="{{#unless this.met}}unmet{{/unless}}">
+        <td><button type="button" class="lk-link-button" data-action="open" data-key="{{this.key}}">{{this.name}}</button></td>
+        <td><span class="lk-band-glyph">{{this.bandGlyph}}</span> {{this.bandLabel}}</td>
+        {{#each this.cells}}<td class="lk-cell">{{#if this.sized}}<span title="{{localize 'LOREKEEPER.WhoKnows.Sized'}}">&#x1F50D;</span>{{/if}}{{#if this.read}}<span title="{{localize 'LOREKEEPER.WhoKnows.Read'}}">&#x2694;</span>{{/if}}{{#if this.asked}}<span title="{{localize 'LOREKEEPER.WhoKnows.Asked'}}">&#x1F4AC;</span>{{/if}}</td>{{/each}}
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  <p class="lk-muted">{{localize "LOREKEEPER.WhoKnows.Key"}}</p>
+  {{else}}
+  <p class="lk-muted">{{localize "LOREKEEPER.WhoKnows.Empty"}}</p>
+  {{/if}}
+</div>

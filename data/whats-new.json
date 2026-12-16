@@ -1,0 +1,20 @@
+{
+  "floor": "0.48.0",
+  "versions": [
+    {
+      "version": "1.74.0",
+      "items": [
+        {
+          "id": "v14-one-build",
+          "text": "One build runs on Foundry 13 and Foundry 14.",
+          "show": "settings"
+        },
+        {
+          "id": "gm-messages-checked",
+          "text": "Opening a page on players' screens, the map's moments and a GM's taps on a card are only believed when they come from a Gamemaster's screen.",
+          "show": "settings"
+        }
+      ]
+    }
+  ]
+}

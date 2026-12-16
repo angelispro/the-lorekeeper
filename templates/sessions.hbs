@@ -1,0 +1,70 @@
+<div class="lk-sessions">
+  <nav class="lk-sessions-tabs">
+    {{#each this.tabs}}<button type="button" class="lk-sessions-tab{{#if this.active}} active{{/if}}" data-action="view" data-view="{{this.id}}">{{this.label}}</button>{{/each}}
+  </nav>
+  {{#if this.saga}}
+  {{!-- The session's doors for the GM (0.82.0, the Grand Bazaar's hourglass panel): the saga, and the night's rolls now. The tally is the Deeds tab. --}}
+  <div class="lk-sessions-saga">
+    <p class="lk-muted">{{this.saga.next}}</p>
+    <div class="lk-sessions-saga-row"><button type="button" data-action="sagaEnd"><i class="fa-solid fa-book-skull"></i> {{localize "LOREKEEPER.Saga.Window"}}</button><span class="lk-muted">{{localize "LOREKEEPER.Saga.Blurb"}}</span></div>
+    <div class="lk-sessions-saga-row"><button type="button" data-action="rollsNight"><i class="fa-solid fa-dice-d20"></i> {{localize "LOREKEEPER.Rolls.Heading"}}</button><span class="lk-muted">{{localize "LOREKEEPER.Rolls.Blurb"}}</span></div>
+    <div class="lk-sessions-saga-row"><button type="button" data-action="recapTables"><i class="fa-solid fa-copy"></i> {{localize "LOREKEEPER.RecapTables.Button"}}</button><span class="lk-muted">{{localize "LOREKEEPER.RecapTables.Blurb"}}</span></div>
+    <div class="lk-sessions-saga-row"><button type="button" data-action="lastTime"><i class="fa-solid fa-thumbtack"></i> {{localize "LOREKEEPER.LastTime.Pinboard"}}</button><span class="lk-muted">{{localize "LOREKEEPER.LastTime.Blurb"}}</span></div>
+  </div>
+  {{/if}}
+  {{#if this.deeds}}
+  {{#if this.hasDeeds}}
+  <table class="lk-deeds">
+    <thead><tr><th>{{localize "LOREKEEPER.Deeds.Character"}}</th>{{#each this.kinds}}<th>{{this.label}}</th>{{/each}}</tr></thead>
+    <tbody>
+      {{#each this.rows}}
+      <tr><td>{{this.name}}</td>{{#each this.cells}}<td><button type="button" class="lk-link-button lk-deed-count{{#if this.picked}} picked{{/if}}" data-action="pick" data-char="{{../id}}" data-kind="{{this.kind}}">{{this.n}}</button></td>{{/each}}</tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{#if this.picked}}<button type="button" class="lk-link-button lk-deeds-all" data-action="pick">{{localize "LOREKEEPER.Deeds.All"}}</button>{{/if}}
+  <ul class="lk-deed-list">
+    {{#each this.items}}
+    <li class="lk-deed{{#if this.struck}} struck{{/if}}{{#if this.fixable}} fixable{{/if}}">
+      {{!-- Fix a kill (0.85.0): the GM's small menu on each kill, Strike or Move to; a struck one, Put back. --}}
+      {{#if this.fixable}}<span class="lk-deed-fix">{{#if this.struck}}<button type="button" class="lk-deed-back" data-action="deedBack" data-refs="{{this.refKey}}">{{localize "LOREKEEPER.Deeds.PutBack"}}</button>{{else}}<button type="button" class="lk-deed-dots{{#if this.menuOpen}} open{{/if}}" data-action="deedMenu" data-refs="{{this.refKey}}" title="{{localize 'LOREKEEPER.Deeds.Fix'}}" aria-label="{{localize 'LOREKEEPER.Deeds.Fix'}}" aria-expanded="{{#if this.menuOpen}}true{{else}}false{{/if}}"><i class="fa-solid fa-ellipsis"></i></button>{{/if}}
+        {{#if this.menuOpen}}<span class="lk-deed-menu" role="menu">
+          <button type="button" role="menuitem" data-action="deedStrike" data-refs="{{this.refKey}}"><i class="fa-solid fa-xmark"></i> {{localize "LOREKEEPER.Deeds.Strike"}}</button>
+          {{#if this.moveTo.length}}<span class="lk-deed-menu-head lk-muted">{{localize "LOREKEEPER.Deeds.MoveTo"}}</span>
+          {{#each this.moveTo}}<button type="button" role="menuitem" data-action="deedMove" data-refs="{{../refKey}}" data-to="{{this.id}}">{{this.name}}</button>{{/each}}{{/if}}
+        </span>{{/if}}
+      </span>{{/if}}
+      {{!-- One span, so a fixable row's flex never splits "Leif Luta, Guard" at its comma (0.85.1, seen live). --}}
+      <span class="lk-deed-main"><span class="lk-deed-kind {{this.kind}}">{{this.kindLabel}}</span> <span class="lk-deed-who">{{this.charName}}</span>{{#if this.victim}}, <span class="lk-deed-victim">{{this.victim}}</span>{{/if}}{{#if this.what}} <span class="lk-muted">({{this.what}})</span>{{/if}}
+      <span class="lk-muted lk-deed-when">{{this.when}}{{#if this.caught}} · {{localize "LOREKEEPER.Deeds.Caught"}}{{/if}}{{#if this.heard}} · {{localize "LOREKEEPER.Deeds.Heard"}}{{/if}}{{#if this.tally}} · {{localize "LOREKEEPER.Deeds.Tally"}}{{/if}}{{#if this.struck}} · {{localize "LOREKEEPER.Deeds.Struck"}}{{/if}}</span></span>
+      {{#if this.text}}<div class="lk-deed-text lk-muted">{{this.text}}</div>{{/if}}
+    </li>
+    {{/each}}
+  </ul>
+  {{else}}
+  <p class="lk-muted">{{localize "LOREKEEPER.Deeds.Empty"}}</p>
+  {{/if}}
+  {{else}}
+  {{#if this.hasSessions}}
+  {{#each this.sessions}}
+  <section class="lk-session">
+    <header class="lk-session-head"><span class="lk-session-title">{{this.label}}</span> <span class="lk-muted">{{this.when}}</span>{{#if this.sagaLabel}} <button type="button" class="lk-session-saga" data-action="sagaSession" data-key="{{this.key}}" title="{{localize 'LOREKEEPER.Saga.WriteSessionHint'}}"><i class="fa-solid fa-feather"></i> {{this.sagaLabel}}</button>{{/if}}</header>
+    {{#if this.met.length}}
+    <div class="lk-session-met"><span class="lk-muted">{{localize "LOREKEEPER.Sessions.Met"}}</span>
+      {{#each this.met}}<button type="button" class="lk-link-button lk-session-face" data-action="open" data-key="{{this.key}}">{{this.name}}</button>{{/each}}
+    </div>
+    {{/if}}
+    {{#if this.events.length}}
+    <ul class="lk-session-events">
+      {{#each this.events}}<li>{{this.text}}</li>{{/each}}
+    </ul>
+    {{else}}
+    <p class="lk-muted">{{localize "LOREKEEPER.Sessions.NoEvents"}}</p>
+    {{/if}}
+  </section>
+  {{/each}}
+  {{else}}
+  <p class="lk-muted">{{#if this.isGM}}{{localize "LOREKEEPER.Sessions.EmptyGM"}}{{else}}{{localize "LOREKEEPER.Sessions.Empty"}}{{/if}}</p>
+  {{/if}}
+  {{/if}}
+</div>

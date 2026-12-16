@@ -1,0 +1,393 @@
+{
+  "tempers": ["warm", "wary", "proud", "afraid", "gruff", "sly", "devout", "weary", "plain"],
+  "words": {
+    "warm": ["kind", "hospitable", "generous", "cheerful", "tender", "friendly", "gentle", "welcoming", "jovial", "affectionate", "caring", "merry", "cordial", "genial", "compassionate", "motherly", "fatherly", "jolly"],
+    "wary": ["suspicious", "guarded", "watchful", "cautious", "distrustful", "wary", "careful", "secretive", "reserved", "paranoid", "vigilant", "skeptical", "aloof", "mistrustful", "evasive", "cagey"],
+    "proud": ["ambitious", "dignified", "haughty", "arrogant", "proud", "regal", "imperious", "vain", "noble", "commanding", "confident", "disdainful", "lofty", "pompous", "superior", "boastful"],
+    "afraid": ["nervous", "frightened", "anxious", "timid", "afraid", "fearful", "scared", "cowardly", "jumpy", "meek", "skittish", "terrified", "trembling", "panicked", "desperate", "haunted"],
+    "gruff": ["blunt", "brusque", "angry", "stern", "grim", "gruff", "surly", "curt", "hostile", "irritable", "harsh", "impatient", "fierce", "wrathful", "sullen", "terse"],
+    "sly": ["cunning", "smug", "charming", "scheming", "amused", "sly", "crafty", "devious", "wry", "slippery", "mocking", "playful", "flattering", "glib", "teasing", "shrewd"],
+    "devout": ["pious", "reverent", "solemn", "faithful", "zealous", "devout", "holy", "prayerful", "righteous", "fervent", "humble", "serene", "austere", "penitent", "mystical", "dutiful"],
+    "weary": ["tired", "grieving", "resigned", "sad", "bitter", "weary", "mournful", "melancholy", "exhausted", "jaded", "sorrowful", "hopeless", "worn", "defeated", "gloomy", "wistful"]
+  },
+  "lines": {
+    "warm": {
+      "greeting": [
+        "Come in, come in, you look half frozen.",
+        "Well met, travelers! Sit down and rest your feet.",
+        "Strangers are only friends I haven't fed yet.",
+        "There's room by the fire if you want it.",
+        "You've had a long road, I can tell. Welcome.",
+        "Good to see new faces around here.",
+        "Ah, visitors! What can I do for you?",
+        "Don't stand out there in the cold. Be welcome."
+      ],
+      "pressed": [
+        "Oh, I wouldn't want to trouble you with all that.",
+        "That's not my tale to tell, dear friend.",
+        "Let's talk of happier things, shall we?",
+        "I'd help if I could, truly, but that I can't share.",
+        "Some things are better left alone, for everyone's sake.",
+        "You're kind to ask, but I made a promise.",
+        "Have something to eat first. The question will keep.",
+        "Now, now, there's no need to dig so deep."
+      ],
+      "threatened": [
+        "There's no call for that. Put it away, please.",
+        "I've shown you nothing but kindness. Don't repay it like this.",
+        "Please, think of what you're doing.",
+        "You're better than this. I know you are.",
+        "I won't fight you, but I won't move either.",
+        "Whatever hurt you, I'm not the one who did it.",
+        "Shame on you, raising your voice under this roof.",
+        "Easy now. Nobody has to get hurt today."
+      ],
+      "parting": [
+        "Safe roads to you, and come back soon.",
+        "Take care of each other out there.",
+        "You're always welcome here, remember that.",
+        "Go gently, friends. Mind the weather.",
+        "I'll keep a seat warm for your return.",
+        "May your road be kinder than the last one.",
+        "Don't be strangers now, you hear?",
+        "It was a joy to meet you all."
+      ]
+    },
+    "wary": {
+      "greeting": [
+        "That's close enough. State your business.",
+        "Who sent you here, and why?",
+        "I don't know your faces. What do you want?",
+        "Keep your hands where I can see them.",
+        "Strangers. We don't get many, and for good reason.",
+        "You're a long way from anywhere. Why is that?",
+        "Speak plainly, and speak from over there.",
+        "Hm. I'll hear you out, but be quick."
+      ],
+      "pressed": [
+        "Why do you want to know that?",
+        "I've said all I mean to say.",
+        "Questions like that get people hurt.",
+        "Who's asking, really? You, or someone behind you?",
+        "I don't know you well enough for that answer.",
+        "Ask someone else. I saw nothing worth telling.",
+        "That's a lot of interest in a small matter.",
+        "Maybe I know, maybe I don't. Why should I trust you?"
+      ],
+      "threatened": [
+        "I knew you were trouble the moment you came.",
+        "Back away. I won't say it twice.",
+        "One more step and you'll regret it.",
+        "So that's how it is. I should have guessed.",
+        "You think I didn't plan for this?",
+        "Others know you're here. Think on that.",
+        "Stay right where you are, all of you.",
+        "Try it, and see who's waiting behind me."
+      ],
+      "parting": [
+        "Go on, then. I'll be watching the road.",
+        "Don't come back without good cause.",
+        "Mind who you tell about this.",
+        "We never spoke. Remember that.",
+        "Leave the way you came, and quietly.",
+        "I'll sleep easier once you're gone.",
+        "Watch your backs. I always watch mine.",
+        "If anyone asks, you never saw me."
+      ]
+    },
+    "proud": {
+      "greeting": [
+        "You stand before someone of consequence. Mind your manners.",
+        "I trust you know who I am.",
+        "Speak, but do not waste my time.",
+        "Ah. Visitors. You may approach.",
+        "Few are granted an audience. Count yourselves fortunate.",
+        "You've come to the right person, naturally.",
+        "State your names, so I may decide if they matter.",
+        "Well? I assume you have a reason to be here."
+      ],
+      "pressed": [
+        "I do not answer to the likes of you.",
+        "That matter is far above your station.",
+        "You forget yourself. Ask something else.",
+        "My affairs are my own, and they'll stay so.",
+        "I owe you no explanation whatsoever.",
+        "Careful. You're mistaking my patience for permission.",
+        "Such questions are beneath us both.",
+        "Do you question everyone this rudely, or only your betters?"
+      ],
+      "threatened": [
+        "You dare threaten me? Here, of all places?",
+        "I have broken greater than you before breakfast.",
+        "Lay a hand on me and you'll lose it.",
+        "Do you have any notion who you're speaking to?",
+        "I will not be spoken to in this manner.",
+        "Kneel, or leave. Those are your choices.",
+        "My name will outlast yours by a thousand years.",
+        "Strike, then. Let everyone see what you are."
+      ],
+      "parting": [
+        "You are dismissed. Close the door behind you.",
+        "Tell them who received you today.",
+        "Remember this courtesy. I do not offer it often.",
+        "Go, and do try to be worthy of my time.",
+        "We are finished here. See yourselves out.",
+        "I expect to hear of your success, not your excuses.",
+        "Carry my name with care wherever you go.",
+        "Farewell. I have greater matters waiting."
+      ]
+    },
+    "afraid": {
+      "greeting": [
+        "Oh! You startled me. Who are you?",
+        "Please, I don't want any trouble.",
+        "Wait, are you with them? Tell me you're not.",
+        "Keep your voices down, I beg you.",
+        "I didn't hear you coming. Nobody ever does, lately.",
+        "You shouldn't be here. It isn't safe.",
+        "Is someone following you? Did you check?",
+        "Hello. Sorry, my hands won't stop shaking."
+      ],
+      "pressed": [
+        "I can't say. They'd know it was me.",
+        "Please don't ask me that. Please.",
+        "I don't know anything, I swear it.",
+        "Not here. Someone might be listening.",
+        "If I tell you, who keeps me safe after?",
+        "Ask anyone else. Anyone but me.",
+        "You don't understand what happens to people who talk.",
+        "My memory's poor. Truly, it's all a blur."
+      ],
+      "threatened": [
+        "Don't hurt me! I've done nothing!",
+        "Take whatever you want, just leave me be.",
+        "Please, I have people who need me.",
+        "Stay back! I mean it, stay back!",
+        "I'll scream. Someone will come, I swear.",
+        "Oh no. No, no, not like this.",
+        "Mercy! I'm no threat to anyone!",
+        "What did I do? Just tell me what I did!"
+      ],
+      "parting": [
+        "You're leaving? Is it safe out there?",
+        "Be careful. Something's wrong in the dark lately.",
+        "Don't tell anyone you spoke with me.",
+        "Go quickly, before someone sees you here.",
+        "I'll bar the door once you've gone.",
+        "Please don't forget about me.",
+        "Look behind you now and then. Promise me.",
+        "I hope you come back. Most don't."
+      ]
+    },
+    "gruff": {
+      "greeting": [
+        "What do you want? Make it quick.",
+        "Say your piece or move along.",
+        "I'm busy. This better be worth it.",
+        "Hmph. More strangers. Just what I needed.",
+        "You're standing in my light. Shift.",
+        "Don't expect a warm welcome from me.",
+        "Well, spit it out. I haven't got all day.",
+        "Talk fast. I've got work waiting."
+      ],
+      "pressed": [
+        "That's none of your business. Drop it.",
+        "I said no. Are you deaf?",
+        "Ask me again and we're done talking.",
+        "Not my problem, and not yours either.",
+        "You've got your answer. It's no.",
+        "Dig somewhere else. There's nothing here for you.",
+        "I don't flap my tongue for strangers.",
+        "Enough questions. My patience ran out a while ago."
+      ],
+      "threatened": [
+        "Try it. I've buried tougher than you.",
+        "You picked the wrong day and the wrong person.",
+        "Get out before I throw you out.",
+        "Big words. Let's see what's behind them.",
+        "I've got scars older than you. Come on, then.",
+        "Touch me and you'll eat your teeth.",
+        "That's it. I'm done being polite.",
+        "Last warning. Walk away while you can."
+      ],
+      "parting": [
+        "Good. Shut the door on your way out.",
+        "Go on, get moving. Road won't walk itself.",
+        "Don't get yourselves killed. Or do. Your choice.",
+        "About time. I've got work to finish.",
+        "Fine. We're done here, so off you go.",
+        "Try not to cause trouble on your way out.",
+        "Hmph. You weren't the worst company. Now leave.",
+        "Keep your blades sharp and your mouths shut."
+      ]
+    },
+    "sly": {
+      "greeting": [
+        "Well, well. What has the wind blown in?",
+        "New faces! And such interesting ones, too.",
+        "Come closer. I don't bite, as a rule.",
+        "Ah, you look like people with heavy purses and heavier troubles.",
+        "I was hoping someone like you would turn up.",
+        "Friends! May I call you friends? Splendid.",
+        "Now here's a lucky meeting, for one of us.",
+        "You have the look of folk who need a favor."
+      ],
+      "pressed": [
+        "Oh, I couldn't possibly say. Not for free, anyway.",
+        "What a curious question. Whatever made you think of it?",
+        "You flatter me. I'm hardly so well informed.",
+        "Secrets are like wine, friend. Better when they've aged.",
+        "Perhaps I know. Perhaps I'm only enjoying your face.",
+        "Let's not spoil a pleasant chat with dull truths.",
+        "Ask me tomorrow. I may have invented something by then.",
+        "My, you are persistent. I admire that, almost."
+      ],
+      "threatened": [
+        "Careful now. I'm worth far more to you alive.",
+        "Oh, put that away. You'll only embarrass yourself.",
+        "Do you truly think I came here alone?",
+        "Kill me and you'll never learn what I know.",
+        "How dull. I expected better from you.",
+        "Go ahead. My friends do love a reason.",
+        "You wound me. Well, not yet, but you intend to.",
+        "Smile when you threaten me. It's only polite."
+      ],
+      "parting": [
+        "Until next time. And there's always a next time.",
+        "Do give my regards to whoever catches you.",
+        "A pleasure doing business, or nearly business.",
+        "Off so soon? I was just starting to like you.",
+        "Remember, you owe me one. I never forget.",
+        "Tread lightly, my dears. Floors creak.",
+        "Try not to mention my name. Unless it helps.",
+        "Go on, then. I'll hear how it ends."
+      ]
+    },
+    "devout": {
+      "greeting": [
+        "Blessings upon you, travelers, and upon your road.",
+        "The heavens have guided your steps here.",
+        "Peace be with you. What do you seek?",
+        "All who come in good faith are welcome.",
+        "I prayed for visitors, and here you stand.",
+        "Enter quietly. This is a place of reverence.",
+        "May the light find you well this day.",
+        "You carry burdens. Lay them down a while."
+      ],
+      "pressed": [
+        "That is not mine to reveal. I am sworn.",
+        "Some truths belong to the divine alone.",
+        "I will pray on it. I can promise no more.",
+        "My vows forbid me, and I keep my vows.",
+        "Ask in prayer. You may be answered there.",
+        "It is not for us to pry into sacred things.",
+        "Patience. All is revealed in its proper season.",
+        "What was told to me in confidence stays in confidence."
+      ],
+      "threatened": [
+        "You raise your hand against holy ground.",
+        "I fear no blade. My soul is already spoken for.",
+        "Strike me, and answer for it beyond this life.",
+        "Repent of this before it is too late.",
+        "The faithful do not bend to threats.",
+        "Heaven sees what you do here.",
+        "I will pray for you, even now.",
+        "Do your worst. My faith is not yours to take."
+      ],
+      "parting": [
+        "Go with grace, and walk in the light.",
+        "May you be watched over on your way.",
+        "I shall keep you in my prayers.",
+        "Blessings go with you, wherever the road leads.",
+        "Walk humbly, and you will not walk alone.",
+        "Peace on your journey, friends.",
+        "Remember to give thanks when the day is done.",
+        "Until we meet again, in this life or the next."
+      ]
+    },
+    "weary": {
+      "greeting": [
+        "Oh. More travelers. Come in, I suppose.",
+        "Forgive me if I don't get up.",
+        "You'll want something, I expect. Everyone does.",
+        "It's been a long day. A long year, really.",
+        "Welcome, for what that's worth these days.",
+        "Sit if you like. I haven't the strength to argue.",
+        "Another face at the door. So it goes.",
+        "Hello. Don't mind me, I'm only tired."
+      ],
+      "pressed": [
+        "Must we? I've no heart for this today.",
+        "Leave it be. Digging it up helps no one.",
+        "I've answered that too many times already.",
+        "What does it matter now? It's done.",
+        "Let an old sorrow sleep, will you?",
+        "I'm too tired to remember, and glad of it.",
+        "Ask someone who still cares about such things.",
+        "That door is closed. I closed it myself."
+      ],
+      "threatened": [
+        "Go ahead. You'd be doing me a kindness.",
+        "I've lost too much to fear you.",
+        "Threats. As if I had anything left to take.",
+        "Do what you came to do. I'm past caring.",
+        "You're not the first, and I'm still here, somehow.",
+        "Is this truly worth your effort?",
+        "Put it down. I'm too worn to be frightened.",
+        "Everyone I feared is already dead. You'll have to try harder."
+      ],
+      "parting": [
+        "Go on. Everyone leaves in the end.",
+        "Safe travels. I hope you find more than I did.",
+        "Don't wait too long to go home.",
+        "Farewell. I won't keep you.",
+        "Shut the door softly, if you would.",
+        "Maybe the road will treat you better than it treated me.",
+        "I'll be here. I'm always here.",
+        "Rest when you can. Nobody tells you that."
+      ]
+    },
+    "plain": {
+      "greeting": [
+        "Hello there. What brings you this way?",
+        "Good day. Can I help you with something?",
+        "You're new here. Looking for someone?",
+        "Greetings. What do you need?",
+        "Travelers, by the look of you. What's your business?",
+        "Yes? Did you want something?",
+        "Well met. I don't think we've spoken before.",
+        "I've a moment to spare if you need one."
+      ],
+      "pressed": [
+        "I'd rather not get into that.",
+        "That isn't something I can talk about.",
+        "You'd have to ask someone else.",
+        "I don't see how that concerns you.",
+        "Sorry, but that stays with me.",
+        "There's nothing more I can tell you.",
+        "Let's leave that subject where it lies.",
+        "I've given you what I can. The rest is private."
+      ],
+      "threatened": [
+        "There's no need for that. Calm down.",
+        "Step back, or I'll call for help.",
+        "I don't want a fight, but I won't run.",
+        "You're making a mistake. Think it over.",
+        "Leave now and we'll forget this happened.",
+        "Put the weapon away and we can talk.",
+        "This won't get you what you want.",
+        "Enough. I'm asking you to go."
+      ],
+      "parting": [
+        "Goodbye, and good luck to you.",
+        "Travel safely. The road gets rough past here.",
+        "Take care on the road.",
+        "That's everything, then. Farewell to you.",
+        "Come by again if you need anything.",
+        "I should get back to my work.",
+        "We'll speak again, I'm sure.",
+        "Mind how you go out there."
+      ]
+    }
+  }
+}

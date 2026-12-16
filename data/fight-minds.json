@@ -1,0 +1,1052 @@
+{
+  "plain": {
+    "mindless.hint": [
+      "It moves with the same steady rhythm it had when the fight began, no matter what lands.",
+      "Its eyes, if they are eyes, never track the wounded or the shouting.",
+      "It does not flinch when struck; it simply carries on with the next motion.",
+      "It ignores its own wounds completely, as if they belonged to something else.",
+      "Nothing in its stance changes when its allies fall around it.",
+      "It turns toward whatever is nearest, with no sign of choosing."
+    ],
+    "mindless.plain": [
+      "There is nothing behind it to break. It will not stop, flee or yield until it is destroyed.",
+      "Threats, tricks of the voice and bargains are wasted on it. Only damage counts here.",
+      "It will fight to its last scrap of strength. Plan to put it down, not drive it off.",
+      "It cannot be driven off or talked down. Spend your effort on ending it.",
+      "It keeps coming whatever happens around it. Treat it as a hazard to destroy, not a foe to rout.",
+      "No loss among its side will turn it. It stops only when nothing is left of it to move."
+    ],
+    "beast.breaking.hint": [
+      "Its ears are flat and its eyes keep darting toward open ground.",
+      "It has started to circle away, keeping its flank turned from you.",
+      "Its tail is low and tight, and its snarls have gone high and thin.",
+      "It snaps wildly at anything that comes close, then backs off again.",
+      "It keeps glancing behind it, toward the way it came in.",
+      "Its lunges have gone short and sudden, all teeth and no follow-through."
+    ],
+    "beast.breaking.plain": [
+      "It wants to run. Leave it a gap and it will likely bolt rather than fight on.",
+      "It is close to fleeing, but cornered it will fight like a mad thing. Do not pen it in.",
+      "One more fright or a hard hit may send it running for good.",
+      "It is desperate now, and desperate animals bite hardest. Give it room or finish it fast.",
+      "Its fight is nearly spent. A loud show of force could scatter it without another blow.",
+      "If you block its escape, expect a frantic, dangerous rush at whoever stands in the way."
+    ],
+    "beast.shaken.hint": [
+      "It has given ground a step or two and keeps its head low.",
+      "Its growl rumbles on, but it no longer presses forward.",
+      "It feints at you and then pulls back before closing.",
+      "Its hackles are up and it keeps more distance than before.",
+      "It watches the nearest weapon closely and shies when it moves.",
+      "It paces at the edge of reach instead of coming in."
+    ],
+    "beast.shaken.plain": [
+      "It is wary now and backing off. Press it hard and it may break.",
+      "It has lost its appetite for this fight but is not ready to run yet.",
+      "It will hang back and strike only at easy openings. Keep your guard tight and push.",
+      "A painful hit or a bold advance could tip it into flight.",
+      "It is testing whether this is worth it. Show it that it is not.",
+      "It is still dangerous, but it is looking for a reason to quit."
+    ],
+    "beast.led.hint": [
+      "It keeps looking toward {other} before it moves.",
+      "It stays close to {other}, matching its pace.",
+      "When {other} lunges, it lunges; when {other} holds, it holds.",
+      "Its ears turn toward {other} at every sound it makes.",
+      "It circles in time with {other}, never straying far from it.",
+      "It hesitates whenever {other} is out of its sight."
+    ],
+    "beast.led.plain": [
+      "It follows {other}. Bring {other} down or drive it off and this one will likely scatter.",
+      "Its courage is borrowed from {other}. Without {other}, it may turn tail.",
+      "It fights as hard as {other} does. Break {other} and you break it.",
+      "Watch {other}; this one will copy whatever {other} does next.",
+      "Separate it from {other} and it will lose its nerve quickly.",
+      "While {other} stands, it will keep coming. Drop {other} first."
+    ],
+    "beast.bold.hint": [
+      "It presses forward eagerly, jaws working and eyes fixed on its prey.",
+      "Its hackles are high and its tail is up, every line of it ready to spring.",
+      "It snaps and lunges without pause, giving no ground at all.",
+      "It circles toward whichever of you is bleeding.",
+      "Its growl is deep and steady, and it moves with easy confidence.",
+      "It answers every blow by coming in harder."
+    ],
+    "beast.bold.plain": [
+      "Its blood is up and it is hunting. It will not back off without a real hurt.",
+      "It goes for whoever looks weakest or wounded. Guard the bleeding.",
+      "It feels the fight going its way. Turn that around with a heavy blow.",
+      "It will press relentlessly. Expect it to chase anyone who falls back.",
+      "Nothing short of serious harm or the loss of its pack will slow it now.",
+      "It means to make a kill. Do not offer it an easy target."
+    ],
+    "cunning.breaking.hint": [
+      "It keeps glancing over its shoulder, measuring the distance to the way out.",
+      "Its attacks have turned into wild, defensive swings.",
+      "It has started shouting at its allies, but nobody is listening.",
+      "It edges behind cover and stays there.",
+      "Its weapon hand is unsteady and its eyes keep finding the exit.",
+      "It has stopped looking for openings and started looking for escape."
+    ],
+    "cunning.breaking.plain": [
+      "It is ready to run or beg. Offer it a way out and it may take it.",
+      "It will surrender if it thinks you will spare it. A threat could end this fight.",
+      "It is looking to bolt. If you want it caught, cut off its retreat now.",
+      "It will sell out its friends to save itself, given half a chance.",
+      "Corner it and it may throw down its weapon, or fight dirty to break free.",
+      "A show of strength now could make it flee or grovel."
+    ],
+    "cunning.shaken.hint": [
+      "It has slipped behind its allies and lets them take the front.",
+      "It keeps low and quiet, waiting for someone else to make the first move.",
+      "Its eyes dart between you and the nearest exit.",
+      "It is fighting more carefully now, hanging back and looking for cheap shots.",
+      "It snarls threats but does not follow them up.",
+      "It has started keeping something solid between itself and you."
+    ],
+    "cunning.shaken.plain": [
+      "It is losing its stomach for this. It will hide behind others and fight dirty to get clear.",
+      "Expect a cheap trick, a thrown blade or a shove, as it tries to slip away.",
+      "It hangs back behind its friends. Drop them and it will likely break.",
+      "It will not stand toe to toe now. Reach it and it may run.",
+      "It is hunting for a clean way out. Block it and it will get desperate.",
+      "It is still dangerous from behind cover, but it is no longer committed to winning."
+    ],
+    "cunning.led.hint": [
+      "It keeps one eye on {other}, waiting for a signal.",
+      "It holds back until {other} barks an order.",
+      "It moves only after {other} points or shouts.",
+      "It glances to {other} whenever the fight shifts.",
+      "It flinches whenever {other} looks its way.",
+      "It sticks to the spot {other} put it in."
+    ],
+    "cunning.led.plain": [
+      "It waits on {other}'s orders. Silence {other} and it will be lost.",
+      "It fights because {other} makes it. Take {other} out and it may run or surrender.",
+      "It is more afraid of {other} than of you. Drop {other} and that changes.",
+      "Without {other} shouting, it will hesitate. Strike at {other} first.",
+      "Watch {other}'s signals and you will see this one's next move coming.",
+      "Break {other} and this one's courage goes with it."
+    ],
+    "cunning.bold.hint": [
+      "It grins as it moves to the edge of the fight, looking for a side to come in from.",
+      "It keeps pointing out the weakest of you to its friends.",
+      "It fights with a sneer, sure that numbers are on its side.",
+      "It shifts to get behind whoever is busiest.",
+      "It taunts and jeers, enjoying itself.",
+      "It hangs back to let others draw your attention, then darts in."
+    ],
+    "cunning.bold.plain": [
+      "It is sure of its numbers. It will flank and go for the weakest among you.",
+      "It will gang up on anyone left alone. Stay close together.",
+      "It is confident now. Thin its friends and that confidence will crack.",
+      "It picks easy targets. Protect your wounded and your casters.",
+      "It will exploit any opening. Do not leave your back exposed.",
+      "While its side has the numbers, it will press. Turn the odds and it will falter."
+    ],
+    "person.breaking.hint": [
+      "Its face has gone pale and its eyes keep finding the door.",
+      "Its sword arm has dropped and its breath comes fast and shallow.",
+      "It is glancing at its fallen allies, then at you.",
+      "Its guard has gone ragged, and its eyes keep searching for a way out.",
+      "It is backing away, weapon held out more to ward than to strike.",
+      "Its commands have gone shrill, and no one is answering."
+    ],
+    "person.breaking.plain": [
+      "Its nerve is gone. Demand its surrender and it will probably yield.",
+      "It is about to flee. If you want it alive or caught, act now.",
+      "It is ready to give up. A word of mercy may end this fight.",
+      "It is looking for a way out. Offer one and it may talk.",
+      "One more hard push will send it running or throwing down its arms.",
+      "It will bargain for its life if you give it the chance."
+    ],
+    "person.shaken.hint": [
+      "It hesitates before each attack, second-guessing itself.",
+      "Its eyes are darting between you, weighing who to watch.",
+      "It has stopped pressing and keeps its guard high.",
+      "It wipes sweat from its brow and mutters under its breath.",
+      "It glances at its allies more than at you.",
+      "Its stance has shifted back, ready to retreat."
+    ],
+    "person.shaken.plain": [
+      "It thinks it is losing. Keep the pressure on and it may break.",
+      "It is uncertain. A clear show of strength could tip it into surrender.",
+      "It is wavering. Words now could turn it, or at least slow it.",
+      "It is fighting not to lose rather than to win. Push it.",
+      "It is unsure of its side. Remove an ally or two and it may yield.",
+      "Its doubt is growing. Give it a reason to quit."
+    ],
+    "person.led.hint": [
+      "It keeps glancing to {other} before it commits to anything.",
+      "It moves when {other} moves, and stops when {other} stops.",
+      "It mirrors {other}'s stance and timing.",
+      "It hesitates whenever {other} hesitates.",
+      "It stands where {other} told it to stand.",
+      "Its eyes go to {other} each time the fight turns."
+    ],
+    "person.led.plain": [
+      "It looks to {other} for its courage. Drop {other} and it may yield.",
+      "It is following {other}'s lead. Break {other} and this one will waver.",
+      "It fights for {other}, not for itself. Take {other} out of the fight first.",
+      "Persuade or defeat {other}, and this one will likely stand down.",
+      "It trusts {other} to win this. Shake that trust and it will falter.",
+      "If {other} falls or flees, expect this one to follow."
+    ],
+    "person.bold.hint": [
+      "It moves with steady confidence, measuring you calmly.",
+      "It smiles slightly as it fights, sure of the outcome.",
+      "It holds its ground firmly and does not look away.",
+      "It speaks calmly to its allies, directing them with ease.",
+      "It presses forward without hesitation.",
+      "It handles its weapon with relaxed assurance."
+    ],
+    "person.bold.plain": [
+      "It is sure it will win. Only a real reversal will shake it.",
+      "It is confident and will not yield easily. Expect it to fight to the end.",
+      "It feels in control. Hit it hard to change its mind.",
+      "It is pressing the fight. Do not give it any easy openings.",
+      "It will not bargain while it feels it is winning. Turn the tide first.",
+      "Its confidence is high. Drop its strongest ally to make it doubt."
+    ]
+  },
+  "norse": {
+    "mindless.hint": [
+      "It comes on like the tide, the same pace whether spears bite or miss.",
+      "Its eyes hold nothing, no more than a stone in a field.",
+      "It takes the blow and does not so much as shift its feet.",
+      "It walks over its own fallen kin as a man walks over straw.",
+      "No cry leaves it when the iron goes in. It only turns and strikes again.",
+      "It swings at whoever stands nearest, like a scythe in the barley."
+    ],
+    "mindless.plain": [
+      "There is no heart in it to break. It stops only when it is hewn apart.",
+      "Shout and shield-clash are wasted here; it hears none of it. Spend your strength on the killing.",
+      "It will fight until nothing of it stands. Do not wait for it to give ground.",
+      "No oath or bribe moves it. Cut it down and be done.",
+      "The rout of its side means nothing to it. It must be broken, piece by piece.",
+      "It knows no yielding. Treat it as a fire to stamp out, not a foe to drive off."
+    ],
+    "beast.breaking.hint": [
+      "Its ears lie flat as a cowed hound's, and its eyes go to the tree-line.",
+      "It slinks sideways, keeping its flank from the spears.",
+      "Its tail is clamped tight and its snarl has gone thin as wind in a crack.",
+      "It snaps at every shadow, then shrinks back from its own lunge.",
+      "It keeps looking to the path it came by.",
+      "Its rushes have grown short and wild, all fang and no weight behind them."
+    ],
+    "beast.breaking.plain": [
+      "It wants the forest. Leave it a road and it will take it.",
+      "It is near to flight, but a beast boxed in fights like a berserk. Do not pen it.",
+      "One more wound or a great shout may send it running for good.",
+      "It is wild now, and wild things bite deepest. Give it room or end it swiftly.",
+      "Its fight is nearly spent. Clash shields and roar, and it may scatter without a blow.",
+      "Bar its way out and it will hurl itself at whoever stands in the gap."
+    ],
+    "beast.shaken.hint": [
+      "It has given a step of ground and carries its head low.",
+      "It still growls, but it no longer comes on.",
+      "It feints and pulls back, as a wolf tests a ram's horns.",
+      "Its hackles bristle, and it keeps a spear's length off.",
+      "It watches the nearest blade and shies when it moves.",
+      "It paces beyond reach instead of closing."
+    ],
+    "beast.shaken.plain": [
+      "It is wary now and giving ground. Press it and it may break.",
+      "The hunger for this fight has left it, though it has not yet fled.",
+      "It will hang back and strike only where a guard drops. Keep the shield-wall tight.",
+      "A deep wound or a bold step forward may turn it to flight.",
+      "It weighs the cost of this fight. Make the cost too high.",
+      "It still has teeth, but it is looking for its moment to go."
+    ],
+    "beast.led.hint": [
+      "It looks to {other} before it moves.",
+      "It runs close at {other}'s flank, step for step.",
+      "When {other} springs, it springs; when {other} holds, it holds.",
+      "Its ears turn to {other} at every growl.",
+      "It circles with {other} like a raven with its mate.",
+      "It falters whenever {other} is lost from its sight."
+    ],
+    "beast.led.plain": [
+      "It follows {other}. Bring {other} down and the rest of the pack will scatter.",
+      "Its courage is {other}'s courage. Without {other}, it will turn tail.",
+      "It fights as hard as {other} fights. Break {other} and you break this one.",
+      "Watch {other}; this beast will do whatever {other} does next.",
+      "Cut it off from {other} and its heart will fail quickly.",
+      "While {other} stands, it will keep coming. Put your spears in {other} first."
+    ],
+    "beast.bold.hint": [
+      "It comes on hungry, jaws working, eyes fixed on its prey.",
+      "Its hackles stand high and its tail is up like a war-banner.",
+      "It lunges again and again and gives no ground.",
+      "It drifts toward whichever of you is bleeding.",
+      "Its growl is deep and steady as surf on the shingle.",
+      "Every blow you land only drives it in harder."
+    ],
+    "beast.bold.plain": [
+      "Its blood is up and it hunts. Only a deep wound will turn it.",
+      "It goes for the weakest and the wounded. Shield the bleeding.",
+      "It smells the fight going its way. Turn that with a heavy stroke.",
+      "It will press without rest and run down anyone who falls back.",
+      "Only grievous harm or the loss of its pack will slow it now.",
+      "It means to make a kill. Offer it no easy throat."
+    ],
+    "cunning.breaking.hint": [
+      "It keeps looking over its shoulder, counting the steps to the door.",
+      "Its blows have become wild flailing, more ward than strike.",
+      "It bawls at its fellows, but none heed it.",
+      "It has crept behind the cart and stays there.",
+      "Its hand shakes on the haft, and its eyes keep finding the way out.",
+      "It no longer looks for an opening in your guard, only for a gap to run through."
+    ],
+    "cunning.breaking.plain": [
+      "It is ready to run or beg. Show it a way out and it will take it.",
+      "It will yield if it thinks you will spare it. A hard word may end this.",
+      "It means to bolt. If you want it, cut off its road now.",
+      "It would sell its own sworn brothers to save its skin.",
+      "Corner it and it will drop its axe, or fight foul to break free.",
+      "Show it your full strength now and it will flee or grovel."
+    ],
+    "cunning.shaken.hint": [
+      "It has slipped behind its fellows and lets them take the front.",
+      "It keeps low and quiet, waiting for another to step in first.",
+      "Its eyes flick between you and the nearest gap.",
+      "It hangs back and waits for a cheap stroke.",
+      "It snarls threats but never follows them with steel.",
+      "It keeps a post or a cart always between itself and you."
+    ],
+    "cunning.shaken.plain": [
+      "Its belly for this fight is gone. It will hide behind others and fight foul to get clear.",
+      "Look for a thrown knife, a fistful of grit, a shove, as it tries to slip away.",
+      "It hangs behind its fellows. Cut them down and it will break.",
+      "It will not stand toe to toe now. Reach it and it will run.",
+      "It seeks a clean road out. Bar it and it grows desperate.",
+      "It is still dangerous from cover, but it no longer means to win."
+    ],
+    "cunning.led.hint": [
+      "It keeps one eye on {other}, waiting for the signal.",
+      "It holds back until {other} bellows an order.",
+      "It moves only once {other} points or shouts.",
+      "It looks to {other} whenever the fight turns.",
+      "It flinches whenever {other} glares its way.",
+      "It keeps to the spot where {other} set it."
+    ],
+    "cunning.led.plain": [
+      "It waits on {other}'s word. Silence {other} and it will be lost.",
+      "It fights because {other} drives it. Kill {other} and it may run or kneel.",
+      "It fears {other} more than your spears. Drop {other} and that changes.",
+      "Without {other}'s bellowing, it will dither. Strike at {other} first.",
+      "Read {other}'s signals and you will see this one's next move coming.",
+      "Break {other} and this one's courage goes with it."
+    ],
+    "cunning.bold.hint": [
+      "It grins and drifts to the edge of the fight, seeking a flank.",
+      "It keeps pointing out the weakest of you to its fellows.",
+      "It fights with a sneer, sure its numbers will carry the day.",
+      "It edges round behind whoever is busiest.",
+      "It jeers and mocks like a drunk at the feast-bench.",
+      "It lets others draw your eyes, then darts in."
+    ],
+    "cunning.bold.plain": [
+      "It trusts its numbers. It will come at your flank and choose the weakest.",
+      "It will gang up on anyone who stands alone. Keep the shield-wall close.",
+      "It is bold now. Thin its band and that boldness will crack.",
+      "It picks easy prey. Guard your wounded and your spell-singers.",
+      "It will take any opening. Leave no back bare.",
+      "While its side holds the numbers it will press. Turn the odds and it will falter."
+    ],
+    "person.breaking.hint": [
+      "Its face has gone white as whey, and its eyes keep finding the door.",
+      "Its sword-arm has sunk and its breath comes quick and shallow.",
+      "It looks at its fallen comrades, then at you.",
+      "Its guard is ragged, and its eyes seek a way off the field.",
+      "It backs away, blade held out more to ward than to strike.",
+      "Its war-cries have gone shrill, and no one answers them."
+    ],
+    "person.breaking.plain": [
+      "Its heart is broken. Call on it to yield and it will.",
+      "It is about to run. If you want it alive, act now.",
+      "It is ready to lay down its arms. Offer quarter and this ends.",
+      "It is looking for a road out. Give it one and it may talk.",
+      "One more hard push and it will flee or throw down its weapon.",
+      "It will bargain for its life, given the chance."
+    ],
+    "person.shaken.hint": [
+      "It pauses before each stroke, doubting its own arm.",
+      "Its eyes dart from one of you to the next.",
+      "It has stopped pressing and keeps its shield high.",
+      "It wipes sweat from its brow and mutters to itself.",
+      "It looks to its comrades more than to you.",
+      "Its weight has shifted back, ready to give ground."
+    ],
+    "person.shaken.plain": [
+      "It believes the day is going against it. Keep pressing and it may break.",
+      "It is unsure. A clear show of strength may bring it to yield.",
+      "It wavers. A word now could turn it, or at least slow its blade.",
+      "It fights not to lose rather than to win. Drive it.",
+      "It doubts its own side. Fell one or two of them and it may kneel.",
+      "Its doubt grows like a crack in ice. Give it a reason to quit."
+    ],
+    "person.led.hint": [
+      "It looks to {other} before it commits to anything.",
+      "It moves when {other} moves and halts when {other} halts.",
+      "It matches {other}'s stance and timing like a hearth-man to his lord.",
+      "It wavers whenever {other} wavers.",
+      "It stands where {other} placed it.",
+      "Its eyes go to {other} each time the fight turns."
+    ],
+    "person.led.plain": [
+      "It looks to {other} for its courage. Fell {other} and it will yield.",
+      "It follows {other}'s lead. Break {other} and this one wavers.",
+      "It fights for {other}, not for itself. Take {other} out of the fight first.",
+      "Sway or defeat {other}, and this one will lower its blade.",
+      "It trusts {other} to win this day. Shake that trust and it falters.",
+      "If {other} falls or flees, this one will follow."
+    ],
+    "person.bold.hint": [
+      "It moves with steady confidence, measuring you coolly.",
+      "It wears a thin smile as it fights, sure of the outcome.",
+      "It holds its ground like a rooted oak and never looks away.",
+      "It calls calmly to its comrades, directing them with ease.",
+      "It presses forward without pause.",
+      "It handles its weapon with easy assurance."
+    ],
+    "person.bold.plain": [
+      "It is sure of victory. Only a hard reversal will shake it.",
+      "It is bold and will not yield. Expect it to fight to the last.",
+      "It believes it holds the field. Hit it hard and change its mind.",
+      "It is pressing the fight. Give it no easy opening.",
+      "It will not bargain while it thinks it is winning. Turn the tide first.",
+      "Its heart is high. Fell its strongest comrade and it will doubt."
+    ]
+  },
+  "gothic": {
+    "mindless.hint": [
+      "It advances at one unvarying pace, as a clock advances, indifferent to what we do.",
+      "Its eyes, if I may call them that, follow nothing. They simply point.",
+      "It takes a blow that would fell a man and does not so much as pause.",
+      "I watched it step upon its own fallen companion without the least hitch in its stride.",
+      "It makes no sound when wounded. That silence has unsettled better hunters than I.",
+      "It turns upon whoever stands nearest, with no more choice in it than a falling stone."
+    ],
+    "mindless.plain": [
+      "There is nothing in it to break. I have never seen such a thing yield; it stops only when destroyed.",
+      "Do not waste breath on threats or bargains, for it hears none of it. Only ruin ends it.",
+      "It will fight until there is nothing left of it to fight with. Plan for that.",
+      "Brandished holy symbols that cow lesser things do nothing here. Destroy it methodically.",
+      "The fall of every ally beside it will not turn it. It must be dismantled.",
+      "In my notes I file such things under hazards, not foes. Treat it so, and end it."
+    ],
+    "beast.breaking.hint": [
+      "Its ears lie flat and its eyes keep sliding toward the dark beyond the lantern light.",
+      "It has begun to sidle away, keeping its flank from our blades.",
+      "Its tail is clamped low, and its snarl has risen to a thin whine.",
+      "It snaps at anything that nears it, then recoils from its own lunge.",
+      "Again and again it glances toward the way it came.",
+      "Its lunges have grown short and frantic, all teeth and no weight."
+    ],
+    "beast.breaking.plain": [
+      "It wishes to flee. Leave it a path and I expect it will take it.",
+      "It is near to bolting, but I have seen cornered beasts maul men badly. Do not hem it in.",
+      "One more fright or a hard wound should send it running.",
+      "It is desperate now, and desperation lends teeth. Give it room, or finish it quickly.",
+      "Its fight is nearly gone. A sudden show of fire or noise may scatter it outright.",
+      "Block its escape and it will throw itself at whoever stands in the way. I bear such a scar."
+    ],
+    "beast.shaken.hint": [
+      "It has given a step or two of ground and carries its head low.",
+      "It growls still, but it has stopped coming forward.",
+      "It feints and draws back before it ever closes.",
+      "Its hackles stand, and it keeps a wary distance now.",
+      "It watches the nearest blade closely and shies at each movement.",
+      "It paces at the edge of reach and will not commit."
+    ],
+    "beast.shaken.plain": [
+      "It has grown wary. Press it firmly and it will likely break.",
+      "It has lost its taste for this, though it has not yet fled.",
+      "It will hang back and strike only at an opening. Keep a tight guard and advance.",
+      "A painful wound or a bold step toward it may tip it into flight.",
+      "It is weighing whether we are worth the cost. Make the answer plain.",
+      "It is still dangerous, I remind you, but it seeks a reason to withdraw."
+    ],
+    "beast.led.hint": [
+      "It watches {other} before every movement.",
+      "It keeps close to {other}, matching it step for step.",
+      "When {other} lunges, so does it. When {other} holds, it holds.",
+      "Its ears turn toward {other} at every sound.",
+      "It circles in time with {other}, never straying far.",
+      "It falters whenever {other} passes from its sight."
+    ],
+    "beast.led.plain": [
+      "It follows {other}. I have found that when the leader falls, such creatures scatter.",
+      "Its courage is borrowed from {other}. Take {other} away and it may bolt.",
+      "It fights exactly as hard as {other} does. Break {other}, and you break it.",
+      "Watch {other}; this one will copy whatever {other} does next.",
+      "Separate it from {other} and its resolve will drain quickly.",
+      "So long as {other} stands, it will keep coming. Bring {other} down first."
+    ],
+    "beast.bold.hint": [
+      "It presses forward eagerly, jaws working, eyes fixed upon its chosen prey.",
+      "Its hackles stand high and its whole frame is bunched to spring.",
+      "It lunges without pause and yields no ground at all.",
+      "It drifts, I notice, toward whichever of us is bleeding.",
+      "Its growl is low and steady, the sound of a creature at ease in its work.",
+      "Each blow we land only drives it in harder."
+    ],
+    "beast.bold.plain": [
+      "Its blood is up and it is hunting. Only a grievous wound will turn it.",
+      "It seeks the weakest and the wounded. Guard them closely.",
+      "It senses the fight going its way. A heavy blow may persuade it otherwise.",
+      "It will press without respite and run down anyone who falls back.",
+      "Nothing short of real harm, or the loss of its pack, will slow it now.",
+      "It means to kill. Do not offer it an easy throat; I have buried those who did."
+    ],
+    "cunning.breaking.hint": [
+      "It keeps glancing back, measuring the distance to the door.",
+      "Its attacks have become wild, defensive swings.",
+      "It shouts at its fellows, and none of them heed it.",
+      "It has crept behind cover and shows no wish to leave it.",
+      "Its weapon hand trembles, and its eyes keep finding the exit.",
+      "It no longer studies our guard. It studies the way out."
+    ],
+    "cunning.breaking.plain": [
+      "It is ready to run or beg. Offer it a way out and I believe it will take it.",
+      "It will surrender if it believes it will be spared. A stern threat may end this.",
+      "It is about to bolt. If you want it taken, close its retreat now.",
+      "In my experience such creatures will betray their own kin to save their skins.",
+      "Corner it and it will either throw down its weapon or fight foully to break free.",
+      "A show of strength now could have it fleeing or groveling at your feet."
+    ],
+    "cunning.shaken.hint": [
+      "It has slipped behind its allies and lets them take the front.",
+      "It keeps low and quiet, waiting for another to commit first.",
+      "Its eyes dart between us and the nearest exit.",
+      "It fights more carefully now, hanging back and looking for a cheap stroke.",
+      "It snarls threats but never follows them with action.",
+      "It keeps some solid thing always between itself and us."
+    ],
+    "cunning.shaken.plain": [
+      "It has lost its stomach. It will hide behind the others and fight foully to get clear.",
+      "Expect a cheap trick, a thrown blade or a shove, as it tries to slip away.",
+      "It hangs behind its fellows. Drop them and it will break.",
+      "It will not stand and trade blows now. Reach it and it will likely run.",
+      "It searches for a clean way out. Deny it one and it will turn desperate.",
+      "From cover it remains dangerous, but it no longer means to win."
+    ],
+    "cunning.led.hint": [
+      "It keeps one eye on {other}, waiting for a signal.",
+      "It holds back until {other} barks an order.",
+      "It moves only after {other} points or shouts.",
+      "It glances to {other} whenever the fight shifts.",
+      "It flinches whenever {other} looks its way.",
+      "It keeps to the post {other} assigned it."
+    ],
+    "cunning.led.plain": [
+      "It waits on {other}'s orders. Silence {other} and it will be lost.",
+      "It fights because {other} compels it. Remove {other} and it may flee or yield.",
+      "It fears {other} more than us. Drop {other} and that fear finds a new object.",
+      "Without {other} to drive it, it will hesitate. Strike at {other} first.",
+      "Mark {other}'s signals and you will know this one's next move before it does.",
+      "Break {other}, and this creature's courage goes with it."
+    ],
+    "cunning.bold.hint": [
+      "It grins as it works toward the edge of the fight, seeking a flank.",
+      "It keeps pointing out the weakest of us to its fellows.",
+      "It fights with a sneer, certain its numbers will tell.",
+      "It shifts to come behind whoever is most occupied.",
+      "It taunts and jeers, plainly enjoying itself.",
+      "It lets others draw our attention, then darts in."
+    ],
+    "cunning.bold.plain": [
+      "It is sure of its numbers. It will flank and choose the weakest of us.",
+      "It will gang upon anyone left alone. Keep close together.",
+      "It is confident now. Thin its fellows and that confidence will crack.",
+      "It favours easy prey. Protect your wounded and your casters.",
+      "It will exploit any gap. Leave no back exposed.",
+      "While its side has the numbers it will press. Turn the odds and it will falter."
+    ],
+    "person.breaking.hint": [
+      "Its face has gone grey, and its eyes keep returning to the door.",
+      "Its sword arm has dropped and its breath comes fast and shallow.",
+      "It looks at its fallen allies, then at us, and I know that look.",
+      "Its guard has gone ragged and its gaze roams for a way out.",
+      "It backs away, weapon held out more to ward us off than to strike.",
+      "Its commands have turned shrill, and no one answers them."
+    ],
+    "person.breaking.plain": [
+      "Its nerve is gone. Demand its surrender and it will very likely yield.",
+      "It is about to flee. If you want it alive for questioning, act now.",
+      "It is ready to give up. A word of mercy may end this, and spare us more blood.",
+      "It looks for a way out. Offer one and it may tell us what it knows.",
+      "One more hard push will send it running or throwing down its arms.",
+      "It will bargain for its life. I have learned much from such bargains."
+    ],
+    "person.shaken.hint": [
+      "It hesitates before each attack, second-guessing itself.",
+      "Its eyes dart between us, weighing which to watch.",
+      "It has stopped pressing and keeps its guard high.",
+      "It wipes sweat from its brow and mutters under its breath.",
+      "It glances at its allies more than at us.",
+      "Its stance has drifted back, ready to retreat."
+    ],
+    "person.shaken.plain": [
+      "It believes it is losing. Keep the pressure on and it may break.",
+      "It is uncertain. A clear show of strength could bring it to surrender.",
+      "It wavers. Words now might turn it, or at least slow its hand.",
+      "It is fighting not to lose rather than to win. Press it.",
+      "It doubts its side. Remove an ally or two and it may yield.",
+      "Its doubt grows by the moment. Give it a reason to stop."
+    ],
+    "person.led.hint": [
+      "It glances to {other} before it commits to anything.",
+      "It moves when {other} moves and stops when {other} stops.",
+      "It mirrors {other}'s stance and timing.",
+      "It hesitates whenever {other} hesitates.",
+      "It stands precisely where {other} placed it.",
+      "Its eyes go to {other} each time the fight turns."
+    ],
+    "person.led.plain": [
+      "It looks to {other} for its courage. Drop {other} and it may yield.",
+      "It follows {other}'s lead. Break {other} and this one will waver.",
+      "It fights for {other}, not for itself. Take {other} out of the fight first.",
+      "Persuade or defeat {other}, and this one will likely stand down.",
+      "It trusts {other} to win this. Shake that trust and it falters.",
+      "I have often seen it: if {other} falls or flees, this one will follow."
+    ],
+    "person.bold.hint": [
+      "It moves with steady confidence, measuring us calmly.",
+      "It smiles faintly as it fights, sure of the outcome.",
+      "It holds its ground and does not look away.",
+      "It speaks calmly to its allies, directing them with ease.",
+      "It presses forward without hesitation.",
+      "It handles its weapon with an unhurried assurance I did not care for."
+    ],
+    "person.bold.plain": [
+      "It is certain of victory. Only a real reversal will shake it.",
+      "It is confident and will not yield. Expect it to fight to the end.",
+      "It believes it is in control. Hit it hard to correct that belief.",
+      "It presses the fight. Give it no easy openings.",
+      "It will not bargain while it thinks it is winning. Turn the tide first.",
+      "Its confidence is high. Bring down its strongest ally and watch the doubt arrive."
+    ]
+  },
+  "sage": {
+    "mindless.hint": [
+      "Its movements keep a fixed cadence, unaltered by blows, noise or the fortunes of the fray.",
+      "Its gaze, such as it is, tracks nothing in particular, merely the nearest motion.",
+      "It absorbs a heavy blow without the reflexive flinch common to all living things.",
+      "It treads over its own fallen companions without the slightest adjustment of stride.",
+      "It gives no cry of pain when wounded, a silence most instructive to the observer.",
+      "It addresses whatever is closest, showing no preference among targets."
+    ],
+    "mindless.plain": [
+      "There is no inner life here to unsettle. It will persist until physically destroyed, and not a moment sooner.",
+      "Intimidation and negotiation presuppose a mind; this has none. Only damage registers.",
+      "It will continue to its last remnant of function. Plan for destruction, not dispersal.",
+      "No rout of its fellows will turn it. Regard it as a mechanism to be dismantled.",
+      "Words, threats and offers are entirely wasted on it. Expend effort only on its ruin.",
+      "It neither yields nor withdraws. Treat it as a hazard of the field, to be removed."
+    ],
+    "beast.breaking.hint": [
+      "The ears are pinned flat and the eyes keep sliding toward open ground.",
+      "It has begun a slow, crabwise retreat, keeping its flank turned away.",
+      "The tail is clamped low, and its vocalisations have risen to a thin, anxious pitch.",
+      "It snaps at anything that approaches, then recoils, a classic sign of a creature at its limit.",
+      "It glances repeatedly back toward the route by which it arrived.",
+      "Its lunges have shortened into frantic, unweighted snaps."
+    ],
+    "beast.breaking.plain": [
+      "It wishes to flee. Allow it an avenue and it will almost certainly take it.",
+      "It verges on flight, yet a cornered animal is at its most dangerous. Do not close the ring.",
+      "A single further fright or a painful wound will likely send it running.",
+      "Desperation has set in, and desperation lends ferocity. Give it room, or finish it swiftly.",
+      "Its fighting spirit is nearly exhausted. A sudden display of force may scatter it outright.",
+      "Should its escape be barred, expect a frenzied charge at whoever stands in the gap."
+    ],
+    "beast.shaken.hint": [
+      "It has ceded a step or two of ground and carries its head low.",
+      "Its growl continues, but its forward pressure has ceased.",
+      "It feints and withdraws before ever committing, testing rather than attacking.",
+      "Its hackles stand erect, and it maintains a noticeably greater distance.",
+      "It watches the nearest weapon intently and shies at each movement.",
+      "It paces along the edge of reach without closing."
+    ],
+    "beast.shaken.plain": [
+      "It has grown wary and is giving ground. Sustained pressure should break it.",
+      "Its appetite for the encounter has waned, though it has not yet resolved to flee.",
+      "It will hold back and strike only at clear openings. Maintain discipline and advance.",
+      "A painful blow or a bold advance would very likely tip it into flight.",
+      "It is assessing whether the contest is worth the cost. Demonstrate that it is not.",
+      "It remains capable of harm, but it is now seeking a reason to disengage."
+    ],
+    "beast.led.hint": [
+      "It defers to {other}, glancing that way before each movement.",
+      "It keeps close to {other}, matching its pace with some precision.",
+      "When {other} lunges, it lunges; when {other} holds, so does it.",
+      "Its ears swivel toward {other} at every sound that creature makes.",
+      "It circles in rhythm with {other}, never straying far from its side.",
+      "It visibly hesitates whenever {other} passes out of its view."
+    ],
+    "beast.led.plain": [
+      "It takes its lead from {other}. Remove {other} and the group will likely disperse.",
+      "Its boldness is borrowed from {other}. Deprived of {other}, it may well flee.",
+      "Its commitment mirrors that of {other}. Break {other}, and this one breaks too.",
+      "Observe {other} closely; this animal will replicate whatever {other} does next.",
+      "Isolate it from {other} and its resolve should collapse quickly.",
+      "While {other} stands, it will continue to press. Bring {other} down first."
+    ],
+    "beast.bold.hint": [
+      "It advances eagerly, jaws working and eyes fixed upon its chosen quarry.",
+      "Hackles and tail are raised, the whole body poised to spring.",
+      "It lunges repeatedly, conceding no ground whatever.",
+      "It drifts, with evident purpose, toward whichever of you is bleeding.",
+      "Its growl is deep and even, the voice of an animal entirely at ease in the hunt.",
+      "Each blow it receives seems only to drive it in harder."
+    ],
+    "beast.bold.plain": [
+      "Its blood is up; it is hunting in earnest. Only serious injury will deter it.",
+      "It singles out the weakest or the wounded. Shield those most vulnerable.",
+      "It perceives the fight as going its way. A heavy blow may correct that impression.",
+      "It will press without respite and pursue anyone who withdraws.",
+      "Nothing short of grave harm, or the loss of its pack, will slow it now.",
+      "It intends a kill. Present it with no easy target."
+    ],
+    "cunning.breaking.hint": [
+      "It glances over its shoulder repeatedly, gauging the distance to the exit.",
+      "Its offence has deteriorated into wild, purely defensive swings.",
+      "It shouts at its companions, who pay it no heed whatever.",
+      "It has withdrawn behind cover and shows every intention of remaining there.",
+      "Its weapon hand is unsteady, and its eyes return again and again to the way out.",
+      "It has ceased to study your defences and studies instead its avenues of escape."
+    ],
+    "cunning.breaking.plain": [
+      "It is ready to flee or plead. Offer it a way out and it will very probably accept.",
+      "It will surrender if it believes clemency likely. A firm threat may conclude the matter.",
+      "It intends to bolt. Should you wish it captured, close its line of retreat now.",
+      "Creatures of this sort will readily betray their fellows to preserve themselves.",
+      "Cornered, it will either drop its weapon or fight with every foul trick it knows.",
+      "A decisive show of strength now may provoke either flight or abject submission."
+    ],
+    "cunning.shaken.hint": [
+      "It has insinuated itself behind its allies, content to let them bear the brunt.",
+      "It keeps low and quiet, waiting for another to commit first.",
+      "Its eyes flick between you and the nearest exit.",
+      "Its fighting has grown cautious, all hanging back and opportunistic jabs.",
+      "It issues threats but conspicuously fails to act upon them.",
+      "It takes care always to keep some solid obstacle between itself and you."
+    ],
+    "cunning.shaken.plain": [
+      "Its resolve is failing. It will shelter behind others and fight dirty to extricate itself.",
+      "Anticipate a stratagem, a thrown blade, a fistful of dust, a shove, as it seeks to slip away.",
+      "It lurks behind its companions. Remove them and it will almost certainly break.",
+      "It will no longer stand and exchange blows. Reach it and it will likely run.",
+      "It seeks a clean exit. Deny it one and its behaviour will turn desperate.",
+      "It remains a threat from cover, but it has abandoned any real intention of winning."
+    ],
+    "cunning.led.hint": [
+      "It keeps one eye on {other}, evidently awaiting a signal.",
+      "It holds back until {other} issues an order.",
+      "It acts only after {other} points or shouts.",
+      "It glances to {other} whenever the fight shifts.",
+      "It flinches perceptibly whenever {other} looks its way.",
+      "It keeps scrupulously to the position {other} assigned it."
+    ],
+    "cunning.led.plain": [
+      "It awaits {other}'s instruction. Silence {other} and it will be at a loss.",
+      "It fights because {other} compels it. Remove {other} and it may flee or capitulate.",
+      "It fears {other} more than it fears you. Eliminate {other} and that calculation reverses.",
+      "Without {other}'s direction it will vacillate. Direct your efforts at {other} first.",
+      "Attend to {other}'s signals and this one's next move becomes predictable.",
+      "Break {other}, and this creature's courage departs with it."
+    ],
+    "cunning.bold.hint": [
+      "It grins as it works toward the margins of the fight, seeking a flank.",
+      "It keeps indicating the weakest of you to its companions.",
+      "It fights with a sneer, quite sure that numbers favour it.",
+      "It shifts position to come behind whoever is most occupied.",
+      "It taunts and jeers with evident relish.",
+      "It lets others draw your attention, then darts in."
+    ],
+    "cunning.bold.plain": [
+      "It is confident in its numbers and will flank, selecting the weakest among you.",
+      "It will gang up on anyone who becomes isolated. Maintain a close formation.",
+      "Its confidence is high but contingent. Thin its allies and it will crack.",
+      "It prefers easy prey. Protect your wounded and your spellcasters.",
+      "It will exploit any lapse. Leave no flank or back exposed.",
+      "While its side holds the numerical advantage it will press. Reverse the odds and it falters."
+    ],
+    "person.breaking.hint": [
+      "Its complexion has gone ashen, and its gaze returns repeatedly to the exit.",
+      "The weapon arm has sagged and its breathing is rapid and shallow.",
+      "It glances at its fallen allies, then at you, with an expression easily read.",
+      "Its guard has grown ragged, and its eyes search for a way out.",
+      "It retreats with weapon extended, more to ward off than to strike.",
+      "Its commands have become shrill, and they go unanswered."
+    ],
+    "person.breaking.plain": [
+      "Its resolve has collapsed. Demand its surrender and it will very probably comply.",
+      "It is on the point of flight. If you want it alive or detained, act at once.",
+      "It is prepared to yield. An offer of mercy may end the encounter outright.",
+      "It seeks an exit. Provide one and it may well prove forthcoming with information.",
+      "One further determined push will send it fleeing or laying down its arms.",
+      "It will negotiate for its life, should you permit the conversation."
+    ],
+    "person.shaken.hint": [
+      "It hesitates before each attack, visibly second-guessing itself.",
+      "Its eyes move between you, attempting to judge which to watch.",
+      "It has ceased to press and keeps its guard high.",
+      "It wipes sweat from its brow and mutters under its breath.",
+      "It looks to its allies rather more than to you.",
+      "Its weight has shifted to the rear foot, poised for retreat."
+    ],
+    "person.shaken.plain": [
+      "It believes it is losing. Sustain the pressure and it may break.",
+      "It is uncertain. A clear demonstration of strength could bring about surrender.",
+      "It wavers. Well-chosen words now might turn it, or at least stay its hand.",
+      "It now fights to avoid defeat rather than to win. Press the advantage.",
+      "It doubts its own side. Remove an ally or two and it may yield.",
+      "Its doubt is growing steadily. Furnish it with a reason to stop."
+    ],
+    "person.led.hint": [
+      "It glances to {other} before committing to any action.",
+      "It moves when {other} moves and halts when {other} halts.",
+      "It mirrors {other}'s stance and timing with evident deference.",
+      "It hesitates whenever {other} does.",
+      "It holds exactly the position {other} chose for it.",
+      "Its eyes go to {other} each time the fight turns."
+    ],
+    "person.led.plain": [
+      "It derives its courage from {other}. Defeat {other} and it may well yield.",
+      "It follows {other}'s lead. Break {other} and this one will waver.",
+      "It fights for {other} rather than for itself. Remove {other} from the contest first.",
+      "Persuade or defeat {other}, and this one will most likely stand down.",
+      "It trusts {other} to carry the day. Undermine that trust and it will falter.",
+      "Should {other} fall or flee, expect this one to follow promptly."
+    ],
+    "person.bold.hint": [
+      "It moves with steady assurance, appraising you calmly.",
+      "A faint smile plays about it as it fights, as of one sure of the outcome.",
+      "It holds its ground firmly and never looks away.",
+      "It speaks calmly to its allies, directing them with practised ease.",
+      "It presses forward without hesitation.",
+      "It handles its weapon with the relaxed economy of long confidence."
+    ],
+    "person.bold.plain": [
+      "It is certain of victory. Only a genuine reversal will unsettle it.",
+      "It is confident and disinclined to yield. Expect it to fight to the end.",
+      "It believes itself in control. A heavy blow is the most persuasive rebuttal.",
+      "It is pressing the engagement. Afford it no easy openings.",
+      "It will not negotiate while it believes it is winning. Turn the tide first.",
+      "Its confidence is high. Bring down its strongest ally and doubt will follow."
+    ]
+  },
+  "vecna": {
+    "mindless.hint": [
+      "It keeps one steady pace whatever you do to it, which tells you how much your efforts matter.",
+      "Its eyes follow nothing. It is not ignoring you; there is simply nobody home.",
+      "You struck it squarely and it did not even pause. I have servants like that, and they are restful.",
+      "It walked across its own fallen companion without noticing. Loyalty, you see, is optional.",
+      "It makes no sound when cut. You may stop waiting for the scream.",
+      "It swings at whoever is nearest. Do try not to be nearest."
+    ],
+    "mindless.plain": [
+      "There is no mind in it to break. It stops when destroyed, and not one moment before.",
+      "Do not bother threatening it. I know how you love to talk, but it cannot hear you.",
+      "It will fight to its last splinter. I built better, but this one will do for you.",
+      "Its side may fall around it and it will not turn. Take it apart, piece by piece.",
+      "No bargain, no bluff, no speech, just ruin. Even you can manage ruin.",
+      "It is a hazard, not a foe. Remove it the way you would remove a fallen beam."
+    ],
+    "beast.breaking.hint": [
+      "Its ears are pinned and its eyes keep going to the exit. At least one of you is frightening.",
+      "It sidles away, keeping its flank from your blades, which is more sense than you show.",
+      "Its tail is clamped tight and its growl has gone to a whine. Charming.",
+      "It snaps at anything close, then jerks back from its own lunge.",
+      "It keeps glancing toward the way it came. It is reconsidering its evening.",
+      "Its lunges have gone short and frantic, all teeth and no conviction."
+    ],
+    "beast.breaking.plain": [
+      "It wants to run. Let it, unless you enjoy being bitten by something with nothing to lose.",
+      "Corner it and it will fight like a mad thing. I mention this because you will corner it.",
+      "One more fright and it bolts. Shout, then; you are good at shouting.",
+      "It is desperate, and desperate things bite hardest. Give it room or kill it quickly, and do pick one.",
+      "Its fight is nearly gone. A loud enough display might scatter it without another blow.",
+      "Block its escape and it will hurl itself at whoever is in the way. Volunteer someone you dislike."
+    ],
+    "beast.shaken.hint": [
+      "It has given ground and drops its head. You have impressed an animal, well done.",
+      "It still growls, but it has stopped coming forward.",
+      "It feints and pulls back before it closes, testing you. You are failing the test less than usual.",
+      "Its hackles are up and it keeps its distance now.",
+      "It watches the nearest blade and shies whenever it moves.",
+      "It paces at the edge of reach and will not commit."
+    ],
+    "beast.shaken.plain": [
+      "It is wary and backing off. Press it now, before you remember how to blunder.",
+      "It has lost its appetite for you. I sympathise.",
+      "It will strike only at openings now. So stop offering them.",
+      "A real wound or a bold step forward could send it running.",
+      "It is deciding whether you are worth the trouble. Prove you are not.",
+      "It is still dangerous, merely less eager. Do not confuse the two, as you will."
+    ],
+    "beast.led.hint": [
+      "It looks to {other} before it moves. Even beasts know to follow something greater.",
+      "It keeps close to {other}, step for step, like a good little hound.",
+      "When {other} lunges, it lunges; when {other} holds, it holds. Obedience is so tidy.",
+      "Its ears turn to {other} at every sound.",
+      "It circles with {other} and never strays far.",
+      "It falters whenever {other} slips from its sight."
+    ],
+    "beast.led.plain": [
+      "It follows {other}. Kill {other} and the rest will scatter, since leaders are always the weak point, mostly.",
+      "Its courage belongs to {other}. Take {other} away and watch this one discover cowardice.",
+      "It fights exactly as hard as {other}. Break {other} and you break both: efficiency.",
+      "This one will copy whatever {other} does next. Even you can read that.",
+      "Separate it from {other} and its spirit will drain like a cracked vessel.",
+      "While {other} stands, it keeps coming. So drop {other} first, obviously."
+    ],
+    "beast.bold.hint": [
+      "It comes on eager, jaws working, eyes fixed on its prey. That would be you.",
+      "Its hackles are high and its tail is up, the look of a thing winning. It may be right.",
+      "It lunges without pause and gives no ground at all.",
+      "It drifts toward whichever of you is bleeding. It has taste.",
+      "Its growl is deep and steady. It is enjoying itself, which makes one of us.",
+      "Your blows only drive it in harder. Perhaps hit harder."
+    ],
+    "beast.bold.plain": [
+      "Its blood is up and it is hunting. Nothing but a deep wound will turn it.",
+      "It goes for the weakest. I do hope you know which of you that is.",
+      "It smells the fight going its way. Correct it, with something heavy.",
+      "It will chase anyone who falls back, so if you mean to run, run well.",
+      "Only serious harm or the loss of its pack will slow it now.",
+      "It means to make a kill. Try not to be the convenient one."
+    ],
+    "cunning.breaking.hint": [
+      "It keeps looking over its shoulder, not at you but at the door.",
+      "Its swings have gone wild and defensive. It has stopped hoping and started flailing.",
+      "It is shouting at its friends, who have stopped listening. I know the feeling.",
+      "It has crept behind cover and intends to live there.",
+      "Its weapon hand shakes. Its eyes keep finding the exit.",
+      "It no longer studies your guard, only the gaps it might run through."
+    ],
+    "cunning.breaking.plain": [
+      "It is ready to run or beg. Offer it a way out; you might learn something.",
+      "It will surrender if it thinks you will spare it. You will, being soft.",
+      "It means to bolt. If you want it caught, close the door, the flat wooden thing behind it.",
+      "It would sell every friend it has to live another hour. I respect that.",
+      "Corner it and it either drops its weapon or fights filthy. Coin toss.",
+      "Show it some real strength, if you have any, and it will flee or grovel."
+    ],
+    "cunning.shaken.hint": [
+      "It has slipped behind its allies and lets them bleed for it. Sensible.",
+      "It keeps low and quiet, waiting for someone braver to go first.",
+      "Its eyes flick between you and the nearest exit.",
+      "It hangs back now, looking for a cheap stab. The craft of the coward.",
+      "It snarls threats it never follows up. You would know about that.",
+      "It keeps furniture between itself and you. Furniture is undervalued."
+    ],
+    "cunning.shaken.plain": [
+      "It has lost its stomach. It will hide behind others and fight dirty to get clear.",
+      "Expect a thrown knife, a fistful of dirt or a shove. You will be surprised anyway.",
+      "It shelters behind its friends. Remove them and it breaks.",
+      "It will not stand and trade blows now. Reach it and it runs.",
+      "It is looking for a clean way out. Deny it one and watch it turn desperate.",
+      "It is still dangerous from cover, but it has quietly stopped trying to win."
+    ],
+    "cunning.led.hint": [
+      "It keeps one eye on {other}, waiting for permission to be useful.",
+      "It holds back until {other} barks. A trained dog, but less clean.",
+      "It moves only after {other} points or shouts.",
+      "It glances to {other} each time the fight shifts.",
+      "It flinches whenever {other} looks its way. Good management.",
+      "It stays exactly where {other} put it."
+    ],
+    "cunning.led.plain": [
+      "It waits on {other}'s orders. Silence {other} and it becomes furniture.",
+      "It fights because {other} makes it. Remove {other} and it will run or kneel.",
+      "It fears {other} more than you, and frankly so would I. Drop {other} and that changes.",
+      "Without {other} shouting, it dithers. Strike {other} first; I should not have to say it.",
+      "Watch {other}'s signals and you will know this one's next move. Cheating, but you need it.",
+      "Break {other} and this one's courage goes with it, what little there was."
+    ],
+    "cunning.bold.hint": [
+      "It grins and drifts to the edge of the fight, looking for a flank. Your flank.",
+      "It keeps pointing out the weakest of you to its friends. It has a good eye.",
+      "It fights with a sneer, sure of its numbers. Annoyingly, it can count.",
+      "It edges round behind whoever is busiest.",
+      "It jeers and taunts, because you are amusing it. You amuse me too, in a different way.",
+      "It lets the others hold your eye, then darts in."
+    ],
+    "cunning.bold.plain": [
+      "It trusts its numbers and will flank to pick off the weakest. Guess who.",
+      "It will mob anyone left alone. Huddle together, like the sheep you are.",
+      "It is bold only because of its friends. Thin them and the boldness cracks.",
+      "It goes for easy prey. Guard your wounded and your spellcasters, such as they are.",
+      "It will take any opening, and you are mostly openings.",
+      "While its side has the numbers it will press. Change the arithmetic."
+    ],
+    "person.breaking.hint": [
+      "Its face has gone pale and its eyes keep finding the door. I know that look well; I cause it.",
+      "Its sword arm has dropped and its breath comes fast and shallow.",
+      "It looks at its fallen friends, then at you, and does a little sum.",
+      "Its guard is ragged, and its eyes are hunting for a way out.",
+      "It backs away, blade held out to ward you off, as if that ever works.",
+      "Its orders have gone shrill, and no one is answering."
+    ],
+    "person.breaking.plain": [
+      "Its nerve is gone, so demand surrender and it will yield. Then do something clever with it, for once.",
+      "It is about to flee. If you want it alive, act now, not after your usual deliberation.",
+      "It is ready to give up. Offer mercy, the coin you spend so freely.",
+      "It wants a way out. Give it one and it will talk, as people always do.",
+      "One more hard push sends it running or dropping its weapon.",
+      "It will bargain for its life, and bargains are where secrets live. Take notes."
+    ],
+    "person.shaken.hint": [
+      "It hesitates before each attack, doubting itself. A familiar sight in your company.",
+      "Its eyes dart between you, trying to decide which of you matters. None, I could tell it.",
+      "It has stopped pressing and keeps its guard high.",
+      "It wipes its brow and mutters. Prayers, probably, and unanswered, certainly.",
+      "It looks at its allies more than at you.",
+      "Its weight has shifted back. It is already halfway to retreat."
+    ],
+    "person.shaken.plain": [
+      "It thinks it is losing. Keep the pressure on before it notices who it is losing to.",
+      "It is uncertain, and a clear show of strength could make it surrender. Fake one if you must.",
+      "It wavers, and a few words now could turn it. Try to choose good ones.",
+      "It fights not to lose rather than to win. Push it over the edge.",
+      "It doubts its side. Drop an ally or two and it may yield.",
+      "Its doubt grows, so feed it. Doubt is the most loyal servant I have ever kept."
+    ],
+    "person.led.hint": [
+      "It looks to {other} before it commits to anything. How touching.",
+      "It moves when {other} moves and stops when {other} stops.",
+      "It mirrors {other}'s stance and timing, a poor copy of a middling original.",
+      "It hesitates whenever {other} hesitates.",
+      "It stands where {other} told it to stand.",
+      "Its eyes go to {other} each time the fight turns."
+    ],
+    "person.led.plain": [
+      "It looks to {other} for its courage, so drop {other} and it will yield. Followers are so predictable.",
+      "It follows {other}'s lead. Break {other} and this one wavers like a candle.",
+      "It fights for {other}, not for itself, so remove {other} first. I will wait.",
+      "Persuade or defeat {other}, and this one will stand down. Persuasion is the slow way.",
+      "It trusts {other} to win this. Shatter that trust; it is the only thing holding it upright.",
+      "If {other} falls or flees, this one follows. Loyalty, the cheapest chain."
+    ],
+    "person.bold.hint": [
+      "It moves with steady confidence, measuring you calmly and unimpressed. Neither am I.",
+      "It smiles a little as it fights, sure of the outcome.",
+      "It holds its ground and does not look away.",
+      "It directs its allies calmly, with the ease of someone who has done this before. Unlike you.",
+      "It presses forward without hesitation.",
+      "It handles its weapon with a relaxed assurance you should study."
+    ],
+    "person.bold.plain": [
+      "It is sure it will win, and only a real reversal will shake it. Surprise it, if you are capable of surprise.",
+      "It is confident and will not yield. It means to fight to the end, yours ideally.",
+      "It thinks it is in control. Hit it hard enough to revise that opinion.",
+      "It is pressing you. Stop giving it openings, any of them, please.",
+      "It will not bargain while it thinks it is winning. Turn the tide first, then talk.",
+      "Its confidence is high. Drop its strongest ally and watch the doubt crawl in."
+    ]
+  }
+}

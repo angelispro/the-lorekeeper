@@ -1,0 +1,33 @@
+<div class="lk-gallery">
+  {{#if this.hasFaces}}
+  {{!-- Room to read (0.155.0): find a face, narrow the page, and new faces first, the rest by where the party met them. --}}
+  <div class="lk-gallery-tools">
+    <input type="text" class="lk-gallery-find" placeholder="{{localize 'LOREKEEPER.Web.Search'}}" aria-label="{{localize 'LOREKEEPER.Web.Search'}}" autocomplete="off" />
+    <div class="lk-filters lk-gallery-filters" role="group" aria-label="{{localize 'LOREKEEPER.Gallery.Filters'}}">
+      <button type="button" class="lk-filter" data-lk-gallery-filter="all">{{localize "LOREKEEPER.Gallery.All"}}</button>
+      {{#if this.hasNew}}<button type="button" class="lk-filter" data-lk-gallery-filter="new">{{localize "LOREKEEPER.Gallery.NewFilter"}}</button>{{/if}}
+      <button type="button" class="lk-filter" data-lk-gallery-filter="art">{{localize "LOREKEEPER.Gallery.WithArt"}}</button>
+    </div>
+  </div>
+  {{#each this.groups}}
+  <section class="lk-gallery-group">
+    <h4>{{this.label}}</h4>
+    <ul class="lk-gallery-grid">
+      {{#each this.faces}}
+      <li class="lk-gallery-face{{#if this.masked}} masked{{/if}}" data-key="{{this.key}}" data-name="{{this.nameKey}}" data-new="{{#if this.fresh}}1{{else}}0{{/if}}" data-art="{{#if this.hasArt}}1{{else}}0{{/if}}" data-unfog="{{#if this.unfog}}1{{else}}0{{/if}}">
+        <button type="button" data-action="open" data-key="{{this.key}}" title="{{this.name}}">
+          <span class="lk-gallery-pic"><img src="{{this.img}}" alt="" /></span>
+          {{#if this.fresh}}<span class="lk-gallery-new">{{localize "LOREKEEPER.Gallery.NewChip"}}</span>{{/if}}
+          <span class="lk-gallery-name">{{this.name}}</span>
+          <span class="lk-gallery-line">{{this.line}}</span>
+        </button>
+      </li>
+      {{/each}}
+    </ul>
+  </section>
+  {{/each}}
+  <p class="lk-muted lk-gallery-none" hidden>{{localize "LOREKEEPER.Gallery.None"}}</p>
+  {{else}}
+  <p class="lk-muted">{{localize "LOREKEEPER.Gallery.Empty"}}</p>
+  {{/if}}
+</div>

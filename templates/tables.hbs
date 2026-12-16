@@ -1,0 +1,34 @@
+<section class="lk-tables">
+  <p class="lk-tables-lead">{{localize "LOREKEEPER.Tables.Lead"}}</p>
+  {{#if has}}
+  <ul class="lk-tables-list">
+    {{#each rows}}
+    <li class="lk-tables-row{{#if done}} done{{/if}}" data-table="{{id}}">
+      <div class="lk-tables-head"><b>{{name}}</b><span class="lk-tables-left">{{leftLabel}}</span></div>
+      {{#if last}}<p class="lk-tables-last">{{last}}</p>{{/if}}
+      <div class="lk-tables-do">
+        {{#if done}}<button type="button" data-action="fresh" data-table="{{id}}"><i class="fa-solid fa-feather"></i> {{localize "LOREKEEPER.Tables.WriteNew"}}</button>{{/if}}
+        {{#if some}}<button type="button" data-action="allback" data-table="{{id}}" title="{{localize 'LOREKEEPER.Tracked.AllBackHint'}}"><i class="fa-solid fa-arrows-rotate"></i> {{localize "LOREKEEPER.Tracked.AllBack"}}</button>{{/if}}
+        <button type="button" data-action="open" data-table="{{id}}"><i class="fa-solid fa-pen"></i> {{localize "LOREKEEPER.Tables.Open"}}</button>
+        <button type="button" data-action="off" data-table="{{id}}" title="{{localize 'LOREKEEPER.Tables.OffHint'}}"><i class="fa-solid fa-xmark"></i> {{localize "LOREKEEPER.Tables.Off"}}</button>
+      </div>
+    </li>
+    {{/each}}
+  </ul>
+  {{else}}
+  <p class="lk-tables-none">{{localize "LOREKEEPER.Tables.None"}}</p>
+  {{/if}}
+  <fieldset class="lk-tables-make">
+    <legend>{{localize "LOREKEEPER.Tables.Make"}}</legend>
+    <input type="text" name="lkTableName" placeholder="{{localize 'LOREKEEPER.Tables.Name'}}" />
+    <textarea name="lkTableLines" rows="5" placeholder="{{localize 'LOREKEEPER.Tables.Lines'}}"></textarea>
+    <button type="button" data-action="make"><i class="fa-solid fa-plus"></i> {{localize "LOREKEEPER.Tables.MakeIt"}}</button>
+  </fieldset>
+  {{#if hasOthers}}
+  <div class="lk-tables-add">
+    <select name="lkTableAdd">{{#each others}}<optgroup label="{{folder}}">{{#each tables}}<option value="{{id}}">{{name}}</option>{{/each}}</optgroup>{{/each}}</select>
+    <button type="button" data-action="add"><i class="fa-solid fa-plus"></i> {{localize "LOREKEEPER.Tables.Add"}}</button>
+  </div>
+  {{/if}}
+  {{#if folderNote}}<p class="lk-tables-folder">{{folderNote}}</p>{{/if}}
+</section>

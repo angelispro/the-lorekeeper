@@ -1,0 +1,23 @@
+{{!-- 1.16.0 (usability C3, the owner's B): Begin tonight. Lorekeeper's rows, then each sibling module's, a tick each; one button
+does every ticked row in order. A row with nothing to do is a note. --}}
+<div class="lk-begin">
+  <p class="lk-muted lk-begin-lead">{{localize "LOREKEEPER.Begin.Lead" n=this.n}}</p>
+  {{#if this.awayHtml}}{{{this.awayHtml}}}{{/if}}
+  {{#each this.groups}}
+  <h3 class="lk-begin-group">{{this.group}}</h3>
+  <ul class="lk-begin-rows">
+    {{#each this.rows}}
+    <li class="lk-begin-row{{#if this.warn}} warn{{/if}}{{#if this.state}} {{this.state}}{{/if}}">
+      {{#if this.canTick}}<label><input type="checkbox" data-begin="{{this.id}}" {{#if this.checked}}checked{{/if}} {{#if ../../this.ran}}disabled{{/if}}> <span class="lk-begin-label">{{this.label}}</span></label>
+      {{else}}<span class="lk-begin-note"><span class="lk-begin-label">{{this.label}}</span></span>{{/if}}
+      {{#if this.stateWord}}<span class="lk-begin-state">{{this.stateWord}}</span>{{else if this.hint}}<span class="lk-begin-hint">{{this.hint}}</span>{{/if}}
+    </li>
+    {{/each}}
+  </ul>
+  {{/each}}
+  <footer class="lk-saga-foot">
+    {{#if this.ran}}<button type="button" data-action="later">{{localize "LOREKEEPER.EndThree.Close"}}</button>
+    {{else}}<button type="button" data-action="later">{{localize "LOREKEEPER.Begin.Later"}}</button>
+    <button type="button" class="lk-end-go" data-action="begin"{{#if this.busy}} disabled{{/if}}><i class="fa-solid fa-door-open"></i> {{localize "LOREKEEPER.Begin.Title"}}</button>{{/if}}
+  </footer>
+</div>
