@@ -69,8 +69,9 @@ globalThis.Lorekeeper ??= {};
         try { if (url) { const res = await globalThis.fetch(url, { cache: "no-store" }); book = res?.ok ? await res.json() : null; } }
         catch (err) { warn(`monster book ${voice}`, err); }
         // The module's voices hold the standard creatures; the examples module adds the books' own (0.90.0).
+        // 1.73.2: where both tell a creature, the campaign's telling stands (a campaign may have gods of its own, not Odin or Thor).
         if (book && !voice.startsWith("custom:") && L.examplesOn()) {
-          try { const res = await globalThis.fetch(`${L.EXAMPLES_DATA}/monsters-${voice}.json`, { cache: "no-store" }); if (res?.ok) book = { ...(await res.json()), ...book }; }
+          try { const res = await globalThis.fetch(`${L.EXAMPLES_DATA}/monsters-${voice}.json`, { cache: "no-store" }); if (res?.ok) { const own = await res.json(); book = { ...own, ...book, ...own }; } }
           catch (err) { warn(`examples monster book ${voice}`, err); }
         }
         if (!book) slot.failedAt = Date.now();
@@ -355,10 +356,12 @@ globalThis.Lorekeeper ??= {};
 
   /** The lore the GM holds on a subject: a ruling as written, else the first matching page harvested, else the monster book. */
   /** A page's lore: nothing from a harvest table, no book citations. */
-  L.pageLore = (page, html) => {
+  L.pageLore = (page, html, subject = null) => {
     const empty = { common: [], learned: [], secret: [] };
     if (L.isHarvestPage({ journalName: page?.journalName, html })) return empty;
     const raw = L.isBestiaryJournal(page?.journalName) ? L.harvestBestiary(html) : L.harvest(html, { extraSecret: L.extraSecret() });
+    // 1.73.2 (found live): a magic item's page, matched by one word of a name, is nobody's lore.
+    if (/^(?:Actor|Token)\b/.test(String(subject?.key ?? "")) && L.BANDS.some((b) => (raw?.[b] ?? []).some(L.isItemLine))) return empty;
     return Object.fromEntries(L.BANDS.map((b) => [b, L.dropCitations(raw?.[b] ?? [])]));
   };
   /**
@@ -392,7 +395,7 @@ globalThis.Lorekeeper ??= {};
         if (!L.sourcesReady?.()) await L.loadSourcePages?.();
         for (const page of L.matchPages(subject, L.sourcePages()).filter((p) => !L.isHarvestPage({ journalName: p.journalName }) && !L.isSceneOnlyPage(p, subject))) {
           const html = await L.pageHtml(page.uuid);
-          const lore = L.pageLore(page, L.loreHtmlFor(html, subject));
+          const lore = L.pageLore(page, L.loreHtmlFor(html, subject), subject);
           if (L.BANDS.some((b) => lore[b].length)) { harvested = lore; sourceUuid = page.uuid; break; }
         }
       }
@@ -427,7 +430,7 @@ globalThis.Lorekeeper ??= {};
       const book = await bookLore(subject);
       for (const page of L.matchPages(subject, L.sourcePages()).filter((p) => !L.isHarvestPage({ journalName: p.journalName }) && !L.isSceneOnlyPage(p, subject))) {
         const html = L.loreHtmlFor(await L.pageHtml(page.uuid), subject);
-        const lore = L.pageLore(page, html);
+        const lore = L.pageLore(page, html, subject);
         if (!L.BANDS.some((b) => lore[b].length)) continue;
         // A person with a profile is sized up by Insight against the profile: said, so the GM is not misled (review).
         const where = { book: book.lore, bookName: L.bookVoiceName(book), dcs, pageName: L.displayName(page.name), journalName: page.journalName ?? "", uuid: page.uuid, profile: L.sizeUpHasProfile({ record: L.getRecord(), subject }), own: page.writtenFor === subject.key, t };
@@ -838,8 +841,10 @@ globalThis.Lorekeeper ??= {};
     const head = glimpse.danger ? { danger: t("LOREKEEPER.Glimpse.DangerChip", { danger: t(`LOREKEEPER.Danger.${glimpse.danger}`) }), dangerWord: glimpse.danger } : {};
     if (fresh) intro = `${t("LOREKEEPER.Glimpse.Fresh", { character: character.name })} ${intro}`;
     intro += homeLine;
+    // 1.76.0: someone on the party's side, or who cannot fight at all (a child), is never read as prey: a calm read, no edge against them.
+    const calm = L.calmRead?.({ disposition: tokenDoc.disposition, actor, glance: (await L.profileGlance?.(actor)) ?? "" }) ?? null;
     // A creature in the fight: the read is a fight read, once per character per fight, with the foe's weaknesses from Learned and an edge at Secret.
-    const combat = fightOf(tokenDoc);
+    const combat = calm ? null : fightOf(tokenDoc);
     // What the reader sees for themselves, on any roll: how it moves, how protected it looks, what it fights with; its senses from Common; its gifts at Secret.
     // What each band tells, as this world chose (0.101.0).
     const facts = L.factConfig(L.setting("sizeUpFacts") ?? {});
@@ -850,11 +855,17 @@ globalThis.Lorekeeper ??= {};
     const told = L.sizeUpVoiceForRead?.() ?? null;
     // What is around it (0.169.0): its size, its kin near or fallen, the weather and the dark; and how sure the roll is.
     const around = L.creatureNow?.(tokenDoc) ?? { extra: [], moment: null };
-    const lead = (await L.voicedLines?.((w) => L.observeLines(actor, { band: glimpse.band, t: w, facts }), { actor, seed: seedNow, max: combat && !flag.action ? 2 : Infinity, t,
-      extra: around.extra, moment: around.moment, band: glimpse.band ?? null, fight: !!combat, name: actor?.name, masked: !!entry?.mask?.masked && !entry.mask.revealed, tokenName: tokenDoc.name, told }))
+    // 1.73.2: a person is told as they, she or he in a voice that has the words (a campaign's own); a face kept under People is one whatever its sheet says.
+    const isPerson = subject.kind === "People" || entry?.kind === "People";
+    const hiddenNow = !!entry?.mask?.masked && !entry.mask.revealed;
+    const person = (await L.personNow?.(actor, { people: isPerson, openerTold: !combat, disguised: L.openerDisguised?.({ masked: hiddenNow, tokenName: tokenDoc.name, actorName: actor?.name }) })) ?? null;
+    const say = (await L.personWords?.(person, told?.minds ?? null)) ?? ((x) => x);
+    const calmSaid = calm && L.setting("sizeUpVoice") !== false ? L.calmLines?.(await L.loadVoiceBank?.(), told?.minds ?? L.voiceNameNow?.() ?? "plain", calm, seedNow, actor?.name ?? "") ?? [] : [];
+    const lead = calm ? [...calmSaid.map(say), ...L.observeLines(actor, { band: glimpse.band, t, facts }).map((x) => L.personPlain?.(x, person) ?? x)] : (await L.voicedLines?.((w) => L.observeLines(actor, { band: glimpse.band, t: w, facts }), { actor, seed: seedNow, max: combat && !flag.action ? 2 : Infinity, t,
+      extra: around.extra, moment: around.moment, band: glimpse.band ?? null, fight: !!combat, person, name: actor?.name, masked: !!entry?.mask?.masked && !entry.mask.revealed, tokenName: tokenDoc.name, told }))
       ?? L.observeLines(actor, { band: glimpse.band, t, facts });
     // From Learned: what hurts it, what it shrugs off and ignores, its weakest save, its soft spots, how it fights. Kept under Seen either way; whispered only in a fight.
-    const foe = (await L.voicedLines?.((w) => L.foeContext(actor, { sections, labels: labelsNow, t: w, band: glimpse.band, facts }), { actor, seed: `${seedNow}|foe`, max: combat && !flag.action ? 4 : Infinity, t, told }))
+    const foe = (await L.voicedLines?.((w) => L.foeContext(actor, { sections, labels: labelsNow, t: w, band: glimpse.band, facts }), { actor, seed: `${seedNow}|foe`, max: combat && !flag.action ? 4 : Infinity, t, told, person, foe: true }))
       ?? L.foeContext(actor, { sections, labels: labelsNow, t, band: glimpse.band, facts });
     // Weak spots out of a fight too, when the GM chose so (0.101.0); by default only a fight read whispers them.
     let send = { lead, extra: !combat && L.setting("sizeUpFightOnly") === false ? [...foe] : [], shown: null };
@@ -863,7 +874,7 @@ globalThis.Lorekeeper ??= {};
     // 0.175.0 (audit): Seen keeps what this read told, never weak spots it kept back or a fight read's lines it left out.
     let seenTold = [...lead, ...send.extra];
     // How it is holding up, as this roll sees it (0.156.0); true only now, so it is told and never kept.
-    const woundsNow = combat ? L.fightWoundLines(actor, glimpse.band, { seed: tokenDoc.id, t, facts }) : [];
+    const woundsNow = combat ? L.fightWoundLines(actor, glimpse.band, { seed: tokenDoc.id, t, facts, say, person }) : [];
     // A person's nerve (0.163.0): breaking, shaken, looking to a leader, or sure of winning; true only now, like the wounds.
     // 1.20.0: every creature, worded by its mind (the owner: set on its intelligence, not only people): a beast's instinct, a
     // cunning thing's rough tactics, a person's nerve as before, and for the mindless only that nothing will turn it.
@@ -871,19 +882,20 @@ globalThis.Lorekeeper ??= {};
     const nerveNow = combat && !L.isBody(actor) ? await (async () => {
       const p = L.personaOf?.(tokenDoc), secs = p && !p.face ? (p.sections ?? {}) : (L.pageSections?.(subject.key) ?? {});
       const n = L.fightNerveNow(tokenDoc, combat, { sections: secs, aspects: p && !p.face ? L.personaAspectsNow?.(tokenDoc) : null });
-      const mind = L.mindOf(actor) ?? (L.sheetPerson(actor) ? "person" : null);
+      // 1.73.2: a slow-witted person is no beast ("its tail is clamped"): they fight with a cunning thing's rough sense.
+      const wits = L.mindOf(actor) ?? (L.sheetPerson(actor) ? "person" : null), mind = wits === "beast" && person ? "cunning" : wits;
       // 1.47.0: in the voice the read was drawn in (a voice of the GM's own speaks its base's nerve lines).
       const voice = L.setting("sizeUpVoice") === false ? "plain" : told?.minds ?? L.voiceNameNow?.() ?? "plain";
       const bank = (await L.loadMindBank?.())?.[voice] ?? null;
       const turns = (L.fightReadTurns ??= new Map()), turn = turns.get(tokenDoc.id) ?? 0;
       turns.set(tokenDoc.id, turn + 1);
-      return L.fightMindLines(mind, n.nerve, glimpse.band, { seed: tokenDoc.id, other: n.other, t, facts, bank, turn });
+      return L.fightMindLines(mind, n.nerve, glimpse.band, { seed: tokenDoc.id, other: n.other, t, facts, bank, turn, say });
     })() : [];
     const fightWounds = [...woundsNow, ...nerveNow];
     if (combat) {
       // A second look costs no read and tells how it stands now: in the same words when this roll sees them.
       if (!flag.reroll && !L.isBody(actor) && L.readThisFight(entry, characterKey, combat.id) && !flag.action) { await L.sendLook({ subject, intro: t("LOREKEEPER.Fight.Again", { character: character.name }), skill: row.skill, userIds: [row.userId], extra: fightWounds.length ? fightWounds : [liveNow(actor, tokenDoc)].filter(Boolean), bare: true, notes: misNote }); return true; }
-      intro = `${t("LOREKEEPER.Fight.Lead")} ${intro}`;
+      intro = `${say(t("LOREKEEPER.Fight.Lead"))} ${intro}`;
       // A fight read is a glance, not a page: one seen line, three fight notes, the newest lore's first sentence; the rest waits in The Lore.
       // The action's Combat read (1.27.0) is the whole page, not the glance.
       const short = flag.action ? { lead, foe, shown: null } : L.shortRead({ lead, foe, texts: glimpse.texts });
@@ -1159,7 +1171,7 @@ globalThis.Lorekeeper ??= {};
       else {
         // The first page with lore, as a roll reads it (review, 0.60.0): an empty page of the GM's own is not the answer.
         for (const page of L.matchPages(subject, L.sourcePages()).filter((p) => !L.isHarvestPage({ journalName: p.journalName }) && !L.isSceneOnlyPage(p, subject))) {
-          const lore = L.pageLore(page, L.loreHtmlFor(await L.pageHtml(page.uuid), subject));
+          const lore = L.pageLore(page, L.loreHtmlFor(await L.pageHtml(page.uuid), subject), subject);
           if (L.BANDS.some((b) => lore[b].length)) { harvested = { ...harvested, ...lore }; sourceUuid = page.uuid; break; }
         }
       }

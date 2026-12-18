@@ -17,10 +17,31 @@ globalThis.Lorekeeper ??= {};
    * ("Humanoid (Any Race)", "Beast (Yoten)", "Squad of Medium Humanoids"), so the first known type word wins.
    */
   L.typeWord = (type) => {
-    const words = String(type ?? "").toLowerCase().replace(/\(.*?\)/g, " ").match(/[a-z]+/g) ?? [];
+    const words = String(L.typeSpelled(type)).toLowerCase().replace(/\(.*?\)/g, " ").match(/[a-z]+/g) ?? [];
     for (const w of words) { const one = w.replace(/s$/, ""); if (L.TYPE_WORDS.includes(one)) return one; }
     return "";
   };
+  // 1.76.1: an imported sheet misspells its type now and then ("Swarm of Tiny Contructs"). A long word a letter off a type word
+  // (two for the longest) is that type; short ones are left alone, so a "friend" never turns fiend.
+  // Edits apart (a swap of two letters is one), so "humaniod" and "abberation" are found too.
+  const editsApart = (a, b) => {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  };
+  /** The type as written with any long misspelt type word put right, its case and plural kept: "Tiny Contructs" reads "Tiny Constructs". Pure. */
+  L.typeSpelled = (type) => String(type ?? "").replace(/[A-Za-z]{7,}/g, (w) => {
+    const lower = w.toLowerCase(), plural = /s$/.test(lower) && !L.TYPE_WORDS.includes(lower) ? "s" : "", stem = plural ? lower.slice(0, -1) : lower;
+    if (L.TYPE_WORDS.includes(stem)) return w;
+    const hit = L.TYPE_WORDS.find((t) => t.length >= 7 && !stem.startsWith(t) && editsApart(stem, t) <= (t.length >= 9 ? 2 : 1));
+    if (!hit) return w;
+    const out = hit + plural;
+    return w[0] === w[0].toUpperCase() ? out[0].toUpperCase() + out.slice(1) : out;
+  });
 
   /** An actor's type as written (0.50.0): its custom text when the type is "custom", and its subtype after it, "humanoid (yoten)". */
   L.typeText = (actor) => {
@@ -148,6 +169,8 @@ globalThis.Lorekeeper ??= {};
   const LONG = 4;
   // Letters of any alphabet (Boða, Ásgeir are words), the apostrophe kept for a possessive.
   const wordsOf = (s) => L.normName(s).split(/[^\p{L}\p{N}']+/u).filter((w) => w.length >= LONG);
+  /** The same, a hyphened byname ("Ring-Giver", "Bare-Legs") kept whole. */
+  const joinedWords = (s) => L.normName(s).split(/[^\p{L}\p{N}'-]+/u).map((w) => w.replace(/^-+|-+$/g, "")).filter((w) => w.length >= LONG);
   const byName = (a, b) => L.displayName(a.name).localeCompare(L.displayName(b.name));
   /** `part` inside `whole` as whole words. */
   const within = (whole, part) => new RegExp(`(^|[^\\p{L}\\p{N}'])${part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:'s|'|s|es)?(?=$|[^\\p{L}\\p{N}'])`, "u").test(whole);
@@ -182,8 +205,9 @@ globalThis.Lorekeeper ??= {};
       // One name within the other as whole words .
       (p) => { const d = display(p); return loose.some((n) => (d.length >= LONG && within(n, d)) || (n.length >= LONG && within(d, n))); },
       (p) => {
-        const pw = wordsOf(L.displayName(p.name));
-        const sw = loose.flatMap(wordsOf).filter((w) => !L.TITLE_WORD?.test(w));
+        const pw = [...wordsOf(L.displayName(p.name)), ...joinedWords(L.displayName(p.name))];
+        // 1.73.2 (found live): a byname is one word. "Brand Ring-Giver" was told a magic ring's page, for its "ring".
+        const sw = loose.flatMap(joinedWords).filter((w) => !L.TITLE_WORD?.test(w));
         return sw.some((w) => pw.some((x) => x === w || x === `${w}s` || x === `${w}es` || x === `${w}'s` || x === `${w}'`));
       }
     ];

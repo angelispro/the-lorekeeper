@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.77.0 (public beta)
+
+From 1.75.0, a reload is enough.
+
+- **People are people.** In Size Up, anyone who is a person is told as they, or as she or he where the sheet, their name or a profile says so, in a fight or out of one. A campaign's voice brings the wording.
+- **A friend or a child is not prey.** Someone on the party's side, or a person with nothing to fight with, gets a line about keeping them safe, not weak spots.
+- **No game text read aloud, in any voice.** No recharge notes, no +1, no typed-out resistances, no "legendary resistance" or "str": abilities are words, and a weapon is told once.
+- **Flaws said plainly**, never as gifts; no false cures; resistances told as resistances, not immunity.
+- **Bodies that fit.** Fish and serpents get no knees, ghosts and skulls no wings, and the talking dead lose their nerve as people.
+- **The right page and the right note.** A hyphened byname is one word, a magic item's page is nobody's lore, a creature found by another of its names gets its own notes, a longer sheet name still finds its note, and a misspelt type ("Swarm of Tiny Contructs") is read as that type.
+- **The same words in the Bestiary.** What Lorekeeper tells of a creature shows on its Bestiary page word for word, a clue at a time. The Bestiary page side comes with its next public release.
+- A campaign's own telling of a creature stands over the shared book's, and a creature is never compared with itself.
+
 ## 1.75.0 (public beta)
 
 From 1.74, a reload is enough.

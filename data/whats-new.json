@@ -2,6 +2,29 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.77.0",
+      "items": [
+        {
+          "id": "people-are-people-public",
+          "text": "Size Up tells a person as they, she or he, never \"it\", and a friend or a child is not read as prey.",
+          "show": "settings",
+          "group": "sizeup"
+        },
+        {
+          "id": "no-game-text-public",
+          "text": "A Size Up no longer reads game text aloud: no recharge notes, no +1, no rule names, no weapon told twice; flaws are said plainly.",
+          "show": "settings",
+          "group": "sizeup"
+        },
+        {
+          "id": "same-words-public",
+          "text": "What Lorekeeper tells of a creature shows on its Bestiary page in the same words, a clue at a time.",
+          "show": "settings",
+          "group": "sizeup"
+        }
+      ]
+    },
+    {
       "version": "1.75.0",
       "items": [
         {

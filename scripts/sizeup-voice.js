@@ -18,6 +18,7 @@ globalThis.Lorekeeper ??= {};
    * a name says it where the sheet does not.
    */
   const WINGLESS_NAME = /\b(?:ghosts?|wraiths?|spect(?:er|re)s?|banshees?|wisps?|will-o|poltergeists?|phantoms?|apparitions?|beholders?|spectators?|gazers?|death tyrants?|flameskulls?|elementals?|djinni|djinn|genies?|efreet[ia]?|marids?)\b/i;
+  const WINGED_NAME = /\b(?:wings?|winged|dragons?|drak\w*|dracolich|wyverns?|bats?|gargoyles?|harp(?:y|ies)|birds?|ravens?|crows?|owls?|vrocks?|chasmes?|nightmares?|pegas\w*|griffons?|hippogriffs?|perytons?)\b/i;
   L.voiceWingless = ({ hover = false, name = "" } = {}) => hover === true || WINGLESS_NAME.test(String(name ?? ""));
   /**
    * 1.48.3: a creature with no body to speak of (Incorporeal Movement on its sheet, or a ghost by name) wears a shroud, not
@@ -44,6 +45,115 @@ globalThis.Lorekeeper ??= {};
   L.VOICE_BREATH = /\b(?:breath(?!\s+weapon)\w*|breathes?|breathing|pant\w*|gasp\w*|sweat\w*|lungs?|wheez\w*)\b/i;
   L.VOICE_SKIN = /\b(?:skin|flesh)\b/i;
   const HURT = new Set(["hale", "bloodied", "neardeath"]);
+  /**
+   * 1.73.2: a fish, a whale or a serpent has no legs to stand on, no knee and no stride: its lines pass over them while the
+   * voice has others, and it moves with a tail. By its name, or by a sheet that swims and cannot walk.
+   */
+  const LEGLESS_NAME = /(?:fish|serpent|snake|whale)s?\b|\b(?:eels?|sharks?|hafgufa|lyngbakr|aboleths?|nagas?|lampreys?|(?:purple |sea |ice )?worms?)\b/i;
+  L.voiceLegless = ({ name = "", kind = "other", walk = 30, swim = 0 } = {}) => kind !== "humanoid" && kind !== "giant" && kind !== "construct"
+    && (LEGLESS_NAME.test(String(name ?? "")) || (Number(swim) > 0 && Number(walk) <= 5));
+  L.VOICE_STRIDES = /\b(?:legs?|knees?|feet|foot|arms?|hands?|grip|strides?|striding|steps?|footsteps?|footprints?|shoulders?|stagger\w*|stumbl\w*|limp\w*|stands? (?:taller|as tall|tall|so tall))\b/i;
+  /**
+   * 1.73.2: a person is told as they, she or he, never "it". A campaign's voice brings the wording (`people` in its lines:
+   * each line that says "it" with a marked twin, tools/people-lines.mjs); a line with an empty twin is for creatures alone.
+   */
+  const SAY = { they: ["they", "them", "their", "themselves"], she: ["she", "her", "her", "herself"], he: ["he", "him", "his", "himself"] };
+  L.sayPerson = (x, who = "they") => String(x ?? "")
+    .replace(/<(they|them|their|themselves)>/gi, (m, k) => { const w = (SAY[who] ?? SAY.they)[SAY.they.indexOf(k.toLowerCase())]; return /^[A-Z]/.test(k) ? w[0].toUpperCase() + w.slice(1) : w; })
+    .replace(/<([^|<>]+)\|([^<>]+)>/g, (m, many, one) => (SAY[who] && who !== "they" ? one : many));
+  /** A line said of a person: its twin in their words, or the line as it was where it has none. */
+  /**
+   * 1.76.0: a plain observe line ("It fights with Rapier.") told of a person, for a calm read that has no voice to twin it:
+   * "She fights with Rapier.", "They fight with Rapier.". Only for those short lines, whose "it" is always the one read.
+   */
+  L.personPlain = (x, who) => {
+    const s = String(x ?? "");
+    if (!who) return s;
+    const P = { she: ["she", "her", "her"], he: ["he", "him", "his"], they: ["they", "them", "their"] }[who] ?? ["they", "them", "their"];
+    const cap = (w, up) => (up ? w[0].toUpperCase() + w.slice(1) : w);
+    const verb = (v) => (who !== "they" ? v : v === "is" ? "are" : v === "has" ? "have" : /(?:ss|sh|ch|x)es$/.test(v) ? v.slice(0, -2) : v.endsWith("s") && !/ss$/.test(v) ? v.slice(0, -1) : v);
+    return s.replace(/\b(It|it)\s+(is|has|[a-z]+s)\b/g, (m, i, v) => (/^(?:its|is)$/.test(v) && v !== "is" ? m : `${cap(P[0], i === "It")} ${verb(v)}`))
+      .replace(/\b(Its|its)\b/g, (m, i) => cap(P[2], i === "Its"))
+      .replace(/\b(It|it)\b/g, (m, i) => cap(i === "It" ? P[0] : P[1], i === "It"));
+  };
+  L.personLine = (x, who, twins = null) => (who && twins?.[x] ? L.sayPerson(twins[x], who) : String(x ?? ""));
+  /** A body's height, told of something that lies in the water: "tall as a mast", "its head is up among the crows". */
+  L.VOICE_UPRIGHT = /\b(?:tall\w*|stands?|stood|tower\w*|height|among the crows|walks?|wade|could step)\b|\{tread\}/i;
+  /** Who a stat block is told as: "they" for a person ("she" or "he" when the sheet says so), or null for a creature. */
+  L.voicePerson = (actor, { people = false, opener = [], disguised = false, openerTold = false, glance = "" } = {}) => {
+    const d = actor?.system?.details ?? {}, type = String(d.type?.value ?? "").trim().toLowerCase();
+    const speaks = () => { const l = actor?.system?.traits?.languages ?? {}; return (l.value?.size ?? l.value?.length ?? 0) > 0 || !!String(l.custom ?? "").trim(); };
+    // A talking goat or a god's raven is told as the beast it looks, unless the GM keeps it among the people.
+    const animal = COAT_NAMES.some(([, re]) => re.test(String(actor?.name ?? "")));
+    const named = typeof L.genericName === "function" && !L.genericName(actor?.name ?? "");
+    // One of a kind the book calls she or he is told so, whatever its shape.
+    const told = named && !/^beasts?\b/.test(type) && opener.some((x) => /\b(?:she|her|he|his|him)\b/i.test(x));
+    // 1.76.0: someone the campaign keeps a profile for is a person, and so is a named sheet with no creature type at all.
+    const is = !!actor && (told || (named && (!!String(glance ?? "").trim() || !type)) || (people && (L.readablePerson?.(actor) ?? true)) || /^humanoids?\b/.test(type)
+      || (!animal && ((/^celestials?\b/.test(type) && Number(actor.system?.abilities?.int?.value) >= 10 && speaks()) || !!L.namedTalker?.({ name: actor.name }, actor))));
+    if (!is) return null;
+    // 1.73.2: the book's own opening line decides what the sheet does not: one that says "its" is of a creature (a Chuul that
+    // can talk), "a tall woman ... her eyes" of a she. Someone met under another name or face is only ever "they".
+    if (!people && !/^humanoids?\b/.test(type) && opener.some((x) => /\b(?:its?|itself)\b/i.test(x))) return null;
+    if (disguised) return "they";
+    const g = String(d.gender ?? "").trim().toLowerCase();
+    if (/^(?:f|female|woman|she\b.*)$/.test(g)) return "she";
+    if (/^(?:m|male|man|he\b.*)$/.test(g)) return "he";
+    // 1.76.0: a profile's glance ("She squares her shoulders ...") says it by its first word for them.
+    const first = /\b(she|her|herself|he|him|his|himself)\b/i.exec(String(glance ?? ""))?.[1]?.toLowerCase();
+    if (first) return /^(?:she|her|herself)$/.test(first) ? "she" : "he";
+    // A kind's opening line ("a boy in a plain wool tunic") speaks for this one only where it is told.
+    const words = [...(named || openerTold ? opener : []), ...(named ? [actor.name] : [])].join(" ");
+    const she = /\b(?:she|her|hers|herself|woman|girl|goddess|queen|lady|mother)\b/i.test(words), he = /\b(?:he|him|his|himself|man|boy|god|king|lord|father)\b/i.test(words);
+    return she === he ? "they" : she ? "she" : "he";
+  };
+  /**
+   * 1.76.0: a read that is no hunt: "friend" for a creature on the party's side that no player owns, "harmless" for a person
+   * with nothing to fight with (no weapon, no spell, nothing that attacks or forces a save), else null.
+   */
+  // The glance is about them: "This small girl peers out ...", "... regards grown-ups", not "looks away when the children run past".
+  const FRAIL = /^(?:this|the|a)\s+(?:[\w-]+\s+){0,3}(?:girl|boy|child|toddler|infant|baby)\b|\bregards grown-ups\b|\b(?:frail|bedridden)\b/i;
+  L.calmRead = ({ disposition = null, actor = null, glance = "" } = {}) => {
+    if (!actor || actor.hasPlayerOwner || (actor.type && actor.type !== "npc")) return null;
+    if (Number(disposition) === 1) return "friend";
+    const items = actor.items?.contents ?? actor.items ?? [];
+    if (!Array.isArray(items)) return null;
+    // A blank sheet says nothing either way, unless the campaign's profile shows a child or someone frail who is not
+    // set against the party; otherwise only a person the sheet says cannot fight is harmless.
+    const type = String(actor.system?.details?.type?.value ?? "").trim();
+    if (!type && !items.length && FRAIL.test(String(glance ?? "")) && Number(disposition) >= 0) return "harmless";
+    if (!/^humanoids?\b/i.test(type)) return null;
+    const acts = (i) => { const a = i?.system?.activities; return a ? [...(typeof a.values === "function" ? a.values() : Object.values(a))] : []; };
+    const fights = items.some((i) => i?.type === "weapon" || i?.type === "spell" || acts(i).some((a) => ["attack", "save", "damage"].includes(a?.type)));
+    return fights ? null : "harmless";
+  };
+  /** 1.76.0: one calm line for such a read, in the voice (its `_calm`), else the plain voice's; [] with neither. */
+  L.calmLines = (bank, voice, calm, seed = "", name = "") => {
+    // The teller and his own are spoken of in his own words, calm or not.
+    const self = name ? L.voiceSelfLines(bank?.voices?.[voice], name) : [];
+    if (self.length) return [self[seedOf(`${seed}|self`) % self.length]];
+    const list = bank?.voices?.[voice]?._calm?.[calm] ?? bank?.voices?.plain?._calm?.[calm] ?? [];
+    return list.length ? [list[seedOf(`${seed}|calm`) % list.length]] : [];
+  };
+  /** 1.76.0: a voice's lines for the one who tells it and his own (its `_self`: [{ names, lines }]), by name; [] for anyone else. */
+  L.voiceSelfLines = (v, name) => {
+    const n = L.normName?.(L.sheetName?.(name) ?? name) ?? String(name ?? "").toLowerCase();
+    const hit = (Array.isArray(v?._self) ? v._self : []).find((e) => (e?.names ?? []).some((x) => (L.normName?.(x) ?? String(x).toLowerCase()) === n));
+    return (hit?.lines ?? []).filter((x) => typeof x === "string" && x.trim());
+  };
+  /** 1.76.0: the campaign's profile of them, where it keeps one : its glance, which says she or he when the sheet does not; "" without. */
+  L.profileGlance = async (actor) => {
+    try { const book = await L.loadProfileBook?.(L.campaignNow?.() ?? null); return String(L.profileFor?.(book, [actor?.name, L.sheetName?.(actor?.name)].filter(Boolean))?.profile?.glance ?? ""); } catch { return ""; }
+  };
+  /** The same for a read in this world (1.73.2), with the book's opening lines looked up. */
+  L.personNow = async (actor, { people = false, disguised = false, openerTold = false } = {}) => {
+    let opener = [];
+    try { opener = L.openerFor(await L.loadOpeners(L.voiceNow?.() ?? null), actor?.name); } catch { opener = []; }
+    return L.voicePerson(actor, { people, opener, disguised, openerTold, glance: await L.profileGlance(actor) });
+  };
+  /** 1.76.0: a line that says the dawn or the light will help (for the undead the sun does not hurt, passed over). */
+  L.VOICE_DAWN = /\b(?:dawn|sunrise|daybreak|afraid of (?:the )?light)\b/i;
+  const HOLY_CURE = /\bholy water\b/i;
   /** A flight line that gives its flier wings: wingbeats, feathers, a swoop or a dive. */
   L.VOICE_WINGED = /\b(?:wings?|winged|wingbeats?|feathers?|plumage|flaps?|swoops?|dives?|diving|downdraft|banks)\b|\bbeats? (?:its|of)\b/i;
 
@@ -88,7 +198,7 @@ globalThis.Lorekeeper ??= {};
   /** How a tail joins (1.48.1): set against the lead, a phrase about the creature itself, or after a comma with "and"/"while"; a tail that opens on none of these is a clause of its own, joined by a semicolon. */
   const TAIL_CONTRAST = /^(?:though|although|yet|but|still)\b/;
   const TAIL_ABOUT_IT = /^(?:with|its)\b/;
-  const TAIL_JOINED = /^(?:and|while|though|although|yet|but|still|with|its)\b/;
+  const TAIL_JOINED = /^(?:and|while|though|although|yet|but|still|with|its|their|her|his)\b/;
   /** Whether a lead ends on the creature, so a phrase like "with eyes that need no light" or "its wings carrying it" hangs on it and not on you. */
   L.leadEndsOnIt = (lead = "") => {
     const last = String(lead).replace(/[.!?]+$/, "").split(/[;:]|,\s*(?:and|but|so|while|though|yet|for)\s+|,\s+/).pop() ?? "";
@@ -192,6 +302,7 @@ globalThis.Lorekeeper ??= {};
 
   // ---- from what Size Up already gathers ----
   const MARK = "\u0001";
+  const NUMBER_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
   /** A stand-in for the wording: gives each line back as its key and words, so the facts can be told another way. */
   L.voiceCapture = (key, data = {}) => `${MARK}${key}${MARK}${JSON.stringify(data)}${MARK}`;
   const parse = (line) => { const m = String(line ?? "").split(MARK); if (m.length < 4) return null; try { return { key: m[1], data: JSON.parse(m[2] || "{}") }; } catch { return null; } };
@@ -224,9 +335,15 @@ globalThis.Lorekeeper ??= {};
         if (rest.length) out.push({ id: "gifts", words: { ...p.data, list: rest.join(", ") } });
         continue;
       }
+      // 1.76.0: "three that should have held it", never a rule's number.
+      if (PLAIN[key] === "legres") { const n = Number(p.data?.count); out.push({ id: "legres", words: { ...p.data, count: NUMBER_WORDS[n] ?? p.data?.count } }); continue; }
+      // 1.76.0: what a flaw does rides the line that names it.
+      if (key.startsWith("Observe.Flaw.")) { const named = out.findLast((f) => f.id === "frailty"); if (named) { (named.then ??= []).push({ key: p.key, words: p.data }); continue; } }
       if (PLAIN[key]) out.push({ id: PLAIN[key], words: p.data });
       else out.push({ key: p.key, words: p.data });
     }
+    // 1.76.0: a climber's walls are told once: by how it moves when that leads with climbing, else by Spider Climb.
+    if (out.some((f) => /^move\.climb\b/.test(f.id ?? ""))) { const at = out.findIndex((f) => f.id === "trait.climb"); if (at >= 0) out.splice(at, 1); }
     const order = new Map(L.VOICE_FACTS.map((f, i) => [f.id, i]));
     return out.map((f, i) => ({ f, i })).sort((a, b) => (order.get(a.f.id) ?? 999) - (order.get(b.f.id) ?? 999) || a.i - b.i).map((x) => x.f);
   };
@@ -254,17 +371,20 @@ globalThis.Lorekeeper ??= {};
     [/\b(?:water|sea|tide|marid|kraken|merrow|sahuagin)\b/i, "tide|tides|wave|waves|sea|seas"],
     [/\b(?:stone|rock|earth|granite|gargoyle|galeb)\b/i, "stone|stones|rock|rocks|granite"]
   ];
-  L.voiceNameClash = (name) => {
-    const words = String(name ?? "").toLowerCase().match(/[a-z]+/g) ?? [];
-    const noun = words.at(-1) ?? "", forms = [];
-    if (noun.length >= 3) forms.push(noun, `${noun}s`, `${noun}es`, ...(noun.endsWith("f") ? [`${noun.slice(0, -1)}ves`] : []), ...(noun.endsWith("y") ? [`${noun.slice(0, -1)}ies`] : []));
+  L.voiceNameClash = (name, kin = "") => {
+    // 1.73.2: letters of any tongue (a Völv's noun was "lv"), the name before its title ("Ulfa" of Ulfa the Great Serpent),
+    // and the kind named in brackets on the sheet ("Monstrosity (Yoten)").
+    const wordsOf = (x) => String(x ?? "").replace(/\([^)]*\)/g, " ").toLowerCase().match(/\p{L}+/gu) ?? [];
+    const full = String(name ?? ""), own = /^(\p{Lu}\p{L}+)(?:,| the )/u.exec(full)?.[1]?.toLowerCase() ?? "", forms = [];
+    const nouns = [wordsOf(full).at(-1) ?? "", own === "the" ? "" : own, ...(String(kin ?? "").match(/\(([^)]*)\)/)?.[1] ?? "").toLowerCase().split(/[,\s]+/).filter((w) => w && !/^(?:any|race|titan|human|elf|dwarf|shapechanger)$/.test(w))];
+    for (const noun of nouns) if (noun.length >= 3) forms.push(noun, `${noun}s`, `${noun}es`, ...(noun.endsWith("f") ? [`${noun.slice(0, -1)}ves`] : []), ...(noun.endsWith("y") ? [`${noun.slice(0, -1)}ies`] : []));
     for (const [re, list] of ELEMENTS) if (re.test(String(name ?? ""))) forms.push(...list.split("|"));
-    return forms.length ? new RegExp(`\\b(?:${[...new Set(forms)].join("|")})\\b`, "i") : null;
+    return forms.length ? new RegExp(`(?<!\\p{L})(?:${[...new Set(forms)].join("|")})(?!\\p{L})`, "iu") : null;
   };
-  L.voicedRead = (facts = [], { bank = null, voice = "plain", kind = "other", seed = "", plain = (f) => f.plain ?? "", band = undefined, moment = null, opener = [], fight = false, brief = false, used = null, coat = null, wingless = false, ghost = false, bloodless = false, world = null, name = "" } = {}) => {
+  L.voicedRead = (facts = [], { bank = null, voice = "plain", kind = "other", seed = "", plain = (f) => f.plain ?? "", band = undefined, moment = null, opener = [], fight = false, brief = false, used = null, coat = null, wingless = false, ghost = false, bloodless = false, world = null, name = "", kin = "", person = null, legless = false, holy = false, sunproof = false } = {}) => {
     const v = (typeof voice === "object" && voice ? voice : null) ?? bank?.voices?.[voice] ?? bank?.voices?.plain ?? {};
     // 1.47.0: a creature's own coat (a wolf's fur, an eagle's feathers) over its kind's words.
-    const kw = { ...(bank?.kinds?.[kind]?.words ?? bank?.kinds?.other?.words ?? {}), ...(coat ?? {}) };
+    const kw = { ...(bank?.kinds?.[kind]?.words ?? bank?.kinds?.other?.words ?? {}), ...(coat ?? {}), ...(legless ? { tread: COATS.slick.tread } : {}) };
     const words = Object.fromEntries(L.VOICE_WORDS.map((w) => { const list = kw[w] ?? []; return [w, list.length ? list[seedOf(`${seed}|${w}`) % list.length] : w]; }));
     // 1.47.0: a fresh telling every read. `used` holds the lines heard this session: one not heard yet is taken first, and
     // after a sentence that opened on "It", one that does not (`avoidIt`), so a read does not drone.
@@ -277,10 +397,14 @@ globalThis.Lorekeeper ??= {};
     // 1.56.0: a line that names the creature's own kind ("like a wolf among sheep" of a wolf) or its element (winter of a frost
     // giant, embers of a fire elemental) is passed over; so, last of all, is a sentence that opens as one already said did,
     // and a line that says a word this read has said ("strikes ... strikes").
-    const clash = L.voiceNameClash(name);
+    const clash = L.voiceNameClash(name, kin);
     const starts = new Set(), said = new Set();
+    // 1.73.2: a person is "they": every choice below is made on the line as written, and only what is told is put in their words.
+    const twins = person ? (vid && bank?.people?.[vid]) || null : null;
+    const tell = (x, w) => fill(twins ? L.personLine(x, person, twins) : x, w);
     const choose = (list, salt, { avoidIt = false, fits = null, avoid = null, prefer = null, opens = false, mine = false } = {}) => {
       if (fits) list = (list ?? []).filter(fits);
+      if (twins && !mine) { const ok = (list ?? []).filter((x) => twins[x] !== ""); if (ok.length) list = ok; }
       if (!list?.length) return "";
       // Before the night's freshness: a line heard earlier is better than a wolf "like a wolf".
       if (clash && !mine) { const ok = list.filter((x) => !clash.test(x)); if (ok.length) list = ok; }
@@ -301,10 +425,12 @@ globalThis.Lorekeeper ??= {};
       for (const w of L.voiceStems(x)) said.add(w);
       return typeof local?.[x] === "string" && local[x] ? local[x] : x;
     };
-    const opensIt = (x) => /^It\b/.test(String(x ?? ""));
+    const opensIt = (x) => /^(?:It|They|She|He)\b/.test(String(x ?? ""));
     // 1.48.2: a wingless flier's flight is told without wings while the voice has such a line.
     // 1.48.3: a ghost's armour from the voice's _ghost lines, unless the GM wrote that heading in a voice of their own.
-    const linesOf = (id, part) => { if (ghost && !v[id]?.own && v._ghost?.[id]?.[part]?.length) return v._ghost[id][part]; const all = v[id]?.[part] ?? [];
+    // 1.76.0: holy water stops a vampire's healing and nothing else's; no other healer is promised a cure.
+    const linesOf = (id, part) => { if (ghost && !v[id]?.own && v._ghost?.[id]?.[part]?.length) return v._ghost[id][part]; let all = v[id]?.[part] ?? [];
+      if (id === "trait.regen" && !v[id]?.own) { const blessed = all.filter((x) => HOLY_CURE.test(x)); all = holy && blessed.length ? blessed : all.filter((x) => !HOLY_CURE.test(x) || !all.some((y) => !HOLY_CURE.test(y))); }
       if (bloodless && HURT.has(id)) { const dry = all.filter((x) => !L.VOICE_BLOOD.test(x)); return dry.length ? dry : all; } if (!wingless || !/^move\.fly\b/.test(id)) return all; const bare = all.filter((x) => !L.VOICE_WINGED.test(x)); return bare.length ? bare : all; };
     // 1.54.2: a creature in its own fur, feathers, scales or shell is not told as wearing armour while the voice has another line.
     const natural = !ghost && (kind === "beast" || NATURAL_COATS.has(coat));
@@ -312,7 +438,7 @@ globalThis.Lorekeeper ??= {};
     const body = L.voiceBodyOf(coat), limbless = ghost || body.limbless, skinless = ghost || body.skinless;
     const breathless = bloodless || kind === "undead";
     const unfit = (id, x) => (natural && /^armour\./.test(id) && L.VOICE_WORN.test(x)) || (limbless && L.VOICE_LIMBS.test(x))
-      || (breathless && id !== "trait.breath" && L.VOICE_BREATH.test(x)) || (skinless && L.VOICE_SKIN.test(x));
+      || (breathless && id !== "trait.breath" && L.VOICE_BREATH.test(x)) || (skinless && L.VOICE_SKIN.test(x)) || (legless && (L.VOICE_STRIDES.test(x) || (/^size\./.test(id) && L.VOICE_UPRIGHT.test(x))));
     // A line that does not fit the body is set aside before any other choice (a line heard earlier is better than legs on a
     // ghost); only when every line of the part misfits is one said anyway.
     const pick = (id, part, salt, opts = {}) => {
@@ -322,11 +448,16 @@ globalThis.Lorekeeper ??= {};
     // Before the facts (0.169.0): how sure the reader is (by the roll's band; never in a fight), the creature's own opening
     // line from the book, and the moment it stands in. 1.47.0: a Brief voice says the facts alone, without them.
     const one = (list, salt) => choose(list, salt, { opens: true });
-    const sure = !fight && !brief && band !== undefined ? fill(one(v._certain?.[band ?? "none"], "certain"), words) : "";
+    const sure = !fight && !brief && band !== undefined ? tell(one(v._certain?.[band ?? "none"], "certain"), words) : "";
     // The book's own opening line for this creature may name it ("the wolf pads out of the snow").
     const open = !fight && !brief ? fill(choose(opener, "opener", { opens: true, mine: true }), words) : "";
     // 0.184.0 : a beast, the undead, a made thing and a spirit each meet the moment in their own way.
-    const now = moment && !brief ? fill(one(v._momentKind?.[kind]?.[moment]?.length ? v._momentKind[kind][moment] : v._moment?.[moment], `moment|${moment}`), words) : "";
+    // 1.73.2: a god or a fey who is someone is no mist: the rain does not fall through them.
+    // 1.76.0: nor is one of the dead who talks told by the grave (a stench in the rain, prints back to the tomb).
+    const ownMoment = person && !ghost && (kind === "spirit" || kind === "undead") ? null : v._momentKind?.[kind]?.[moment];
+    // 1.76.0: the dead the sun does not hurt are not told to wait for dawn.
+    const sunless = (list) => { const ok = (list ?? []).filter((x) => !sunproof || !L.VOICE_DAWN.test(x)); return ok.length ? ok : list; };
+    const now = moment && !brief ? tell(one(sunless(ownMoment?.length ? ownMoment : v._moment?.[moment]), `moment|${moment}`), words) : "";
     const lines = [], missed = [], spare = [];
     let prev = fight ? "" : (now || open || sure);
     const groups = new Map();
@@ -340,9 +471,12 @@ globalThis.Lorekeeper ??= {};
       const list = (groups.get(g) ?? []).filter((f) => { const has = (v[f.id]?.lead ?? []).length > 0; if (!has) missed.push(f.id); return has; });
       for (let i = 0; i < list.length; i += 2) {
         const a = list[i], b = list[i + 1];
+        // 1.76.0: what a flaw does, said after the sentence that names it.
+        const thens = () => [a, b].flatMap((f) => (f?.then ?? []).map(plain)).filter(Boolean);
         // 1.54.2: a threat paired with an opening takes a lead that leaves room for the contrast (not one ending on "you").
         const wants = !!b && !v[a.id]?.own && (L.VOICE_TONE[a.id] ?? 0) * (L.VOICE_TONE[b.id] ?? 0) === -1;
-        const lead = fill(pick(a.id, "lead", i, { opens: true, avoidIt: opensIt(prev), avoid: wants ? (x) => L.leadEndsOnYou(x) || /\b(?:though|although|yet|but)\b/i.test(x) : null }), { ...words, ...a.words });
+        const leadLine = pick(a.id, "lead", i, { opens: true, avoidIt: opensIt(prev), avoid: wants ? (x) => L.leadEndsOnYou(x) || /\b(?:though|although|yet|but)\b/i.test(x) : null });
+        const lead = fill(leadLine, { ...words, ...a.words }), leadSaid = tell(leadLine, { ...words, ...a.words });
         // A voice of the GM's own (1.47.0) writes whole sentences: they stand alone, never joined to another's tail.
         // 1.48.1: only a tail that fits this lead and this pair; a threat set against an opening is said as a contrast when
         // the voice has one. With none that fits, the second fact gets a sentence of its own.
@@ -351,20 +485,21 @@ globalThis.Lorekeeper ??= {};
         // 1.49.0: a lead that already ran on with ", and" takes no second "and"; one ending on "you" takes no contrast joined to it.
         const anded = /,\s+and\b/i.test(lead), aboutYou = L.leadEndsOnYou(lead);
         const against = !turned && (L.VOICE_TONE[a.id] ?? 0) * (L.VOICE_TONE[b?.id] ?? 0) === -1;
-        const told = b && !v[a.id]?.own ? fill(pick(b.id, "tail", i, {
+        const tailLine = b && !v[a.id]?.own ? pick(b.id, "tail", i, {
           fits: (x) => L.tailFits(x, { lead, a: a.id, b: b.id }),
           // 1.54.2: no contrast after a lead that ends on the reader ("...; you would not have noticed"); it was said apart as "Yet ...".
           avoid: (x) => ((turned || aboutYou) && TAIL_CONTRAST.test(x)) || (whiled && /^while\b/.test(x)) || (anded && /^and\b/.test(x)),
           prefer: against && !aboutYou ? (x) => TAIL_CONTRAST.test(x) : null
-        }), { ...words, ...b.words }) : "";
-        const tail = whiled ? told.replace(/^while\b/, "and") : told;
+        }) : "";
+        const turn = (x) => (whiled ? x.replace(/^while\b/, "and") : x);
+        const tail = turn(fill(tailLine, { ...words, ...b?.words })), tailSaid = turn(tell(tailLine, { ...words, ...b?.words }));
         // Too long woven, or joined where it would not read: the second fact is said apart.
         const long = !!tail && wordsIn(lead) + wordsIn(tail) > L.WOVEN_MAX_WORDS;
-        const apart = !!tail && !long && anded && /^and\b/.test(tail) ? L.sayApart(lead, tail) : null;
-        if (apart) { lines.push(apart); prev = apart; continue; }
-        if (b && (!tail || long || (anded && /^and\b/.test(tail)) || (aboutYou && TAIL_CONTRAST.test(tail)))) { const second = fill(pick(b.id, "lead", i, { opens: true, avoidIt: opensIt(lead) }), { ...words, ...b.words }); lines.push(lead, second); prev = second; continue; }
-        const said = tail ? L.weave(lead, tail) : lead;
-        lines.push(said); prev = said;
+        const apart = !!tail && !long && anded && /^and\b/.test(tail) ? L.sayApart(leadSaid, tailSaid) : null;
+        if (apart) { lines.push(apart, ...thens()); prev = apart; continue; }
+        if (b && (!tail || long || (anded && /^and\b/.test(tail)) || (aboutYou && TAIL_CONTRAST.test(tail)))) { const second = tell(pick(b.id, "lead", i, { opens: true, avoidIt: opensIt(lead) }), { ...words, ...b.words }); lines.push(leadSaid, second, ...thens()); prev = second; continue; }
+        const said = tail ? L.weave(leadSaid, tailSaid) : leadSaid;
+        lines.push(said, ...thens()); prev = said;
       }
     }
     // A fight's read keeps one line (L.shortRead), so there the facts come before the moment.
@@ -649,9 +784,10 @@ globalThis.Lorekeeper ??= {};
   };
   /** A creature's opening lines from a book's openers, by its name as the monster book matches it (a trailing number dropped). */
   L.openerFor = (map, name) => {
-    const n = L.normName?.(String(name ?? "").replace(/\s*\(?\d+\)?\s*$/, "")) ?? "";
-    if (!n || !map) return [];
-    for (const [k, list] of Object.entries(map)) if (L.normName(k) === n) return Array.isArray(list) ? list : [];
+    if (!map || !L.normName) return [];
+    // 1.76.0: "Marek Holt, 1st Form" and "Pell - Vampire Spawn" take the opening lines of Marek Holt and Pell.
+    const tries = L.bookNameTries?.(name) ?? [L.normName(String(name ?? "").replace(/\s*\(?\d+\)?\s*$/, ""))];
+    for (const n of tries) for (const [k, list] of Object.entries(map)) if (n && L.normName(k) === n) return Array.isArray(list) ? list : [];
     return [];
   };
 
@@ -690,6 +826,12 @@ globalThis.Lorekeeper ??= {};
     const teller = L.sizeUpTeller?.(L.packById?.(L.campaignNow?.()), L.setting?.("sizeUpVillain"));
     return teller ?? L.voiceForBook?.(book, L.openerSetNow?.() ?? "plain") ?? "plain";
   };
+  /** 1.73.2: how a person's lines outside the voice's own (the fight's wounds and nerve) are told in this read's voice: a line in, their words out. */
+  L.personWords = async (who, voice) => {
+    const twins = who ? (await L.loadVoiceBank?.())?.people?.[voice] ?? null : null;
+    // 1.76.0: and which lines no person should hear ("this thing"), so a nerve line can pass them over.
+    return Object.assign((x) => L.personLine(x, who, twins), { drop: (x) => !!who && twins?.[x] === "" });
+  };
   let bankAt = null;
   const overlayAt = new Map();
   /**
@@ -702,7 +844,9 @@ globalThis.Lorekeeper ??= {};
     for (const [v, entries] of Object.entries(overlay.voices)) if (voices[v] && entries && typeof entries === "object") voices[v] = { ...voices[v], ...entries };
     // 1.57.0: a campaign's own motif for a voice (the Raiders Skald's völv, ravens and bones), told once a read like the Norns.
     const motifs = overlay.motifs && typeof overlay.motifs === "object" ? { ...(bank.motifs ?? {}), ...overlay.motifs } : null;
-    return motifs ? { ...bank, voices, motifs } : { ...bank, voices };
+    // 1.73.2: and its wording for a person (they, she or he), line by line.
+    const people = overlay.people && typeof overlay.people === "object" ? { ...(bank.people ?? {}), ...overlay.people } : null;
+    return { ...bank, voices, ...(motifs ? { motifs } : {}), ...(people ? { people } : {}) };
   };
   /**
    * The line bank, read once from the module's data. Null when it cannot be read: the plain lines stand, and it is asked for again
@@ -797,7 +941,7 @@ globalThis.Lorekeeper ??= {};
   L.sizeUpHeard = new Set();
   L.sizeUpTimes = new Map();
   L.sizeUpTelling = (key) => { const n = L.sizeUpTimes.get(key) ?? 0; L.sizeUpTimes.set(key, n + 1); return n; };
-  L.voicedLines = async (gather, { actor = null, seed = "", max = Infinity, t = (k) => k, extra = [], moment = null, band = undefined, fight = false, name = "", masked = false, tokenName = null, told = undefined, used = L.sizeUpHeard } = {}) => {
+  L.voicedLines = async (gather, { actor = null, seed = "", max = Infinity, t = (k) => k, extra = [], moment = null, band = undefined, fight = false, name = "", masked = false, tokenName = null, told = undefined, used = L.sizeUpHeard, person: whoNow = undefined, foe = false } = {}) => {
     if (L.setting?.("sizeUpVoice") === false) return null;
     const bank = await L.loadVoiceBank();
     if (!bank) return null;
@@ -809,6 +953,10 @@ globalThis.Lorekeeper ??= {};
     // 1.47.0: the library's draw, made once for the whole read (the caller passes it to each part); null: no voice is on.
     const pick = told === undefined ? L.sizeUpVoiceForRead() : told;
     if (!pick) return null;
+    // 1.76.0: the teller sizing up himself, or his own (the voice's own teller and kin): the voice's own few words for them.
+    // Said once: the weak spots' read (`foe`) of him says nothing.
+    const self = L.voiceSelfLines(bank.voices?.[pick.own ? null : pick.id], name || actor?.name);
+    if (self.length) return foe ? [] : [self[seedOf(`${seed}|self`) % self.length]];
     const campaignTeller = L.sizeUpTeller(L.packById?.(L.campaignNow?.()), L.setting?.("sizeUpVillain"));
     // A villain who tells it (Vecna) speaks with his own opening lines first; a voice that is a book's speaks with that book's.
     const teller = pick.id === "vecna" ? "vecna" : null;
@@ -831,10 +979,17 @@ globalThis.Lorekeeper ??= {};
     const bloodless = L.voiceBloodless({ type: actor?.system?.details?.type?.value, name: name || actor?.name, ghost });
     const coat = ghost ? L.ghostCoat() : L.voiceCoat({ name: name || actor?.name, kind, type: actor?.system?.details?.type?.value, fly: Number(mv.fly) || 0, swim: Number(mv.swim) || 0, walk: mv.walk === undefined ? 30 : Number(mv.walk) || 0 });
     const voice = pick.own ? L.ownSizeUpVoice(pick.own, bank) : pick.id;
-    const wingless = L.voiceWingless({ hover: mv.hover, name: name || actor?.name });
+    const person = whoNow !== undefined ? whoNow : L.voicePerson(actor, { opener: found, openerTold: opener.length > 0, disguised: L.openerDisguised({ masked, tokenName, actorName: actor?.name ?? name }) }), twins = person ? bank.people?.[pick.id] ?? null : null;
+    const legless = L.voiceLegless({ name: name || actor?.name, kind, walk: mv.walk === undefined ? 30 : Number(mv.walk) || 0, swim: Number(mv.swim) || 0 });
+    // 1.76.0: a ghost, a flying skull or an animated broom has no wings either, hover or no.
+    const wingless = L.voiceWingless({ hover: mv.hover, name: name || actor?.name }) || ghost || (["undead", "construct"].includes(kind) && !WINGED_NAME.test(name || actor?.name || "") && !feats.some((n) => /\b(?:flyby|dive|wing)/i.test(String(n ?? ""))));
+    // 1.76.0: a vampire's healing is stopped by holy water; the undead the sun does not hurt are not told to wait for dawn.
+    const holy = feats.some((n) => /\bvampire weakness|\bstake to the heart\b|\bharmed by running water\b/i.test(String(n ?? "")));
+    const sunproof = kind === "undead" && !feats.some((n) => /\bsun|\blight sensitivity|\bvampire weakness/i.test(String(n ?? "")));
     let world = null;
     try { world = L.campaignNow?.() ?? null; } catch { world = null; }
-    const read = L.voicedRead(facts, { bank, voice, kind, seed, band, moment, opener, fight, brief: pick.much === "brief", used, coat, wingless, ghost, bloodless, world, name: name || actor?.name || "", plain: (f) => (f.plain ?? (f.key ? t(f.key, f.words) : "")) });
+    const read = L.voicedRead(facts, { bank, voice, kind, seed, band, moment, opener, fight, brief: pick.much === "brief", used, coat, wingless, ghost, bloodless, world, name: name || actor?.name || "", kin: actor?.system?.details?.type?.value ?? "", person, legless, holy, sunproof,
+      plain: (f) => (f.plain ?? (f.key ? (twins?.[t(f.key)] ? fill(L.personLine(t(f.key), person, twins), f.words ?? {}) : t(f.key, f.words)) : "")) });
     if (!read.lines.length) return null;
     // The line of how sure the roll is (0.170.0) steps aside when the whisper opens with the campaign's or a hero's own line.
     if (read.sure) Object.defineProperty(read.lines, "sure", { value: read.sure });

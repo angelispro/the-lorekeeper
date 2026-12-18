@@ -9,13 +9,16 @@ globalThis.Lorekeeper ??= {};
 (() => {
   const L = globalThis.Lorekeeper;
   const HOUR_MS = 60 * 60 * 1000;
+  // 1.76.0: where no labels are given, an ability is still said as a word ("Strength", never "str").
+  const ABILITY_WORDS = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" };
 
   /** "a medium undead": the size and type words the sheet uses, lower-cased, through the language file. */
   L.creatureLook = (actor, { labels = { sizes: {}, types: {} }, t = (k) => k } = {}) => {
     const sizeKey = String(actor?.system?.traits?.size ?? "").toLowerCase();
-    const typeKey = String(actor?.system?.details?.type?.value ?? "").toLowerCase();
+    const typeKey = String(L.typeSpelled ? L.typeSpelled(actor?.system?.details?.type?.value) : actor?.system?.details?.type?.value ?? "").toLowerCase();
     const size = String(labels.sizes?.[sizeKey] ?? "").toLowerCase();
-    const type = String(labels.types?.[typeKey] ?? typeKey).toLowerCase();
+    // 1.73.2: an imported sheet types the book's note in ("Humanoid (Any Race)"); no one says it.
+    const type = String(labels.types?.[typeKey] ?? typeKey.replace(/\s*\(any\b[^)]*\)/, "")).toLowerCase();
     if (!size && !type) return t("LOREKEEPER.Glimpse.LookUnknown");
     if (!type) return t("LOREKEEPER.Glimpse.LookSize", { size });
     if (!size) return t("LOREKEEPER.Glimpse.LookType", { type });
@@ -79,9 +82,19 @@ globalThis.Lorekeeper ??= {};
   const listOf = (trait) => {
     const v = trait?.value;
     const base = v instanceof Set ? [...v] : Array.isArray(v) ? v : [];
-    const custom = String(trait?.custom ?? "").split(";").map((x) => x.trim()).filter(Boolean);
-    return { base, custom };
+    const raw = String(trait?.custom ?? "").split(";").map((x) => x.trim()).filter(Boolean);
+    // 1.73.2: an imported sheet types the rule out, its first words often ticked as types already ("bludgeoning, piercing" and
+    // then "And Slashing From Nonmagical Attacks"): told as the blows it means.
+    const ran = raw.some((x) => /^and\s+slashing\b.*non-?\s?magical/i.test(x));
+    return { base: ran ? base.filter((k) => !/^(?:bludgeoning|piercing|slashing)$/.test(k)) : base, custom: raw.map(L.sheetHarm).filter(Boolean) };
   };
+  /** A harm as a teller would say it (1.73.2): "Bludgeoning, Piercing, And Slashing From Nonmagical Attacks" is nonmagical blows. */
+  L.sheetHarm = (text) => String(text ?? "").replace(/\s+senses\b.*$/i, "").replace(/\s*\([^)]*\)/g, "")
+    .replace(/(?:non-?\s?magical\s+)?(?:bludgeoning,?\s*(?:and\s+)?)?(?:piercing,?\s*)?(?:and\s+)?slashing(?:\s+(?:damage\s+)?from\s+non-?\s?magical\s+(?:attacks|weapons)(.*))?$/i, (m, but) => {
+      if (!/non-?\s?magical/i.test(m)) return m.replace(/^and\s+/i, "");
+      const metal = /silver/i.test(but ?? "") ? "silver" : /adamantine/i.test(but ?? "") ? "adamantine" : "";
+      return metal ? `blows neither magical nor ${metal}` : "nonmagical blows";
+    }).trim();
   const named = (keys, labels) => keys.map((k) => labels?.[k] ?? k);
   // dnd5e 5.3 moved a creature's senses under senses.ranges and warns on the old keys; read the new place first (1.19.2).
   const SENSE_KEYS = ["darkvision", "blindsight", "tremorsense", "truesight"];
@@ -144,7 +157,7 @@ globalThis.Lorekeeper ??= {};
     const ignores = [join(di.base, di.custom, labels.damage), join(ci.base, ci.custom, labels.conditions)].filter(Boolean).join(", ");
     if (ignores) push("ignores", t("LOREKEEPER.Fight.Ignores", { list: ignores }));
     const saves = Object.entries(actor?.system?.abilities ?? {}).map(([k, a]) => [k, saveOf(a)]).filter(([, n]) => n !== null);
-    if (saves.length) { saves.sort((a, b) => a[1] - b[1]); push("weakSave", t("LOREKEEPER.Fight.WeakSave", { ability: labels.abilities?.[saves[0][0]] ?? saves[0][0] })); }
+    if (saves.length) { saves.sort((a, b) => a[1] - b[1]); push("weakSave", t("LOREKEEPER.Fight.WeakSave", { ability: labels.abilities?.[saves[0][0]] ?? ABILITY_WORDS[saves[0][0]] ?? saves[0][0] })); }
     // Soft spots off the stat block, each only when true.
     const attrs = actor?.system?.attributes ?? {};
     const move = attrs.movement ?? {};
@@ -156,7 +169,7 @@ globalThis.Lorekeeper ??= {};
     if (sensesKnown && !SENSE_KEYS.some((k) => Number(senses[k]) > 0)) push("blind", t("LOREKEEPER.Fight.Blind"));
     const ac = Number(attrs.ac?.value);
     if (Number.isFinite(ac) && ac > 0 && ac <= 12) push("thinGuard", t("LOREKEEPER.Fight.ThinGuard"));
-    const feeble = Object.entries(actor?.system?.abilities ?? {}).filter(([, a]) => Number.isFinite(Number(a?.value)) && Number(a.value) <= 6).map(([k]) => labels.abilities?.[k] ?? k);
+    const feeble = Object.entries(actor?.system?.abilities ?? {}).filter(([, a]) => Number.isFinite(Number(a?.value)) && Number(a.value) <= 6).map(([k]) => labels.abilities?.[k] ?? ABILITY_WORDS[k] ?? k);
     if (feeble.length) push("feeble", t("LOREKEEPER.Fight.Feeble", { list: feeble.join(", ") }));
     const legres = actor?.system?.resources?.legres ?? {};
     if (Number(legres.max) > 0) push("legres", Number(legres.value) > 0 ? t("LOREKEEPER.Fight.LegRes", { count: Number(legres.value) }) : t("LOREKEEPER.Fight.LegResSpent"));
@@ -711,11 +724,45 @@ globalThis.Lorekeeper ??= {};
     || /\(costs? \d+ actions?\)/i.test(String(i?.name ?? ""));
   const itemsOf = (actor) => (actor?.items?.contents ?? actor?.items ?? []);
   /** A trait that works against its bearer (1.48.2): Sunlight Sensitivity, Vampire Weaknesses, Antimagic Susceptibility, Forbiddance. */
-  L.isFrailty = (name) => /\b(?:sensitivity|hypersensitivity|susceptibility|weakness(?:es)?|aversion|forbiddance|vulnerability)\b|\bfear of\b/i.test(String(name ?? ""));
+  // 1.76.0: a gift that works on others' weakness (Feed on Weakness, Invoke Weakness, an Aversion Ray) is no flaw.
+  L.isFrailty = (name) => /\b(?:sensitivity|hypersensitivity|susceptibility|weakness(?:es)?|aversion|forbiddance|vulnerability)\b|\bfear of\b|\bharmed by running water\b|\bstake to the heart\b/i.test(String(name ?? ""))
+    && !/^(?:feed on|invoke|exploit|sense|detect)\b|\bray\b|:/i.test(String(name ?? "").trim());
+  /** 1.76.0: what a flaw does, told after it is named: the language keys for the sheet's flaws, at most two. */
+  const FLAW_SAYS = [["LOREKEEPER.Observe.Flaw.vampire", /\bvampire weakness/i], ["LOREKEEPER.Observe.Flaw.hyper", /\bsunlight hypersensitivity\b/i], ["LOREKEEPER.Observe.Flaw.sunweak", /\bsunlight weakness\b/i],
+    ["LOREKEEPER.Observe.Flaw.sun", /\bsun(?:light)? sensitivity\b/i], ["LOREKEEPER.Observe.Flaw.light", /\blight sensitivity\b/i], ["LOREKEEPER.Observe.Flaw.antimagic", /\bantimagic susceptibility\b/i],
+    ["LOREKEEPER.Observe.Flaw.fire", /\baversion (?:to|of) fire\b/i], ["LOREKEEPER.Observe.Flaw.shock", /\bshock susceptibility\b/i], ["LOREKEEPER.Observe.Flaw.water", /\bwater susceptibility\b/i],
+    ["LOREKEEPER.Observe.Flaw.cold", /\bcold sensitivity\b/i], ["LOREKEEPER.Observe.Flaw.forbid", /^forbiddance\b/i],
+    ["LOREKEEPER.Observe.Flaw.running", /\bharmed by running water\b/i], ["LOREKEEPER.Observe.Flaw.stake", /\bstake to the heart\b/i]];
+  const SUN_FLAWS = /\.(?:hyper|sun|sunweak|light|running|stake)$/;
+  L.flawSays = (names = []) => {
+    const keys = [...new Set(names.map((n) => FLAW_SAYS.find(([, re]) => re.test(String(n ?? "")))?.[0]).filter(Boolean))];
+    // A vampire's weaknesses already name the sun.
+    return (keys.some((k) => k.endsWith(".vampire")) ? keys.filter((k) => !SUN_FLAWS.test(k)) : keys).slice(0, 2);
+  };
   // Chris's Premades gives every placed token the same universal actions (0.47.1): the rules' Grapple, Hide, Dash and the
   // like, plus its own Check Cover, Underwater, Fall and Squeeze. They are not what makes this creature dangerous.
   const UNIVERSAL = new Set(["readyAction", "readySpell", "underwater", "fall", "search", "checkCover", "disengage", "grapple", "stabilize", "hide", "help", "dash", "dodge", "shove", "squeeze", "influence", "study", "utilize", "magic"]);
   L.isUniversalAction = (item) => UNIVERSAL.has(item?.flags?.["chris-premades"]?.info?.identifier);
+  /**
+   * 1.73.2: a sheet's name as a teller would say it: "Acid Spit (Recharge 4-6)" is Acid Spit, "Longsword +1" is a Longsword,
+   * "Magic Weapons." has no stop of its own. A name that is nothing else is left as it was.
+   */
+  // 1.76.0: one line of a roll table filed as its own item ("Eye Rays: 1: Devour Magic Ray", "1-2: Blazing Red").
+  const OPTION = /^(?:(.+?):\s*)?\d+(?:\s*[\u2013\u2014-]\s*\d+)?:\s*(.+)$/;
+  L.sheetName = (name) => {
+    const raw = String(name ?? "").trim();
+    // 1.76.0: and "Greataxe - 2H", "Legendary Resistance 3/Day", "Wall Of Fire" (a small word mid-name said small).
+    const x = raw.replace(/\s*[([][^)\]]*[)\]]/g, "").replace(/^variant:\s*/i, "").replace(/,?\s*\+\d+\b/g, "").replace(/\s*-\s*(?:\d+|two|one)[- ]?h(?:and(?:s|ed)?)?$/i, "").replace(/\s+\d+\/d(?:ay)?$/i, "").replace(OPTION, "$2").replace(/\s+thrown$/i, "").replace(/[\s.,;:]+$/, "")
+      .replace(/(\S\s+)(And|Or|Of|The|With|From|In|To)(?=\s)/g, (m, before, w) => before + w.toLowerCase()).trim();
+    return x || raw;
+  };
+  L.sheetNames = (names = []) => {
+    // 1.76.0: a roll table's lines ("Eye Rays: 1: ...") are not told beside the table itself ("Eye Rays").
+    const heads = new Set(names.map((n) => L.sheetName(n).toLowerCase()));
+    names = names.filter((n) => { const m = /^(.+?):\s/.exec(String(n ?? "").trim()); return !m?.[1] || !heads.has(m[1].toLowerCase()); });
+    const all = [...new Map(names.map(L.sheetName).filter(Boolean).map((x) => [x.toLowerCase(), x])).values()], have = new Set(all.map((x) => x.toLowerCase()));
+    return all.filter((x) => { const m = /^(?:hurl(?:ed)?|throw|thrown)\s+(.+)$|^(.+?)\s+(?:throw|toss)$/i.exec(x); return !m || !have.has((m[1] ?? m[2]).toLowerCase()); });
+  };
   /**
    * What a reader observes of a creature, scaled by the band the roll
    * earned. Any roll, even a miss: how it moves, how protected it looks,
@@ -743,7 +790,7 @@ globalThis.Lorekeeper ??= {};
       lines.push(t(`LOREKEEPER.Observe.${ghost ? "Ghost" : "Armour"}.${ac <= 12 ? "light" : ac <= 16 ? "medium" : "heavy"}`));
     }
     const weapons = itemsOf(actor).filter((i) => i?.type === "weapon").map((i) => i.name).filter(Boolean);
-    if (weapons.length && shown("weapons")) lines.push(t("LOREKEEPER.Observe.Fights", { list: [...new Set(weapons)].slice(0, 4).join(", ") }));
+    if (weapons.length && shown("weapons")) lines.push(t("LOREKEEPER.Observe.Fights", { list: L.sheetNames(weapons).slice(0, 4).join(", ") }));
     const hp = attrs.hp ?? {}, now = Number(hp.value), max = Number(hp.max);
     if (shown("hurt") && Number.isFinite(now) && max > 0) lines.push(t(now / max >= 0.75 ? "LOREKEEPER.Observe.Hale" : now / max > 0.35 ? "LOREKEEPER.Observe.Bloodied" : "LOREKEEPER.Observe.NearDeath"));
     if (shown("senses")) {
@@ -753,17 +800,23 @@ globalThis.Lorekeeper ??= {};
       if (Number(s.darkvision) > 0) lines.push(t("LOREKEEPER.Observe.Dark"));
     }
     if (shown("gifts")) {
-      const feats = itemsOf(actor).filter((i) => i?.type === "feat" && !NOT_GIFTS.test(String(i.name ?? "").trim()) && !L.isLegendaryFeat(i) && !L.isUniversalAction(i) && !L.isSizeUpItem(i)).map((i) => i.name).filter(Boolean);
+      const feats = itemsOf(actor).filter((i) => i?.type === "feat" && !NOT_GIFTS.test(String(i.name ?? "").trim()) && !L.isLegendaryFeat(i) && !L.isUniversalAction(i) && !L.isSizeUpItem(i)
+        // 1.73.2: an order a companion is given ("Attack (companion action)") is no gift of its own.
+        && !/\(companion action\)/i.test(String(i.name ?? ""))).map((i) => i.name).filter(Boolean);
       // 1.48.2: a trait that works against it (Sunlight Sensitivity) is its flaw, told as an opening, never among its gifts.
       // 1.49.0: Legendary Resistance with uses on the sheet is told by its count (Fight.LegRes) in the same read, not twice.
       const counted = Number(actor?.system?.resources?.legres?.max) > 0;
-      const gifts = feats.filter((n) => !L.isFrailty(n) && !(counted && /^legendary resistance\b/i.test(n))), flaws = feats.filter((n) => L.isFrailty(n));
-      if (gifts.length) lines.push(t("LOREKEEPER.Observe.Gifts", { list: [...new Set(gifts)].slice(0, 5).join(", ") }));
-      if (flaws.length) lines.push(t("LOREKEEPER.Observe.Frailty", { list: [...new Set(flaws)].slice(0, 3).join(", ") }));
+      // 1.76.0: with no count on the sheet, "Legendary Resistance (3/Day)" is told by what it does too, never by its rule's name.
+      const legres = !counted ? feats.find((n) => /^legendary resistance\b/i.test(String(n ?? "").trim())) : null;
+      const gifts = feats.filter((n) => !L.isFrailty(n) && !/^legendary resistance\b/i.test(String(n ?? "").trim())), flaws = feats.filter((n) => L.isFrailty(n));
+      if (gifts.length) lines.push(t("LOREKEEPER.Observe.Gifts", { list: L.sheetNames(gifts).slice(0, 5).join(", ") }));
+      if (legres) lines.push(t("LOREKEEPER.Fight.LegRes", { count: Number(/(\d+)\s*\/\s*d/i.exec(legres)?.[1]) || 3 }));
+      if (flaws.length) lines.push(t("LOREKEEPER.Observe.Frailty", { list: L.sheetNames(flaws).slice(0, 3).join(", ") }));
+      if (flaws.length) for (const k of L.flawSays(flaws)) lines.push(t(k));
     }
     if (shown("spells")) {
       const spells = itemsOf(actor).filter((i) => i?.type === "spell").map((i) => i.name).filter(Boolean);
-      if (spells.length) lines.push(t("LOREKEEPER.Observe.Spells", { list: [...new Set(spells)].slice(0, 5).join(", ") }));
+      if (spells.length) lines.push(t("LOREKEEPER.Observe.Spells", { list: L.sheetNames(spells).slice(0, 5).join(", ") }));
     }
     return lines;
   };
@@ -953,11 +1006,14 @@ globalThis.Lorekeeper ??= {};
 
   // ---- the monster book ----
   /** A creature's bands from a monster book, by name or alias; a numbered token name ("Wolf 3", "Wolf (3)") is the creature. */
+  /** One entry's three bands, its lines trimmed and blanks dropped. */
+  const entryBands = (e) => { const band = (b) => (Array.isArray(e?.[b]) ? e[b].map((s) => String(s ?? "").trim()).filter(Boolean) : []); return { common: band("common"), learned: band("learned"), secret: band("secret") }; };
   L.monsterLore = (book, name) => {
     if (!book || typeof book !== "object") return null;
-    const n = L.normName(String(name ?? "").replace(/\s*\(?\d+\)?\s*$/, ""));
-    if (!n) return null;
-    for (const [key, e] of Object.entries(book)) {
+    // 1.76.1: the name as written first, so an entry whose own name ends in a number ("Giant Abomination CR4", "Maw
+    // (Chapter 12)") is read, then without a token's number.
+    const tries = [...new Set([L.normName(name), L.normName(String(name ?? "").replace(/\s*\(?\d+\)?\s*$/, ""))])].filter(Boolean);
+    for (const n of tries) for (const [key, e] of Object.entries(book)) {
       if (L.normName(key) === n || (Array.isArray(e?.aliases) && e.aliases.some((a) => L.normName(a) === n))) {
         const band = (b) => (Array.isArray(e[b]) ? e[b].map((s) => String(s ?? "").trim()).filter(Boolean) : []);
         return { common: band("common"), learned: band("learned"), secret: band("secret") };
@@ -965,11 +1021,18 @@ globalThis.Lorekeeper ??= {};
     }
     return null;
   };
-  /** A creature's book entry with the name as the book spells it, by name or alias. */
+  /**
+   * 1.76.0: the names a sheet may be filed under in a book, nearest first: as written, then without a form ("Marek Holt,
+   * 1st Form"), a role after a dash ("Pell - Vampire Spawn") or a title after a comma ("Halla, First Prisoner").
+   */
+  L.bookNameTries = (name) => {
+    const raw = String(name ?? "").replace(/\s*\(?\d+\)?\s*$/, "").trim();
+    const forms = [raw, raw.replace(/,?\s*\b\d+(?:st|nd|rd|th)\s+form$/i, ""), raw.replace(/\s+[-\u2013\u2014]\s+.*$/, ""), raw.replace(/,\s+.*$/, "")];
+    return [...new Set(forms.map((x) => L.normName(x.trim())).filter(Boolean))];
+  };
   L.monsterEntry = (book, name) => {
     if (!book || typeof book !== "object") return null;
-    const n = L.normName(String(name ?? "").replace(/\s*\(?\d+\)?\s*$/, ""));
-    for (const [key, e] of Object.entries(book)) if (L.normName(key) === n || (Array.isArray(e?.aliases) && e.aliases.some((a) => L.normName(a) === n))) return { name: key, lore: L.monsterLore(book, key) };
+    for (const n of L.bookNameTries(name)) for (const [key, e] of Object.entries(book)) if (L.normName(key) === n || (Array.isArray(e?.aliases) && e.aliases.some((a) => L.normName(a) === n))) return { name: key, lore: entryBands(e) };
     return null;
   };
 
@@ -978,6 +1041,8 @@ globalThis.Lorekeeper ??= {};
   L.isHarvestPage = ({ journalName = "", html = "" } = {}) => /harvest/i.test(String(journalName)) || /what its body gives/i.test(String(html));
   /** A book citation ("Large beast. Monsters of Grimnir, p. 414") is never a line of lore. */
   const CITATION = /^(tiny|small|medium|large|huge|gargantuan)\s+[a-z ()]+?(,\s*challenge\s*[\d/]+)?\.\s*[^.]*?(\bp\.\s*\d+|#\d+)/i;
+  /** The line under a magic item's name ("Ring, very rare (requires attunement)"): its page is about the item, never a creature. */
+  L.isItemLine = (line) => /^\s*(?:ring|wondrous item|weapon|armou?r|potion|rod|staff|wand|scroll|adventuring gear)\b[^.]{0,60},\s*(?:common|uncommon|rare|very rare|legendary|artifact|unique|rarity varies)\b/i.test(String(line ?? ""));
   L.dropCitations = (lines = []) => (lines ?? []).filter((l) => !CITATION.test(String(l ?? "").trim()));
   /** The Skald's (or Van Richten's) book fills every band a page leaves empty, so a creature always has what a teller said. */
   L.fillFromBook = (harvested = {}, book = null) => {
@@ -1044,7 +1109,8 @@ globalThis.Lorekeeper ??= {};
   // ---- the social read ----
   // "St." and its kind end no sentence (0.66.0: "the bones of St. Andral" was cut after "St.").
   const ABBREV = /\b(St|Dr|Mr|Mrs|Ms)\./g;
-  const sentences = (text) => String(text ?? "").replace(ABBREV, "$1\u0000").match(/[^.!?]+[.!?]+["\u201D]?|[^.!?]+$/g)?.map((s) => s.replace(/\u0000/g, ".").trim()).filter(Boolean) ?? [];
+  // 1.76.1: a quote that closes after the stop stays with its sentence ("worse than knights.' He bet well.").
+  const sentences = (text) => String(text ?? "").replace(ABBREV, "$1\u0000").match(/[^.!?]+[.!?]+["'\u201D\u2019]*|[^.!?]+$/g)?.map((s) => s.replace(/\u0000/g, ".").trim()).filter(Boolean) ?? [];
   /**
    * The book's GM text a profile can carry (0.66.0, the spoiler audit): a sentence opening with the book's stat
    * parenthetical, its name cut ("(NE frost giant with 180 hit points) is the jarl..."), or one telling "In truth...".
@@ -1887,7 +1953,7 @@ globalThis.Lorekeeper ??= {};
   L.HEALTH_SHIFT = { fresh: 2, scratched: 2, hurt: 0, bloodied: -2, failing: -4 };
   L.healthShiftOf = (actor) => {
     const hp = actor?.system?.attributes?.hp, value = Number(hp?.value), max = Number(hp?.effectiveMax ?? hp?.max);
-    if (!Number.isFinite(value) || !(max > 0) || L.isBody(actor)) return { stage: null, shift: 0 };   // 1.75.0: marked dead with hit points left is no "Unhurt"
+    if (!Number.isFinite(value) || !(max > 0) || L.isBody(actor)) return { stage: null, shift: 0 };   // 1.73.3: marked dead with hit points left is no "Unhurt"
     const stage = value >= max ? "fresh" : L.woundStage(actor);
     return { stage, shift: L.HEALTH_SHIFT[stage] ?? 0 };
   };
@@ -1915,11 +1981,13 @@ globalThis.Lorekeeper ??= {};
    * the "It" of a fight read. Bone, stone and slime do not bleed. What the world's table of bands allows; a body has no line.
    */
   const HOLLOW = ["undead", "construct", "elemental", "ooze", "plant"];
-  L.fightWoundLines = (actor, band, { seed = "", t = (k) => k, facts = null } = {}) => {
+  L.fightWoundLines = (actor, band, { seed = "", t = (k) => k, facts = null, say = (x) => x, person = null } = {}) => {
     if (!actor || L.isBody(actor)) return [];
     if (!L.factShown(facts, "wounds", band)) return [];
     const level = !band || band === "common" ? "hint" : "plain";
-    const kind = HOLLOW.includes(String(actor.system?.details?.type?.value ?? "").toLowerCase()) ? "hollow" : "flesh";
+    // 1.76.0: one of the dead who talks (a vampire lord, a knight who would not rest) is hurt as a person is, not as a machine breaks.
+    const type = String(actor.system?.details?.type?.value ?? "").toLowerCase().split(/[\s(]/)[0];
+    const kind = person && type === "undead" ? "dead" : HOLLOW.includes(type) ? "hollow" : "flesh";
     const stage = L.woundStage(actor);
     const hurt = stage ? pipes(t(`LOREKEEPER.FightWound.${kind}.${stage}.${level}`)) : [];
     const lines = hurt.length ? [hurt[seedOf(`${seed}|${stage}`) % hurt.length]] : [];
@@ -1928,7 +1996,7 @@ globalThis.Lorekeeper ??= {};
       const said = ails.length ? pipes(t(`LOREKEEPER.FightWound.status.${ails[0]}.${level}`)) : [];
       if (said.length) lines.push(said[seedOf(`${seed}|${ails[0]}`) % said.length]);
     }
-    return lines;
+    return lines.map(say);
   };
   /**
    * A person's nerve in a fight (0.163.0): "breaking" (failing, or bloodied with as many of their side down as standing, or
@@ -2726,7 +2794,7 @@ globalThis.Lorekeeper ??= {};
     return sayOf(`LOREKEEPER.Read.Remember.${h.level > 0 ? "warm" : "cold"}`, { name, sections, seed, salt: `remember|${h.id}`, t, extra: { hero: String(h.name ?? "").split(/\s+/)[0] } });
   };
   /**
-   * What kind of mind a creature fights with (1.20.0, the owner: set on its intelligence, not only for people): "mindless" (Int 1-2,
+   * What kind of mind a creature fights with (1.20.0, the owner: set on its intelligence, not only for people): "mindless" (Int 1-2 and no beast,
    * or it cannot be frightened and has Int 4 or less, or undead, a construct, an ooze or a plant with Int 3 or less), "beast" (Int 3-5), "cunning" (6-9), else "person". Null with no sheet.
    */
   L.mindOf = (actor) => {
@@ -2736,6 +2804,8 @@ globalThis.Lorekeeper ??= {};
     const fearless = ci instanceof Set ? ci.has("frightened") : Array.isArray(ci) ? ci.includes("frightened") : false;
     // A zombie (Int 3) or an ooze is no beast: the dead, the made and the formless with little mind fight without nerve.
     const type = String(actor?.system?.details?.type?.value ?? "").toLowerCase();
+    // 1.73.2: a goat, a boar or a bear (Int 1-2) is a beast with a beast's nerve, not a golem: only what cannot be frightened has none.
+    if (type.startsWith("beast") && !fearless && int <= 5) return "beast";
     if (int <= 2 || (fearless && int <= 4) || (["undead", "construct", "ooze", "plant"].includes(type) && int <= 3)) return "mindless";
     if (int <= 5) return "beast";
     if (int <= 9) return "cunning";
@@ -2745,7 +2815,7 @@ globalThis.Lorekeeper ??= {};
    * A fight read's nerve line in the creature's own kind of mind (1.20.0): a person's as before, a beast's instinct, a cunning
    * thing's rough tactics, and for the mindless only that nothing will turn it. A hint for Folk, plainly from Hunters.
    */
-  L.fightMindLines = (mind, nerve, band, { seed = "", other = "", t = (k) => k, facts = null, bank = null, turn = 0 } = {}) => {
+  L.fightMindLines = (mind, nerve, band, { seed = "", other = "", t = (k) => k, facts = null, bank = null, turn = 0, say = (x) => x } = {}) => {
     const m = mind ?? "person";
     if (facts && !L.factShown(facts, "nerve", band)) return [];
     const level = !band || band === "common" ? "hint" : "plain";
@@ -2753,7 +2823,10 @@ globalThis.Lorekeeper ??= {};
     if (!key) return [];
     // 1.21.0: the campaign's own voice first (data/fight-minds.json: the skald, Van Richten, the sage, Vecna, plain), each read
     // turning to the next line (`turn`, how often this creature has been read this session), so a second look says something new.
-    let all = (Array.isArray(bank?.[key]) ? bank[key] : []).map((x) => String(x).replace(/\{other\}/g, other || "its leader")).filter(Boolean);
+    // 1.76.0: a line no person should hear is passed over while there is another.
+    let own = Array.isArray(bank?.[key]) ? bank[key] : [];
+    if (typeof say.drop === "function") { const ok = own.filter((x) => !say.drop(String(x))); if (ok.length) own = ok; }
+    let all = own.map((x) => say(String(x)).replace(/\{other\}/g, other || "its leader")).filter(Boolean);
     if (!all.length && m === "person") return L.fightNerveLines(nerve, band, { seed: `${seed}|${turn}`, other, t, facts });
     if (!all.length) all = pipes(t(`LOREKEEPER.FightMind.${key}`, { other })).filter((x) => !x.startsWith("LOREKEEPER."));
     return all.length ? [all[(seedOf(`${seed}|mind|${m}|${nerve ?? ""}`) + Math.max(0, Number(turn) || 0)) % all.length]] : [];
