@@ -632,10 +632,12 @@ globalThis.Lorekeeper ??= {};
    * (`until`, 1.29.1, the owner: "until the opponents next turn"), outside one after a minute.
    */
   L.MISJUDGED_SECONDS = 60;
-  L.misjudgedEffect = ({ foeName = "", tokenUuid = null, foeKey = null, any = false, combat = null, until = null, img = null, t = (k) => k } = {}) => ({
+  /** The words a Misjudged line uses for the one read (1.78.0): "it" and "its" for a creature, "them" and "their" for a person. */
+  L.misjudgedWords = (creature = false) => (creature ? { them: "it", their: "its" } : { them: "them", their: "their" });
+  L.misjudgedEffect = ({ foeName = "", tokenUuid = null, foeKey = null, any = false, combat = null, until = null, img = null, creature = false, t = (k) => k } = {}) => ({
     name: any ? t("LOREKEEPER.Misjudged.NameAny") : t("LOREKEEPER.Misjudged.Name", { foe: foeName }),
     img: img ?? "icons/svg/daze.svg",
-    description: any ? t("LOREKEEPER.Misjudged.HintAny") : t("LOREKEEPER.Misjudged.Hint", { foe: foeName }),
+    description: any ? t("LOREKEEPER.Misjudged.HintAny") : t("LOREKEEPER.Misjudged.HintWho", { foe: foeName, ...L.misjudgedWords(creature) }),
     // In a fight Foundry's own count is a backstop of two rounds; `until` ends it at the end of the one read's next turn.
     duration: combat ? { rounds: 2, combat: combat.id ?? null, startRound: combat.round ?? null, startTurn: combat.turn ?? null } : { seconds: L.MISJUDGED_SECONDS },
     changes: [],
@@ -692,8 +694,8 @@ globalThis.Lorekeeper ??= {};
   /** An NPC's Size Up of a PC, told as an outcome: Secret is an edge on its next attack, a miss or a natural 1 Misjudged, else nothing. */
   L.npcSizeUpOutcome = ({ band = null, natural = null } = {}) => (natural === 1 || !band ? "misjudged" : band === "secret" ? "edge" : "none");
   /** The boxed line at the foot of a PC's card when the die showed 1 (pick 3 A). */
-  L.misjudgedNoteHtml = ({ character = "", foe = "", inFight = true, t = (k) => k } = {}) =>
-    `<p class="lk-misjudged"><b>${L.escape(t("LOREKEEPER.Misjudged.NatOne"))}</b> ${L.escape(t(inFight ? "LOREKEEPER.Misjudged.Line" : "LOREKEEPER.Misjudged.LineOut", { character, foe }))}</p>`;
+  L.misjudgedNoteHtml = ({ character = "", foe = "", inFight = true, creature = false, t = (k) => k } = {}) =>
+    `<p class="lk-misjudged"><b>${L.escape(t("LOREKEEPER.Misjudged.NatOne"))}</b> ${L.escape(t(inFight ? "LOREKEEPER.Misjudged.LineWho" : "LOREKEEPER.Misjudged.LineOutWho", { character, foe, them: L.misjudgedWords(creature).them }))}</p>`;
 
   /**
    * The GMs' card for an NPC's Size Up (1.27.0, the owner's pick 2 B): the size up plate with the NPC as the reader, the seals as

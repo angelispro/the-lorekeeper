@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.79.0 (public beta)
+
+From 1.77.0, a reload is enough.
+
+- **Misjudged says "it" for a creature.** A natural 1 on a Size Up of a creature reads "against it" and "its next turn", on the card and on the effect; a person is still "them".
+- The Bestiary side of the same words is out: Bestiary 0.64.0.
+
 ## 1.77.0 (public beta)
 
 From 1.75.0, a reload is enough.

@@ -491,14 +491,14 @@ globalThis.Lorekeeper ??= {};
    * the card's foot (pick 3 A). Nothing for a try, a second throw's first roll already told, or any other die.
    */
   const misjudgedFor = new Set();
-  const misjudgeNow = async ({ message, row, character, tokenDoc, foeName, combat = null, flag = {} }) => {
+  const misjudgeNow = async ({ message, row, character, tokenDoc, foeName, combat = null, flag = {}, creature = false }) => {
     if (row?.natural !== 1 || L.isBody(tokenDoc?.actor) || message?.flags?.[L.ID]?.sizeUp?.trial || !character || !tokenDoc) return [];
     const key = row.id ?? message?.id ?? null;
     if (key && misjudgedFor.has(key)) return [];
     if (key) misjudgedFor.add(key);
-    try { await character.createEmbeddedDocuments("ActiveEffect", [L.misjudgedEffect({ foeName, tokenUuid: tokenDoc.uuid, foeKey: flag.subjectKey ?? null, combat, until: L.misjudgedUntil(combat, tokenDoc.id), img: tokenDoc.texture?.src ?? null, t })]); }
+    try { await character.createEmbeddedDocuments("ActiveEffect", [L.misjudgedEffect({ foeName, tokenUuid: tokenDoc.uuid, foeKey: flag.subjectKey ?? null, combat, until: L.misjudgedUntil(combat, tokenDoc.id), img: tokenDoc.texture?.src ?? null, creature, t })]); }
     catch (err) { warn(`could not mark ${character.name} misjudged`, err); return []; }
-    return [L.misjudgedNoteHtml({ character: character.name, foe: foeName, inFight: !!combat, t })];
+    return [L.misjudgedNoteHtml({ character: character.name, foe: foeName, inFight: !!combat, creature, t })];
   };
   /** The GM's side: a flagged roll becomes a glimpse, whispered to the roller, the row taken off the card. */
   /** The tally for the pips beside a token, when this read turned a new clue for its reader. */
@@ -562,7 +562,9 @@ globalThis.Lorekeeper ??= {};
       await L.serial(async () => { await L.saveRecord(L.stampFightBonus(L.getRecord(), fightNow.id, characterKey, fightNow.round, { live: (game.combats?.contents ?? []).map((c) => c.id) })); });
     }
     // 1.27.0: a natural 1 throws the reader off this creature (Misjudged), told in a box at the foot of whatever card goes out.
-    const misNote = await misjudgeNow({ message, row, character, tokenDoc, foeName: entry?.name || subject.name, combat: fightNow, flag });
+    const misNote = await misjudgeNow({ message, row, character, tokenDoc, foeName: entry?.name || subject.name, combat: fightNow, flag,
+      // 1.78.0: "against it" for a creature, "against them" for a person.
+      creature: subject.kind !== "People" && entry?.kind !== "People" });
     // A mystery: what the eye sees, and no tale of it; nothing learned, nothing kept, no edge.
     if (L.isMystery({ actor, tokenName: tokenDoc.name }, L.setting("mysteries") ?? [])) {
       const lvl = Number(character?.system?.details?.level ?? 0) || null;
