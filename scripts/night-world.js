@@ -487,10 +487,11 @@ globalThis.Lorekeeper ??= {};
     return ChatMessage.create({ author: user.id, speaker, content: L.trackedCardHtml({ who, table: table.name, total: roll?.total ?? null, title, text }), rolls: roll ? [roll] : [], sound: CONFIG.sounds?.dice ?? null,
       flags: { [L.ID]: { trackedRoll: { tableId: table.id, tableName: table.name, resultId: result.id, text, by: user.id, byName: who, happened: null } } } });
   };
-  /** The players' table a Foundry roll was made on and the entries it landed on; none for a GM's roll only the GM sees. */
+  /** The players' table a Foundry roll was made on and the entries it landed on. 1.80.0 (the owner: "lets me as a DM also have" it): a
+   *  GM's private or blind roll crosses off too. */
   const coreHits = (message) => {
     const table = game.tables?.get?.(message?.flags?.core?.RollTable ?? "") ?? null;
-    if (!L.isTrackedTable(table) || (message.author?.isGM && (message.whisper?.length || message.blind))) return { table, hits: [] };
+    if (!L.isTrackedTable(table)) return { table, hits: [] };
     return { table, hits: L.tableHits(resultsOf(table), (message.rolls ?? []).flatMap(L.rollTotals)) };
   };
   // A player's own client skips a rolled entry at once (in memory only): the GM's mark takes a moment, and is late when no GM is here.
@@ -563,6 +564,44 @@ globalThis.Lorekeeper ??= {};
     return true;
   };
   /**
+   * 1.80.0 (the owner: "if i accidentally roll with another character in chat attach this to the right person"): the GM's Give to
+   * moves a roll to another hero: the card's name, who Happened records, and the session line when it already happened.
+   */
+  L.trackedGiveNow = async (message, actorId) => {
+    const f = message?.flags?.[L.ID]?.trackedRoll, actor = game.actors?.get?.(actorId) ?? null;
+    if (!game.user?.isGM || !f || !actor) return false;
+    const owner = (game.users?.contents ?? []).find((u) => !u.isGM && (u.character?.id === actor.id || (actor.ownership?.[u.id] ?? 0) >= 3)) ?? null;
+    const update = { speaker: ChatMessage.getSpeaker({ actor }) };
+    if (!message.flags?.core?.RollTable && typeof message.content === "string") {
+      const box = document.createElement("div"); box.innerHTML = message.content;
+      const opener = box.querySelector(".lk-opener");
+      if (opener) {
+        const total = opener.querySelector(".lk-tracked-total")?.outerHTML ?? "";
+        opener.innerHTML = `<i class="fa-solid fa-dice-d20"></i> ${L.escape(t("LOREKEEPER.Tracked.Rolls", { who: actor.name, table: f.tableName ?? "" }))}${total ? ` ${total}` : ""}`;
+        update.content = box.innerHTML;
+      }
+    }
+    const was = f.happened;
+    if (was) await L.trackedUndoNow(message);
+    update[`flags.${L.ID}.trackedRoll`] = { ...(message.flags?.[L.ID]?.trackedRoll ?? f), by: owner?.id ?? f.by ?? null, byName: actor.name };
+    await message.update(update);
+    if (was) await L.trackedHappenedNow(message);
+    ui.notifications?.info?.(t("LOREKEEPER.Tracked.GivenTo", { who: actor.name }));
+    return true;
+  };
+  /** The Give to window: the party's heroes, the card's own marked. */
+  L.trackedGiveDialog = async (message) => {
+    const heroes = L.partyCharacters?.() ?? [];
+    if (!heroes.length) { ui.notifications?.info?.(t("LOREKEEPER.Tracked.GiveNone")); return false; }
+    const now = message?.speaker?.actor ?? null;
+    const content = `<p>${L.escape(t("LOREKEEPER.Tracked.GiveAsk"))}</p><div class="lk-tracked-pick">${heroes.map((h, i) => `<label class="lk-tracked-choice">`
+      + `<input type="radio" name="hero" value="${L.escape(h.id)}"${(now ? h.id === now : i === 0) ? " checked" : ""} /> <b>${L.escape(h.name)}</b></label>`).join("")}</div>`;
+    const actorId = await foundry.applications.api.DialogV2.prompt({ window: { title: t("LOREKEEPER.Tracked.Give"), icon: "fa-solid fa-user-pen" }, content, rejectClose: false,
+      ok: { label: t("LOREKEEPER.Tracked.Give"), icon: "fa-solid fa-user-pen", callback: (ev, b) => b.form.querySelector("input[name=hero]:checked")?.value ?? null } });
+    if (!actorId || actorId === now) return false;
+    return L.trackedGiveNow(message, actorId);
+  };
+  /**
    * The card's GM row: crossed off (Happened, Put it back), in tonight's session (Undo), or back on the table (Happened, Cross it off);
    * once the whole table is rolled, Bring them all back and Write new ones. None for players. Foundry's own table card gets the row too.
    */
@@ -603,6 +642,7 @@ globalThis.Lorekeeper ??= {};
       : !still ? `<span class="lk-muted">${L.escape(t("LOREKEEPER.Tracked.Refilled"))}</span>`
       : off ? says("fa-strikethrough", "LOREKEEPER.Tracked.OffTable") + happenedBtn + button("back", "fa-rotate-left", t("LOREKEEPER.Tracked.PutBack"), t("LOREKEEPER.Tracked.PutBackHint"))
       : says("fa-table-list", "LOREKEEPER.Tracked.OnTable") + happenedBtn + button("cross", "fa-strikethrough", t("LOREKEEPER.Tracked.CrossOff")))
+      + button("give", "fa-user-pen", t("LOREKEEPER.Tracked.Give"), t("LOREKEEPER.Tracked.GiveHint"))
       + (done && still ? button("allback", "fa-arrows-rotate", t("LOREKEEPER.Tracked.AllBack")) + button("refill", "fa-feather", t("LOREKEEPER.Tracked.Refill", { n: results.length })) : "");
     for (const b of row.querySelectorAll("[data-lk-tracked]")) b.addEventListener("click", async (ev) => {
       ev.preventDefault();
@@ -614,6 +654,7 @@ globalThis.Lorekeeper ??= {};
         else if (what === "back" || what === "cross") await L.trackedCrossNow(message, what === "cross");
         else if (what === "allback") await L.trackedAllBackNow(table);
         else if (what === "refill") await L.refillTrackedDialog(table);
+        else if (what === "give") await L.trackedGiveDialog(message);
       } catch (err) { warn("tables the players roll", err); } finally { b.disabled = false; }
     });
   };

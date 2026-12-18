@@ -2,6 +2,23 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.80.0",
+      "items": [
+        {
+          "id": "tables-gm-private",
+          "text": "Your own rolls on a players' table cross the entry off too, even a private or blind GM roll. Use Put it back on the card if you only wanted a look.",
+          "show": "tables",
+          "group": "session"
+        },
+        {
+          "id": "tables-give-to",
+          "text": "Rolled as the wrong hero? Give to on the roll's card moves it to the right one: the name on the card, who Happened records, and tonight's session line if it already happened.",
+          "show": "tables",
+          "group": "session"
+        }
+      ]
+    },
+    {
       "version": "1.79.0",
       "items": [
         {

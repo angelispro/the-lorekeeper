@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.80.0 (public beta)
+
+From 1.79.0, a reload is enough.
+
+- **Your rolls cross off too.** A GM roll on a players' table crosses the entry off even when it is private or blind. Put it back on the card returns it.
+- **Give to.** Rolled as the wrong hero? The GM row on every roll card has Give to: pick the hero and the card's name changes, Happened records them, and tonight's session line moves with it.
+
 ## 1.79.0 (public beta)
 
 From 1.77.0, a reload is enough.
