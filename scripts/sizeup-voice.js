@@ -80,7 +80,7 @@ globalThis.Lorekeeper ??= {};
   /** A body's height, told of something that lies in the water: "tall as a mast", "its head is up among the crows". */
   L.VOICE_UPRIGHT = /\b(?:tall\w*|stands?|stood|tower\w*|height|among the crows|walks?|wade|could step)\b|\{tread\}/i;
   /** Who a stat block is told as: "they" for a person ("she" or "he" when the sheet says so), or null for a creature. */
-  L.voicePerson = (actor, { people = false, opener = [], disguised = false, openerTold = false, glance = "" } = {}) => {
+  L.voicePerson = (actor, { people = false, opener = [], disguised = false, openerTold = false, glance = "", shown = "", persona = null, page = null } = {}) => {
     const d = actor?.system?.details ?? {}, type = String(d.type?.value ?? "").trim().toLowerCase();
     const speaks = () => { const l = actor?.system?.traits?.languages ?? {}; return (l.value?.size ?? l.value?.length ?? 0) > 0 || !!String(l.custom ?? "").trim(); };
     // A talking goat or a god's raven is told as the beast it looks, unless the GM keeps it among the people.
@@ -95,7 +95,11 @@ globalThis.Lorekeeper ??= {};
     // 1.73.2: the book's own opening line decides what the sheet does not: one that says "its" is of a creature (a Chuul that
     // can talk), "a tall woman ... her eyes" of a she. Someone met under another name or face is only ever "they".
     if (!people && !/^humanoids?\b/.test(type) && opener.some((x) => /\b(?:its?|itself)\b/i.test(x))) return null;
-    if (disguised) return "they";
+    // 1.82.0: a rolled someone (Vemund, on a Bandit's sheet) is who their own page and first name say, in a fight as in talk; the
+    // sheet is only their trade. Someone under another name is told by the name the players see, which gives nothing away.
+    // Not by their page's words, which are of their kin as often as of them.
+    if (persona && !persona.face) return ["she", "he"].includes(persona.side) ? persona.side : L.namePronoun?.(persona.first || shown) ?? "they";
+    if (disguised) return L.namePronoun?.(shown) ?? "they";
     const g = String(d.gender ?? "").trim().toLowerCase();
     if (/^(?:f|female|woman|she\b.*)$/.test(g)) return "she";
     if (/^(?:m|male|man|he\b.*)$/.test(g)) return "he";
@@ -105,7 +109,8 @@ globalThis.Lorekeeper ??= {};
     // A kind's opening line ("a boy in a plain wool tunic") speaks for this one only where it is told.
     const words = [...(named || openerTold ? opener : []), ...(named ? [actor.name] : [])].join(" ");
     const she = /\b(?:she|her|hers|herself|woman|girl|goddess|queen|lady|mother)\b/i.test(words), he = /\b(?:he|him|his|himself|man|boy|god|king|lord|father)\b/i.test(words);
-    return she === he ? "they" : she ? "she" : "he";
+    // 1.82.0: neither says it: their page here, then their first name.
+    return she === he ? L.pagePronoun?.(page ?? {}, shown || (named ? actor.name : "")) ?? "they" : she ? "she" : "he";
   };
   /**
    * 1.76.0: a read that is no hunt: "friend" for a creature on the party's side that no player owns, "harmless" for a person
@@ -146,10 +151,12 @@ globalThis.Lorekeeper ??= {};
     try { const book = await L.loadProfileBook?.(L.campaignNow?.() ?? null); return String(L.profileFor?.(book, [actor?.name, L.sheetName?.(actor?.name)].filter(Boolean))?.profile?.glance ?? ""); } catch { return ""; }
   };
   /** The same for a read in this world (1.73.2), with the book's opening lines looked up. */
-  L.personNow = async (actor, { people = false, disguised = false, openerTold = false } = {}) => {
+  L.personNow = async (actor, { people = false, disguised = false, openerTold = false, shown = "", persona = null, page = null } = {}) => {
+    // The names that say she or he are read with the persona tables.
+    try { await L.personaTablesNow?.(); } catch { /* the names then say neither */ }
     let opener = [];
     try { opener = L.openerFor(await L.loadOpeners(L.voiceNow?.() ?? null), actor?.name); } catch { opener = []; }
-    return L.voicePerson(actor, { people, opener, disguised, openerTold, glance: await L.profileGlance(actor) });
+    return L.voicePerson(actor, { people, opener, disguised, openerTold, glance: await L.profileGlance(actor), shown, persona, page });
   };
   /** 1.76.0: a line that says the dawn or the light will help (for the undead the sun does not hurt, passed over). */
   L.VOICE_DAWN = /\b(?:dawn|sunrise|daybreak|afraid of (?:the )?light)\b/i;
@@ -182,6 +189,17 @@ globalThis.Lorekeeper ??= {};
     { id: "slow", group: "open" }, { id: "nodark", group: "open" }, { id: "thinguard", group: "open" },
     { id: "legres", group: "open", needs: ["count"] }, { id: "legresspent", group: "open" }
   ]);
+  /**
+   * 1.81.0: the teller's own lines (a voice's `_told`): a fact with something of the teller in it ("It sees in the dark. I put
+   * out my lantern to hide from such a thing once"). One a read at most, a sentence of its own, never one heard this session.
+   * It gives away the fact it is told for and nothing else: no one and nowhere of a campaign is named in one. How many each
+   * fact has: four of what nearly every read tells, two of the common, one of the rest.
+   */
+  const TOLD_4 = new Set(["hale", "bloodied", "neardeath", "fights", "gifts", "armour.light", "armour.medium", "armour.heavy", "dark", "move.walk", "weak", "resists", "ignores", "weaksave"]);
+  const TOLD_2 = new Set(["size.large", "size.huge", "pack.few", "pack.many", "move.fly", "move.walk.fast", "spells", "trait.breath", "trait.regen", "trait.packtactics", "trait.magicres", "trait.fear", "trait.keen", "trait.sneak", "frailty", "feeble", "slow", "legres"]);
+  L.toldNeed = (id) => (TOLD_4.has(id) ? 4 : TOLD_2.has(id) ? 2 : 1);
+  /** The names a teller's own line may say: gods and fates the voice already swears by. Anyone else is a slip. */
+  L.TOLD_NAMES = Object.freeze(["I", "Norns", "Norn", "Hel"]);
   /** The words a kind of creature lends a line: {hide} {frame} {eyes} {tread} {maw}. */
   L.VOICE_WORDS = Object.freeze(["hide", "frame", "eyes", "tread", "maw"]);
   const FACT = new Map(L.VOICE_FACTS.map((f) => [f.id, f]));
@@ -381,7 +399,7 @@ globalThis.Lorekeeper ??= {};
     for (const [re, list] of ELEMENTS) if (re.test(String(name ?? ""))) forms.push(...list.split("|"));
     return forms.length ? new RegExp(`(?<!\\p{L})(?:${[...new Set(forms)].join("|")})(?!\\p{L})`, "iu") : null;
   };
-  L.voicedRead = (facts = [], { bank = null, voice = "plain", kind = "other", seed = "", plain = (f) => f.plain ?? "", band = undefined, moment = null, opener = [], fight = false, brief = false, used = null, coat = null, wingless = false, ghost = false, bloodless = false, world = null, name = "", kin = "", person = null, legless = false, holy = false, sunproof = false } = {}) => {
+  L.voicedRead = (facts = [], { bank = null, voice = "plain", kind = "other", seed = "", plain = (f) => f.plain ?? "", band = undefined, moment = null, opener = [], fight = false, brief = false, used = null, coat = null, wingless = false, ghost = false, bloodless = false, world = null, name = "", kin = "", person = null, legless = false, holy = false, sunproof = false, told = !fight, lone = false } = {}) => {
     const v = (typeof voice === "object" && voice ? voice : null) ?? bank?.voices?.[voice] ?? bank?.voices?.plain ?? {};
     // 1.47.0: a creature's own coat (a wolf's fur, an eagle's feathers) over its kind's words.
     const kw = { ...(bank?.kinds?.[kind]?.words ?? bank?.kinds?.other?.words ?? {}), ...(coat ?? {}), ...(legless ? { tread: COATS.slick.tread } : {}) };
@@ -460,14 +478,27 @@ globalThis.Lorekeeper ??= {};
     const now = moment && !brief ? tell(one(sunless(ownMoment?.length ? ownMoment : v._moment?.[moment]), `moment|${moment}`), words) : "";
     const lines = [], missed = [], spare = [];
     let prev = fight ? "" : (now || open || sure);
+    // 1.81.0: one fact in the teller's own words, in two reads of three; chosen first, so the rest of the read keeps clear of
+    // its words. Only a line that fits the creature whole and was not heard yet: with none, the read is told as ever.
+    // A ghost's armour keeps its own lines (_ghost).
+    const ownWords = (f) => (f.id && !f.then?.length && !(ghost && /^armour\./.test(f.id)) ? v._told?.[f.id] ?? [] : []).filter((x) => !used?.has(x) && !unfit(f.id, x) && !clash?.test(x) && twins?.[x] !== ""
+      && !(bloodless && HURT.has(f.id) && L.VOICE_BLOOD.test(x)) && !(wingless && L.VOICE_WINGED.test(x)) && !(motif && motifs > 0 && motif.test(x)) && !(sunproof && L.VOICE_DAWN.test(x)));
+    const tellers = told && !brief && facts.length > (lone ? 0 : 1) && seedOf(`${seed}|told`) % 3 ? facts.filter((f) => ownWords(f).length) : [];
+    // First a fact whose line opens as nothing said yet does.
+    const freshWords = (f) => ownWords(f).filter((x) => !String(x).split(/(?<=[.!?])\s+/).some((part) => starts.has(L.voiceStart(part))));
+    const fresh = tellers.filter((f) => freshWords(f).length), from = fresh.length ? fresh : tellers;
+    const mine = from.length ? from[seedOf(`${seed}|which`) % from.length] : null;
+    const tale = mine ? tell(choose(fresh.length ? freshWords(mine) : ownWords(mine), `${mine.id}|told`, { opens: true }), { ...words, ...mine.words }) : "";
     const groups = new Map();
     for (const f of facts) {
       if (!f.id) { spare.push(plain(f)); continue; }
+      if (f === mine) continue;
       const g = FACT.get(f.id)?.group ?? "watch";
       groups.set(g, [...(groups.get(g) ?? []), f]);
     }
     for (const g of ["comes", "watch", "state", "open"]) {
       // Only what the bank has words for; then two to a sentence, the second joined to the first.
+      const closes = tale && (FACT.get(mine.id)?.group ?? "watch") === g ? tale : "", itNext = opensIt(closes);
       const list = (groups.get(g) ?? []).filter((f) => { const has = (v[f.id]?.lead ?? []).length > 0; if (!has) missed.push(f.id); return has; });
       for (let i = 0; i < list.length; i += 2) {
         const a = list[i], b = list[i + 1];
@@ -475,7 +506,7 @@ globalThis.Lorekeeper ??= {};
         const thens = () => [a, b].flatMap((f) => (f?.then ?? []).map(plain)).filter(Boolean);
         // 1.54.2: a threat paired with an opening takes a lead that leaves room for the contrast (not one ending on "you").
         const wants = !!b && !v[a.id]?.own && (L.VOICE_TONE[a.id] ?? 0) * (L.VOICE_TONE[b.id] ?? 0) === -1;
-        const leadLine = pick(a.id, "lead", i, { opens: true, avoidIt: opensIt(prev), avoid: wants ? (x) => L.leadEndsOnYou(x) || /\b(?:though|although|yet|but)\b/i.test(x) : null });
+        const leadLine = pick(a.id, "lead", i, { opens: true, avoidIt: itNext || opensIt(prev), avoid: wants ? (x) => L.leadEndsOnYou(x) || /\b(?:though|although|yet|but)\b/i.test(x) : null });
         const lead = fill(leadLine, { ...words, ...a.words }), leadSaid = tell(leadLine, { ...words, ...a.words });
         // A voice of the GM's own (1.47.0) writes whole sentences: they stand alone, never joined to another's tail.
         // 1.48.1: only a tail that fits this lead and this pair; a threat set against an opening is said as a contrast when
@@ -501,10 +532,24 @@ globalThis.Lorekeeper ??= {};
         const said = tail ? L.weave(leadSaid, tailSaid) : leadSaid;
         lines.push(said, ...thens()); prev = said;
       }
+      // The teller's own words close the part of the read they belong to (size and gait before wounds).
+      if (closes) { lines.push(closes); prev = closes; }
     }
     // A fight's read keeps one line (L.shortRead), so there the facts come before the moment.
     const read = { lines: (fight ? [...lines, now, ...spare] : [sure, open, now, ...lines, ...spare]).filter(Boolean), missed };
     return Object.defineProperty(read, "sure", { value: fight ? "" : sure });
+  };
+
+  /**
+   * 1.81.0: a read kept to so many lines (a fight's weak spots show three, L.shortRead): the teller's own line steps aside when
+   * it would push a fact past them. The first telling is a trial, so what it did not say is not counted as heard.
+   */
+  L.voicedReadWithin = (facts, opts = {}, room = Infinity) => {
+    if (!opts.told || !Number.isFinite(room)) return L.voicedRead(facts, opts);
+    const trial = new Set(opts.used ?? []), read = L.voicedRead(facts, { ...opts, used: trial });
+    if (read.lines.length > room) return L.voicedRead(facts, { ...opts, told: false });
+    for (const x of trial) opts.used?.add?.(x);
+    return read;
   };
 
   // ---- the voice library (1.47.0, the owner's "a setting for each of the voices ... more dynamic", look B, and "a library
@@ -656,6 +701,8 @@ globalThis.Lorekeeper ??= {};
     const read = L.sizeUpVoiceFromProse(own?.prose ?? "");
     const base = bank?.voices?.[own?.base] ?? bank?.voices?.plain ?? {};
     const v = { ...base, _moment: { ...(base._moment ?? {}) }, _momentKind: JSON.parse(JSON.stringify(base._momentKind ?? {})) };
+    // 1.81.0: the memories of the voice it is built on are not its own.
+    delete v._told; delete v._people;
     for (const [to, list] of Object.entries(read.lines)) {
       if (to === "_certain") v._certain = Object.fromEntries(L.VOICE_CERTAIN.map((b) => [b, list]));
       else if (to.startsWith("_moment.")) { const m = to.slice(8); v._moment[m] = list; for (const k of Object.keys(v._momentKind)) delete v._momentKind[k][m]; }
@@ -690,15 +737,37 @@ globalThis.Lorekeeper ??= {};
    */
   L.checkVoiceBank = (bank = {}, { need = 8, needOther = 4 } = {}) => {
     const bad = [], seen = new Set();
+    // 1.82.0: a voice's words for people: enough of each, a frame ending on its colon, a remark that names no one and says nothing
+    // of the one who is read (no he, she or they to mistake for them).
+    for (const voice of L.VOICES) {
+      const P = bank?.voices?.[voice]?._people ?? {};
+      for (const level of ["low", "mid", "high"]) {
+        const list = P.frames?.[level] ?? [];
+        if (list.length < 6) bad.push(`${voice} people ${level}: ${list.length} frames, 6 needed`);
+        for (const x of list) if (!/^[A-Z].*[^\s]:$/.test(x)) bad.push(`${voice} people ${level}: "${x}" must open with a capital and end on a colon`);
+      }
+      for (const [k, n] of Object.entries(L.TELL_NEED)) if ((P.remarks?.[k] ?? []).length < n) bad.push(`${voice} people ${k}: ${(P.remarks?.[k] ?? []).length} lines, ${n} needed`);
+      for (const [k, list] of [...Object.entries(P.frames ?? {}), ...Object.entries(P.remarks ?? {})]) for (const x of list) {
+        const at = `${voice} people ${k}: "${x}"`;
+        if (seen.has(x)) bad.push(`${at} is written twice`); seen.add(x);
+        if (!/^[A-Z].*[.!?:]$/.test(x)) bad.push(`${at} needs a capital and a stop`);
+        if (/[\u2014\u2013{}]/.test(x)) bad.push(`${at} has a dash or a brace`);
+        if (x.split(/\s+/).length > 26) bad.push(`${at} is over 26 words`);
+        if (/\b(?:he|she|his|her|him|hers|himself|herself)\b/i.test(x)) bad.push(`${at} says he or she`);
+        for (const m of x.matchAll(/(?<![.!?]\s)(?<!^)(?<=[\s"'])\p{Lu}[\p{L}']*/gu)) if (!L.TOLD_NAMES.includes(m[0].replace(/'.*$/, ""))) bad.push(`${at} names "${m[0]}"`);
+      }
+    }
     const ok = new Set([...L.VOICE_WORDS, "list", "ability", "count"]);
-    for (const voice of L.VOICES) for (const f of L.VOICE_FACTS) for (const part of ["lead", "tail"]) {
-      const list = bank?.voices?.[voice]?.[f.id]?.[part] ?? [];
-      if (list.length < need) bad.push(`${voice} ${f.id} ${part}: ${list.length} lines, ${need} needed`);
+    for (const voice of L.VOICES) for (const f of L.VOICE_FACTS) for (const part of ["lead", "tail", "told"]) {
+      const list = (part === "told" ? bank?.voices?.[voice]?._told?.[f.id] : bank?.voices?.[voice]?.[f.id]?.[part]) ?? [], want = part === "told" ? L.toldNeed(f.id) : need;
+      if (list.length < want) bad.push(`${voice} ${f.id} ${part}: ${list.length} lines, ${want} needed`);
       for (const x of list) {
         const at = `${voice} ${f.id} ${part}: "${x}"`;
         if (seen.has(x)) bad.push(`${at} is written twice`); seen.add(x);
         if (!/[.!?]$/.test(x)) bad.push(`${at} has no stop`);
-        if (part === "lead" && !/^[A-Z]/.test(x)) bad.push(`${at} must open with a capital`);
+        if (part !== "tail" && !/^[A-Z]/.test(x)) bad.push(`${at} must open with a capital`);
+        // 1.81.0: the teller's own line names no one of a campaign: every capital inside a sentence is a name.
+        if (part === "told") for (const m of x.matchAll(/(?<![.!?]\s)(?<!^)(?<=[\s"'])\p{Lu}[\p{L}']*/gu)) if (!L.TOLD_NAMES.includes(m[0].replace(/'.*$/, ""))) bad.push(`${at} names "${m[0]}"`);
         if (part === "tail" && !/^[a-z]/.test(x)) bad.push(`${at} must open small: it follows a comma`);
         // 1.48.1: a tail is woven after any lead, so it may not claim the lead as its cause or its place.
         if (part === "tail" && /^(?:for|so|because|since|as|where|nor|therefore|thus|hence)\b/.test(x)) bad.push(`${at} opens on "${x.split(/\s+/)[0]}", which ties it to a lead it never sees`);
@@ -815,6 +884,29 @@ globalThis.Lorekeeper ??= {};
     swim: Number(actor?.system?.attributes?.movement?.swim ?? 0) || 0, swarm: !!actor?.system?.details?.type?.swarm });
 
   // ---- in the world ----
+  /**
+   * 1.82.0: a person read with Insight, told in the voice drawn for the read: its own words before a tell (`_people.frames`, by how
+   * sure the roll is) and one remark of the teller's (`_people.remarks`) after what it is about: the first look, a small sign, the
+   * feeling under it, a second look, or a read that found nothing. A remark says nothing of the person: a misread one gets the same
+   * remark as a true one, so its want never gives the lie away. Pure; `used` holds what was heard this session.
+   */
+  L.TELL_KINDS = Object.freeze({ common: "look", learned: "tell", secret: "heart" });
+  L.TELL_NEED = Object.freeze({ look: 8, tell: 8, heart: 8, again: 4, missed: 5 });
+  L.tellRemark = (v, kinds = [], { seed = "", used = null } = {}) => {
+    const open = kinds.map((k) => ({ k, list: (v?._people?.remarks?.[k] ?? []).filter((x) => !used?.has(x)) })).filter((x) => x.list.length);
+    // Two reads in three, as a Size Up's own lines are; the draw knows nothing of how the roll went.
+    if (!open.length || seedOf(`${seed}|quiet`) % 3 === 0) return null;
+    const { k, list } = open[seedOf(`${seed}|remark`) % open.length], line = list[seedOf(`${seed}|${k}`) % list.length];
+    used?.add?.(line);
+    return { kind: k, line };
+  };
+  /** The voice for a person's tells: the read's own draw, or null (voices off, a brief one, one without words for people, or the teller himself is read). */
+  L.tellVoice = async ({ told = L.sizeUpVoiceForRead?.() ?? null, name = "" } = {}) => {
+    if (!told || told.own || told.much === "brief") return null;
+    const v = (await L.loadVoiceBank())?.voices?.[told.id] ?? null;
+    if (!v?._people || (name && L.voiceSelfLines(v, name).length)) return null;
+    return { v, frames: v._people.frames ?? null, toldBy: told.mixed ? L.sizeUpVoiceName(told.id, (k) => game.i18n.localize(k)) : null };
+  };
   let mindsAt = null;
   /** 1.21.0: the fight-read nerve lines in each voice (data/fight-minds.json), read once; null when it cannot be read (the plain lines stand). */
   L.loadMindBank = () => (mindsAt ??= (async () => {
@@ -841,7 +933,12 @@ globalThis.Lorekeeper ??= {};
   L.mergeVoiceOverlay = (bank, overlay) => {
     if (!bank?.voices || !overlay?.voices) return bank;
     const voices = { ...bank.voices };
-    for (const [v, entries] of Object.entries(overlay.voices)) if (voices[v] && entries && typeof entries === "object") voices[v] = { ...voices[v], ...entries };
+    for (const [v, entries] of Object.entries(overlay.voices)) if (voices[v] && entries && typeof entries === "object") {
+      voices[v] = { ...voices[v], ...entries };
+      // 1.81.0: a campaign that writes a voice over but has no lines of the teller's own yet does not borrow the bank's.
+      if (entries.fights && !entries._told) delete voices[v]._told;
+      if (entries.fights && !entries._people) delete voices[v]._people;
+    }
     // 1.57.0: a campaign's own motif for a voice (the Raiders Skald's völv, ravens and bones), told once a read like the Norns.
     const motifs = overlay.motifs && typeof overlay.motifs === "object" ? { ...(bank.motifs ?? {}), ...overlay.motifs } : null;
     // 1.73.2: and its wording for a person (they, she or he), line by line.
@@ -941,7 +1038,7 @@ globalThis.Lorekeeper ??= {};
   L.sizeUpHeard = new Set();
   L.sizeUpTimes = new Map();
   L.sizeUpTelling = (key) => { const n = L.sizeUpTimes.get(key) ?? 0; L.sizeUpTimes.set(key, n + 1); return n; };
-  L.voicedLines = async (gather, { actor = null, seed = "", max = Infinity, t = (k) => k, extra = [], moment = null, band = undefined, fight = false, name = "", masked = false, tokenName = null, told = undefined, used = L.sizeUpHeard, person: whoNow = undefined, foe = false } = {}) => {
+  L.voicedLines = async (gather, { actor = null, seed = "", max = Infinity, t = (k) => k, extra = [], moment = null, band = undefined, fight = false, name = "", masked = false, tokenName = null, told = undefined, used = L.sizeUpHeard, person: whoNow = undefined, foe = false, personal = !fight && !foe, room = Infinity } = {}) => {
     if (L.setting?.("sizeUpVoice") === false) return null;
     const bank = await L.loadVoiceBank();
     if (!bank) return null;
@@ -979,7 +1076,7 @@ globalThis.Lorekeeper ??= {};
     const bloodless = L.voiceBloodless({ type: actor?.system?.details?.type?.value, name: name || actor?.name, ghost });
     const coat = ghost ? L.ghostCoat() : L.voiceCoat({ name: name || actor?.name, kind, type: actor?.system?.details?.type?.value, fly: Number(mv.fly) || 0, swim: Number(mv.swim) || 0, walk: mv.walk === undefined ? 30 : Number(mv.walk) || 0 });
     const voice = pick.own ? L.ownSizeUpVoice(pick.own, bank) : pick.id;
-    const person = whoNow !== undefined ? whoNow : L.voicePerson(actor, { opener: found, openerTold: opener.length > 0, disguised: L.openerDisguised({ masked, tokenName, actorName: actor?.name ?? name }) }), twins = person ? bank.people?.[pick.id] ?? null : null;
+    const person = whoNow !== undefined ? whoNow : L.voicePerson(actor, { opener: found, openerTold: opener.length > 0, disguised: L.openerDisguised({ masked, tokenName, actorName: actor?.name ?? name }), shown: masked ? "" : tokenName ?? "" }), twins = person ? bank.people?.[pick.id] ?? null : null;
     const legless = L.voiceLegless({ name: name || actor?.name, kind, walk: mv.walk === undefined ? 30 : Number(mv.walk) || 0, swim: Number(mv.swim) || 0 });
     // 1.76.0: a ghost, a flying skull or an animated broom has no wings either, hover or no.
     const wingless = L.voiceWingless({ hover: mv.hover, name: name || actor?.name }) || ghost || (["undead", "construct"].includes(kind) && !WINGED_NAME.test(name || actor?.name || "") && !feats.some((n) => /\b(?:flyby|dive|wing)/i.test(String(n ?? ""))));
@@ -988,8 +1085,8 @@ globalThis.Lorekeeper ??= {};
     const sunproof = kind === "undead" && !feats.some((n) => /\bsun|\blight sensitivity|\bvampire weakness/i.test(String(n ?? "")));
     let world = null;
     try { world = L.campaignNow?.() ?? null; } catch { world = null; }
-    const read = L.voicedRead(facts, { bank, voice, kind, seed, band, moment, opener, fight, brief: pick.much === "brief", used, coat, wingless, ghost, bloodless, world, name: name || actor?.name || "", kin: actor?.system?.details?.type?.value ?? "", person, legless, holy, sunproof,
-      plain: (f) => (f.plain ?? (f.key ? (twins?.[t(f.key)] ? fill(L.personLine(t(f.key), person, twins), f.words ?? {}) : t(f.key, f.words)) : "")) });
+    const read = L.voicedReadWithin(facts, { bank, voice, kind, seed, band, moment, opener, fight, brief: pick.much === "brief", used, coat, wingless, ghost, bloodless, world, name: name || actor?.name || "", kin: actor?.system?.details?.type?.value ?? "", person, legless, holy, sunproof, told: personal, lone: foe,
+      plain: (f) => (f.plain ?? (f.key ? (twins?.[t(f.key)] ? fill(L.personLine(t(f.key), person, twins), f.words ?? {}) : t(f.key, f.words)) : "")) }, room);
     if (!read.lines.length) return null;
     // The line of how sure the roll is (0.170.0) steps aside when the whisper opens with the campaign's or a hero's own line.
     if (read.sure) Object.defineProperty(read.lines, "sure", { value: read.sure });

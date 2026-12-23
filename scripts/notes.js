@@ -423,7 +423,7 @@ globalThis.Lorekeeper ??= {};
   const titled = (n) => { const w = clean(n, 120).split(/,| of the /i)[0].trim().split(/\s+/); return w.length >= 3 && TITLE.test(w[0]) ? [`${w[0]} ${w.at(-1)}`] : []; };
   const surnameOf = (n) => { const w = clean(n, 120).split(/,| of the /i)[0].trim().split(/\s+/); return w.length >= 2 && w.at(-1).length >= 4 && !TITLE.test(w.at(-1)) ? w.at(-1) : null; };
   /**
-   * Two words one letter apart (a transcription's "Ragnar" for Hagen, "Dracnar" for Torvin, "Leaf" for Leif); two letters when
+   * Two words one letter apart (a transcription's "Ragnar" for Hagen, "Dracnar" for Torvin, "Leaf" for Erling); two letters when
    * both are six letters or more (0.72.0, the GM: the book's "Mirgal", not the notes' "Miragol").
    */
   const nearly = (a, b) => {
@@ -465,7 +465,7 @@ globalThis.Lorekeeper ??= {};
         if (!hits.some((h) => h.id === p.id)) hits.push({ id: p.id, at: s, end: e });
       }
     }
-    // Two capitalised words, each the word of a two-word name or one letter from it (0.70.0: "Leaf Luda" for Leif Luta, which
+    // Two capitalised words, each the word of a two-word name or one letter from it (0.70.0: "Leaf Luda" for Erling Luta, which
     // one word at a time read as Luta the goddess): marked, and read before any one-word guess.
     const pairs = people.flatMap((p) => p.names.map((n) => n.split(/\s+/)).filter((w) => w.length === 2 && w.every((x) => x.length >= 4 && !TITLE.test(x))).map((w) => ({ p, w })));
     const same = (a, b) => plainName(a).toLowerCase() === plainName(b).toLowerCase();

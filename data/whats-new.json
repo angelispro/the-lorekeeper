@@ -2,6 +2,34 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.82.0",
+      "items": [
+        {
+          "id": "tells-in-the-voice",
+          "text": "Tells are told in the voice too. An Insight read of a person now opens each tell in the voice's own words, sure or unsure as the roll was, and in about two reads of three adds one remark on what was noticed: \"The hands are honest for longer than the mouth. I learned that at bedsides.\" A misread is told like any other, so nothing on the card gives it away. Set a voice to Brief for the tell alone.",
+          "show": "sizeUpVoices",
+          "group": "sizeup"
+        },
+        {
+          "id": "one-word-for-them",
+          "text": "A person is he, she or they the same way on every card: talking, in a fight, and in what is known of their kind. No voice calls a person \"it\" in a fight any more, and a second bandit's card is headed with their own name instead of the first one's.",
+          "show": "sizeUpVoices",
+          "group": "sizeup"
+        }
+      ]
+    },
+    {
+      "version": "1.81.0",
+      "items": [
+        {
+          "id": "tellers-own-lines",
+          "text": "The voice that tells a Size Up now has a life of its own. In about two reads of three, one thing the hero sees comes with a memory or an opinion: \"It sees in the dark. I put out my lantern to hide from one once; I was young, and quickly corrected.\" One a read, never twice in a session, and none names anyone or anywhere from your campaign. Set a voice to Brief for the facts alone.",
+          "show": "sizeUpVoices",
+          "group": "sizeup"
+        }
+      ]
+    },
+    {
       "version": "1.80.0",
       "items": [
         {

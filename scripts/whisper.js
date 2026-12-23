@@ -48,7 +48,7 @@ globalThis.Lorekeeper ??= {};
     if (tiers) parts.push(`<div class="lk-tiers">${L.BANDS.map((b) => `<span class="lk-tier lk-tier-${b} ${tiers[b]}" title="${L.escape(tr(`LOREKEEPER.Tier.State.${tiers[b] === "earned" ? "earnedNow" : tiers[b]}`))}"><i>${tiers[b] === "locked" ? "◇" : "◆"}</i>${L.escape(tr(`LOREKEEPER.Tier.${b}`))}</span>`).join("")}</div>`);
     // What the reader saw for themselves comes before what they remember.
     // 1.47.0: with more than one Size Up voice on, a small line names who tells it.
-    if (lead?.length && toldBy) parts.push(`<p class="lk-told-by">${L.escape(tr("LOREKEEPER.SizeLib.ToldBy", { name: toldBy }))}</p>`);
+    if ((lead?.length || extra?.length) && toldBy) parts.push(`<p class="lk-told-by">${L.escape(tr("LOREKEEPER.SizeLib.ToldBy", { name: toldBy }))}</p>`);
     if (lead?.length) parts.push(`<ul class="lk-observed">${lead.map((l) => `<li>${L.escape(l)}</li>`).join("")}</ul>`);
     // A size-up names its bands in plain words ("What the folk say"); other whispers keep the Skald's heading.
     const heading = (band) => (plain ? bandHead(band) : tr("LOREKEEPER.Whisper.HeadingTier", { subject: subjectName, tier: bandHead(band) }));
@@ -146,9 +146,10 @@ globalThis.Lorekeeper ??= {};
       // 1.47.0: who tells it stays with the lines however they were cut.
       if (toldBy && Array.isArray(lead) && !Object.hasOwn(lead, "toldBy")) Object.defineProperty(lead, "toldBy", { value: toldBy });
       // The record's name, so a masked subject is whispered under its alias.
-      const subjectName = record.subjects[subject.key]?.name || subject.name;
+      const subjectName = L.cardName(subject, record.subjects[subject.key]);
       // A short read shows only what it was given to show; the record, the page and the slip keep the whole text.
       const showBands = shown ? L.BANDS.filter((b) => shown[b]?.length).map((band) => ({ band, texts: shown[band] })) : sent.map((band) => ({ band, texts: texts[band] }));
+      if (subject.saidAs) for (const b of showBands) b.texts = b.texts.map((x) => L.kindSaidAs(x, subject.saidAs));
       // A private tier is not on the party's page yet: no link to it, and a word that it is theirs alone.
       // The face's head (0.96.0, D1): its portrait as the players see it, the deepest band sent, that band's clues known of all.
       const entry = record.subjects[subject.key];
@@ -166,7 +167,7 @@ globalThis.Lorekeeper ??= {};
     if (page && L.setting("popup") && !privateTo) {
       const users = mode === "public" ? activePlayerIds() : userIds;
       // The player gets a slip of what was just learned beside the chat, not the whole Lore journal; the full page is one press away.
-      if (users.length) L.showSlip({ page, name: record.subjects[subject.key]?.name || subject.name, img: record.subjects[subject.key]?.img ?? null, bands: sent.map((band) => ({ band, texts: texts[band] })), tiers, users, notes });
+      if (users.length) L.showSlip({ page, name: L.cardName(subject, record.subjects[subject.key]), img: record.subjects[subject.key]?.img ?? null, bands: sent.map((band) => ({ band, texts: texts[band] })), tiers, users, notes });
     }
     // Ties a good read can turn up (1.7.0, the owner's pick 2B): the GM is offered this face's untold ties; nothing goes out by itself.
     if (row && how !== "told" && (sent.includes("learned") || sent.includes("secret"))) {

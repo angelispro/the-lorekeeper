@@ -502,6 +502,18 @@ globalThis.Lorekeeper ??= {};
   };
   /** The GM's side: a flagged roll becomes a glimpse, whispered to the roller, the row taken off the card. */
   /** The tally for the pips beside a token, when this read turned a new clue for its reader. */
+  /**
+   * 1.82.0: a person's page, with she, he or they settled as a fight's read settles it (found live: Vemund was "he" to Insight and
+   * "they" in the fight). Someone under another name keeps the words the GM wrote for them, where there are any.
+   */
+  const saidAs = async ({ tokenDoc, actor, subject, entry, persona, sections }) => {
+    const masked = !!entry?.mask?.masked && !entry.mask.revealed, own = L.ownReadLines(sections);
+    const disguised = !!L.openerDisguised?.({ masked, tokenName: tokenDoc.name, actorName: actor?.name });
+    if (disguised && own && !(persona && !persona.face)) return sections;
+    const who = await L.personNow?.(actor, { people: (subject.kind ?? "People") === "People" || entry?.kind === "People", disguised, shown: masked ? entry.name : tokenDoc.name, persona, page: sections });
+    if (subject.rolled) subject.saidAs = who ?? null;
+    return L.sectionsSaidAs(sections, who ?? null);
+  };
   const clueGained = (before, key, viewerId) => {
     if (!L.clueModeOn()) return null;
     const was = before ? L.clueCount(before, { viewerId }) : null, now = L.clueCount(L.getRecord().subjects?.[key], { viewerId });
@@ -562,7 +574,7 @@ globalThis.Lorekeeper ??= {};
       await L.serial(async () => { await L.saveRecord(L.stampFightBonus(L.getRecord(), fightNow.id, characterKey, fightNow.round, { live: (game.combats?.contents ?? []).map((c) => c.id) })); });
     }
     // 1.27.0: a natural 1 throws the reader off this creature (Misjudged), told in a box at the foot of whatever card goes out.
-    const misNote = await misjudgeNow({ message, row, character, tokenDoc, foeName: entry?.name || subject.name, combat: fightNow, flag,
+    const misNote = await misjudgeNow({ message, row, character, tokenDoc, foeName: L.cardName(subject, entry), combat: fightNow, flag,
       // 1.78.0: "against it" for a creature, "against them" for a person.
       creature: subject.kind !== "People" && entry?.kind !== "People" });
     // A mystery: what the eye sees, and no tale of it; nothing learned, nothing kept, no edge.
@@ -570,7 +582,7 @@ globalThis.Lorekeeper ??= {};
       const lvl = Number(character?.system?.details?.level ?? 0) || null;
       const dw = L.dangerWord(actor.system?.details?.cr ?? null, lvl);
       const lk = flag.look || L.creatureLook(actor, { labels: labels(), t });
-      const nm = entry?.name || subject.name;
+      const nm = L.cardName(subject, entry);
       const intro = dw ? t("LOREKEEPER.Glimpse.IntroDanger", { name: nm, look: lk, danger: t(`LOREKEEPER.Danger.${dw}`) }) : t("LOREKEEPER.Glimpse.Intro", { name: nm, look: lk });
       const seenNow = L.observeLines(actor, { band: null, t, facts: L.factConfig(L.setting("sizeUpFacts") ?? {}) });
       // 0.175.0 (audit): what the eye saw is kept as privately as the read is.
@@ -619,7 +631,7 @@ globalThis.Lorekeeper ??= {};
       const persona = L.personaOf?.(tokenDoc);
       const personaRead = !!persona && !persona.face;
       const faceBook = personaRead ? null : L.profileFor?.(await L.readyProfileBook?.(), [...(subject.names ?? []), subject.name, entry?.name]);
-      const faceSections = L.withGlance(L.socialSectionsFor(tokenDoc, () => L.pageSections?.(subject.key) ?? {}), faceBook?.profile);
+      const faceSections = await saidAs({ tokenDoc, actor, subject, entry, persona, sections: L.withGlance(L.socialSectionsFor(tokenDoc, () => L.pageSections?.(subject.key) ?? {}), faceBook?.profile) });
       let read = L.socialRead(faceSections, { t });
       // No profile: their aspects, rolled now and the same on every read (0.115.0, 32B).
       const aspectUse = !read && !personaRead && L.setting("aspectsOn") !== false && (subject.kind ?? "People") === "People" ? L.aspectsFor({ tokenDoc, key: subject.key, claim: true }) : null;
@@ -649,7 +661,9 @@ globalThis.Lorekeeper ??= {};
         const band = L.earnedBand({ total, skill: row.skill, natural: "ins", dcs }).band;
         // Said as the reader says it (25A, 27B), the mood the GM set first (28A).
         const plainBands = band ? Object.fromEntries(L.BANDS.slice(0, L.BANDS.indexOf(band) + 1).map((b) => [b, L.socialLines(L.getRecord(), { [b]: read[b] ?? [] }, b)])) : {};
-        const said = L.sayClues(plainBands, { total, dcs, skill: "ins", seed: subject.key, t });
+        // 1.82.0: in the voice drawn for the read, as a Size Up is: its own words before a tell, and one remark of the teller's.
+        const teller = await L.tellVoice?.({ name: actor?.name ?? "" }) ?? null;
+        const said = L.sayClues(plainBands, { total, dcs, skill: "ins", seed: subject.rolled ? `${subject.key}|${tokenDoc.id}` : subject.key, t, frames: teller?.frames ?? null });
         // A Glance is what is plainly there: "Perhaps:" in front of it only gets in the way.
         if ((faceSections.Glance || composed) && said.common) said.common = plainBands.common;
         const shown = personaRead || aspectUse?.home === "token" ? tokenDoc.name : (entry?.name || subject.name);
@@ -677,6 +691,7 @@ globalThis.Lorekeeper ??= {};
         const looksNow = flag.reroll ? 0 : looksOnFace ? Math.max(L.looksOf(entry, characterKey), Number((tokenDoc.flags ?? tokenDoc._source?.flags)?.[L.ID]?.looks?.[character.id]) || 0) : Number((tokenDoc.flags ?? tokenDoc._source?.flags)?.[L.ID]?.looks?.[character.id]) || 0;
         // The action's Social read (1.27.0): one deeper detail, as a second look would tell.
         const looks = looksNow + (flag.action ? 1 : 0);
+        let again = false;
         if (band) {
           const pool = [...(composed?.more ?? [])];
           const pick = (key, salt) => { const all = String(t(key)).split("|").map((x) => x.trim()).filter(Boolean); return all[(looks + salt) % all.length] ?? ""; };
@@ -684,17 +699,28 @@ globalThis.Lorekeeper ??= {};
           if (looks > 0) {
             const next = composed ? pool[looks - 1] : !aspectUse && !personaRead && L.setting("aspectsOn") !== false
               ? L.sheetDetail(traits, { name: entry?.name || subject.name, seed: `${subject.key}|again${looks}`, tone: L.openerSetNow?.() ?? "plain", against: [...["Glance", "Emotions", "Tells", "Heart", "Persona"].map((k) => faceSections[k] ?? ""), ...(read.common ?? [])].join(" "), t }) : "";
-            if (next) lines.push(`${pick("LOREKEEPER.Again.Lead", 1)} ${next}`);
+            if (next) { lines.push(`${pick("LOREKEEPER.Again.Lead", 1)} ${next}`); again = true; }
           }
         }
+        // 1.82.0: a mood, a wound or a want is written "they" for anyone: said here in this one's word.
+        for (let i = 0; i < lines.length; i++) if ([mood, intent, memory, ...wounds].includes(lines[i])) lines[i] = L.lineSaidAs(lines[i], faceSections);
         // A bad roll misleads (0.180.0): missing the first band badly, the reader is sure of a mood that is
         // not there. Told as any read is, never kept; the GM is told it was false.
         // 0.184.0 : the mistake may be their mood, what they want of the party, or how they stand toward it.
         const misread = !band && L.setting("misreads") !== false && L.isMisread(total, dcs)
           ? L.misreadOf({ mood: moodOf(tokenDoc), intent: intentOf(tokenDoc), toward: personaRead || !entry ? null : L.standingWord(entry.standing), seed: `${tokenDoc.id}|${character.id}` }) : null;
-        const misreadSaid = !misread ? "" : misread.kind === "intent" ? L.intentLine(misread.value, "common", { name: shown, t })
-          : misread.kind === "toward" ? t(`LOREKEEPER.Intent.Toward.${misread.value}`, { name: shown }) : L.moodLine(misread.value, "common", { name: shown, t });
+        const misreadSaid = !misread ? "" : L.lineSaidAs(misread.kind === "intent" ? L.intentLine(misread.value, "common", { name: shown, t })
+          : misread.kind === "toward" ? t(`LOREKEEPER.Intent.Toward.${misread.value}`, { name: shown }) : L.moodLine(misread.value, "common", { name: shown, t }), faceSections);
         if (misread) lines.splice(0, lines.length, ...[misreadSaid].filter(Boolean));
+        // 1.82.0: the teller's remark, on the line it is about. A misread gets one as a true read does: nothing on the card may say it was false.
+        if (teller) {
+          const kinds = misread ? (misreadSaid ? ["look"] : ["missed"]) : band ? [...L.BANDS.filter((b) => said[b]?.length).map((b) => L.TELL_KINDS[b]), ...(again ? ["again"] : [])] : ["missed"];
+          const remark = L.tellRemark(teller.v, kinds, { seed: `${subject.key}|${tokenDoc.id}|${character.id}|${looks}`, used: L.sizeUpHeard });
+          const about = remark && (misread ? lines[0] : remark.kind === "again" ? lines.at(-1) : said[L.BANDS.find((b) => L.TELL_KINDS[b] === remark.kind)]?.at(-1));
+          const at = about ? lines.lastIndexOf(about) : -1;
+          if (remark) { if (at >= 0) lines[at] = `${lines[at]} ${remark.line}`; else lines.push(remark.line); }
+          if (teller.toldBy && lines.length) Object.defineProperty(lines, "toldBy", { value: teller.toldBy });
+        }
         // A good read corrects a misread (0.187.0): what this character was wrongly told of them is kept until
         // they read them well, and that read opens by saying so.
         const tokenMis = (tokenDoc.flags ?? tokenDoc._source?.flags)?.[L.ID]?.misreads?.[character.id] ?? null;
@@ -702,7 +728,7 @@ globalThis.Lorekeeper ??= {};
         const corrected = band && wasWrong ? L.correctionLine(wasWrong, { name: shown, t }) : "";
         if (corrected) lines.unshift(corrected);
         const misChanged = !!misread || (!!band && !!wasWrong);
-        let intro = t(band || (misread && lines.length) ? "LOREKEEPER.Social.Lead" : "LOREKEEPER.Social.Nothing", { name: shown });
+        let intro = t(band || misreadSaid ? "LOREKEEPER.Social.Lead" : "LOREKEEPER.Social.Nothing", { name: shown });
         if (fresh) intro = `${t("LOREKEEPER.Glimpse.Fresh", { character: character.name })} ${intro}`;
         intro += homeLine;
         // What the read teaches of their factions (0.54.0): from the Learned DC who they stand with, at the Secret one a feud.
@@ -779,7 +805,7 @@ globalThis.Lorekeeper ??= {};
         readSaved?.();
         if (misChanged && !looksOnFace) await Promise.resolve(tokenDoc.setFlag?.(L.ID, "misreads", { [character.id]: misread ? { kind: misread.kind, value: misread.value } : null })).catch((err) => warn("misreads", err));
         if (band && !flag.reroll && !looksOnFace) await Promise.resolve(tokenDoc.setFlag?.(L.ID, "looks", { ...((tokenDoc.flags ?? {})[L.ID]?.looks ?? {}), [character.id]: looksNow + 1 })).catch((err) => warn("looks", err));
-        if (misread && lines.length) await ChatMessage.create({ content: `<div class="lk-whisper"><p class="lk-opener">${L.escape(misread.kind === "mood" ? t("LOREKEEPER.Misread.GM", { character: character.name, name: shown, mood: t(`LOREKEEPER.Mood.Word.${misread.value}`), by: dcs.common - total })
+        if (misread && misreadSaid) await ChatMessage.create({ content: `<div class="lk-whisper"><p class="lk-opener">${L.escape(misread.kind === "mood" ? t("LOREKEEPER.Misread.GM", { character: character.name, name: shown, mood: t(`LOREKEEPER.Mood.Word.${misread.value}`), by: dcs.common - total })
           : t("LOREKEEPER.Misread.GMSaid", { character: character.name, name: shown, said: misreadSaid, by: dcs.common - total }))}</p></div>`,
           speaker: L.speaker(), whisper: (game.users?.contents ?? []).filter((u) => u.isGM).map((u) => u.id), flags: { [L.ID]: { misread: true } } }).catch((err) => warn("misread", err));
         L.rememberSizeUp?.(L.sizeUpMemory, { actorId: character.id, skill: row.skill, flag, earned: band, at: Date.now() });
@@ -789,7 +815,7 @@ globalThis.Lorekeeper ??= {};
       // A person with nothing written yet: their look, and that they cannot be read yet; never a creature's lore.
       // (A creature read as a person only by its name or its face's kind falls to the ordinary read below, Insight counted natural.)
       if (L.subjectFromToken(tokenDoc).kind === "People") {
-      const shown = entry?.name || subject.name;
+      const shown = L.cardName(subject, entry);
       const lk = flag.look || L.creatureLook(actor, { labels: labels(), t });
       await L.sendLook({ subject, intro: t("LOREKEEPER.Social.Unread", { name: shown, look: lk }), skill: row.skill, userIds: [row.userId], bare: true, withHeld: false, notes: misNote });
       await L.serial(async () => { await L.saveRecord(L.stampSizeUp(L.getRecord(), subject.key, characterKey, new Date().toISOString())); });
@@ -860,15 +886,18 @@ globalThis.Lorekeeper ??= {};
     // 1.73.2: a person is told as they, she or he in a voice that has the words (a campaign's own); a face kept under People is one whatever its sheet says.
     const isPerson = subject.kind === "People" || entry?.kind === "People";
     const hiddenNow = !!entry?.mask?.masked && !entry.mask.revealed;
-    const person = (await L.personNow?.(actor, { people: isPerson, openerTold: !combat, disguised: L.openerDisguised?.({ masked: hiddenNow, tokenName: tokenDoc.name, actorName: actor?.name }) })) ?? null;
+    const person = (await L.personNow?.(actor, { people: isPerson, openerTold: !combat, disguised: L.openerDisguised?.({ masked: hiddenNow, tokenName: tokenDoc.name, actorName: actor?.name }),
+      shown: hiddenNow ? entry.name : tokenDoc.name, persona: L.personaOf?.(tokenDoc) ?? null, page: L.pageSections?.(subject.key) ?? null })) ?? null;
+    if (subject.rolled) subject.saidAs = person;
     const say = (await L.personWords?.(person, told?.minds ?? null)) ?? ((x) => x);
     const calmSaid = calm && L.setting("sizeUpVoice") !== false ? L.calmLines?.(await L.loadVoiceBank?.(), told?.minds ?? L.voiceNameNow?.() ?? "plain", calm, seedNow, actor?.name ?? "") ?? [] : [];
     const lead = calm ? [...calmSaid.map(say), ...L.observeLines(actor, { band: glimpse.band, t, facts }).map((x) => L.personPlain?.(x, person) ?? x)] : (await L.voicedLines?.((w) => L.observeLines(actor, { band: glimpse.band, t: w, facts }), { actor, seed: seedNow, max: combat && !flag.action ? 2 : Infinity, t,
       extra: around.extra, moment: around.moment, band: glimpse.band ?? null, fight: !!combat, person, name: actor?.name, masked: !!entry?.mask?.masked && !entry.mask.revealed, tokenName: tokenDoc.name, told }))
       ?? L.observeLines(actor, { band: glimpse.band, t, facts });
     // From Learned: what hurts it, what it shrugs off and ignores, its weakest save, its soft spots, how it fights. Kept under Seen either way; whispered only in a fight.
-    const foe = (await L.voicedLines?.((w) => L.foeContext(actor, { sections, labels: labelsNow, t: w, band: glimpse.band, facts }), { actor, seed: `${seedNow}|foe`, max: combat && !flag.action ? 4 : Infinity, t, told, person, foe: true }))
+    const foe = (await L.voicedLines?.((w) => L.foeContext(actor, { sections, labels: labelsNow, t: w, band: glimpse.band, facts }), { actor, seed: `${seedNow}|foe`, max: combat && !flag.action ? 4 : Infinity, t, told, person, foe: true, personal: !!combat, room: combat && !flag.action ? 3 : Infinity }))
       ?? L.foeContext(actor, { sections, labels: labelsNow, t, band: glimpse.band, facts });
+    // 1.81.0: the teller's own line, one a read: in a fight on the weak spots (the short read keeps one line of the rest), else on what is seen.
     // Weak spots out of a fight too, when the GM chose so (0.101.0); by default only a fight read whispers them.
     let send = { lead, extra: !combat && L.setting("sizeUpFightOnly") === false ? [...foe] : [], shown: null };
     // The action's Combat read (1.27.0) tells them out of a fight as well.
@@ -904,9 +933,9 @@ globalThis.Lorekeeper ??= {};
       send = { lead: [...fightWounds, ...short.lead], extra: [...short.foe], shown: short.shown };
       seenTold = [...short.lead, ...short.foe];
       // No edge against a body: there is nothing left to fight.
-      if (glimpse.band === "secret" && !L.isBody(actor)) send.extra.push(...(await grantEdge({ character, tokenDoc, combat, foeName: entry?.name || subject.name, foeKey: subject.key })));
+      if (glimpse.band === "secret" && !L.isBody(actor)) send.extra.push(...(await grantEdge({ character, tokenDoc, combat, foeName: L.cardName(subject, entry), foeKey: subject.key })));
       // 1.54.0: Hunters gives the reader +1d4 on their next attack against it, by itself.
-      else if (glimpse.band === "learned" && !L.isBody(actor)) send.extra.push(...(await grantSharp({ character, tokenDoc, combat, foeName: entry?.name || subject.name, foeKey: subject.key })));
+      else if (glimpse.band === "learned" && !L.isBody(actor)) send.extra.push(...(await grantSharp({ character, tokenDoc, combat, foeName: L.cardName(subject, entry), foeKey: subject.key })));
     }
     // 1.47.0: who tells it rides the lines the card shows, however they were cut.
     if (lead?.toldBy && Array.isArray(send.lead) && !Object.hasOwn(send.lead, "toldBy")) Object.defineProperty(send.lead, "toldBy", { value: lead.toldBy });
@@ -945,7 +974,7 @@ globalThis.Lorekeeper ??= {};
       if (seenTold.length && rec.subjects?.[subject.key]) { rec = L.addSeen(rec, subject.key, seenTold, { privateTo }); seenKept = true; }
       if (tags.length) rec = L.stampFightNotes(rec, subject.key, { combatId: combat.id, tags, by: character.name, privateTo, band: glimpse.band ?? null });
       if (combat) {
-        rec = L.addBefellEntry(rec, subject, { text: t("LOREKEEPER.Fight.Befell", { character: character.name, foe: entry?.name || subject.name }), at: stampNow.at, gameDate: stampNow.gameDate, by: game.user?.id ?? null });
+        rec = L.addBefellEntry(rec, subject, { text: t("LOREKEEPER.Fight.Befell", { character: character.name, foe: L.cardName(subject, entry) }), at: stampNow.at, gameDate: stampNow.gameDate, by: game.user?.id ?? null });
         rec = L.stampRead(rec, subject.key, characterKey, combat.id);
       }
       await L.saveRecord(L.stampSizeUp(rec, subject.key, characterKey, new Date().toISOString()));
@@ -1995,9 +2024,9 @@ globalThis.Lorekeeper ??= {};
     const entry = record.subjects[subject.key] ?? null;
     // What the party already holds, as this reader may see it: a tier another player keeps privately stays theirs (0.47.1).
     const held = withHeld ? (L.heldBands(record, subject.key, { viewerId: userIds.length === 1 ? userIds[0] : null }).includes("common") ? (entry?.bands?.common?.text ?? []) : []) : [];
-    const subjectName = entry?.name || subject.name;
+    const subjectName = L.cardName(subject, entry);
     const skillName = CONFIG.DND5E?.skills?.[skill]?.label ? game.i18n.localize(CONFIG.DND5E.skills[skill].label) : skill;
-    const bands = held.length ? [{ band: "common", texts: held }] : [];
+    const bands = held.length ? [{ band: "common", texts: held.map((x) => L.kindSaidAs(x, subject.saidAs)) }] : [];
     const page = link ? L.subjectPage(L.loreJournal(), subject.key) : null;
     // Factions learned privately (review, 0.54.0): the word that they are the reader's alone, and Share on the whisper.
     const mineOnly = privateTo && (notes.length || share) ? [...notes, `<p class="lk-private">${L.escape(t("LOREKEEPER.Share.Private"))}</p>`] : notes;
@@ -2008,7 +2037,7 @@ globalThis.Lorekeeper ??= {};
       const count = deepest ? L.clueCount?.(entry, { viewerId: userIds.length === 1 ? userIds[0] : null })?.per?.find((x) => x.band === deepest) ?? null : null;
       face = { name: subjectName, img: L.faceArt?.(subject.key, { isGM: false }) ?? null, band: deepest, known: count?.known ?? 0, total: count?.total ?? 0, ...look };
     }
-    const content = L.whisperHtml({ kind: subject.kind ?? entry?.kind ?? "People", words: L.bandWordsNow?.() ?? null, face, subjectName, bands, opener: null, pageUuid: page?.uuid ?? null, intro: `${intro} ${held.length || extra?.length || lead?.length || notes?.length || bare ? "" : t("LOREKEEPER.Glimpse.Nothing", { skill: skillName })}`.trim(), lead, extra, notes: mineOnly, plain, tiers, toldBy: lead?.toldBy ?? null, t });
+    const content = L.whisperHtml({ kind: subject.kind ?? entry?.kind ?? "People", words: L.bandWordsNow?.() ?? null, face, subjectName, bands, opener: null, pageUuid: page?.uuid ?? null, intro: `${intro} ${held.length || extra?.length || lead?.length || notes?.length || bare ? "" : t("LOREKEEPER.Glimpse.Nothing", { skill: skillName })}`.trim(), lead, extra, notes: mineOnly, plain, tiers, toldBy: lead?.toldBy ?? extra?.toldBy ?? null, t });
     const gmIds = (game.users?.contents ?? []).filter((u) => u.isGM).map((u) => u.id);
     // `share` is the stamp of a read kept privately after this goes out (0.127.0, review): Share is drawn until the save lands.
     const flags = { glimpse: true, ...(privateTo && (notes.length || share) ? { reveal: { key: subject.key, bands: [], privateTo, ...(share ? { reads: share } : {}) } } : {}) };
@@ -2195,8 +2224,11 @@ globalThis.Lorekeeper ??= {};
     const near = L.setting("aspectsTie") !== false ? facesNear(key, tokenDoc) : [];
     const aspects = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, L.tieAspect(v, (role) => L.faceForRole(role, near)?.name ?? null)]));
     const shown = name ?? (home === "token" ? tokenDoc?.name : L.getRecord().subjects?.[key]?.name) ?? "";
+    // 1.82.0: she, he or they as every read of them says it, so what the GM pins agrees.
+    const masked = !!entryNow?.mask?.masked && !entryNow.mask.revealed;
+    const who = actor && !given ? L.voicePerson?.(actor, { people: true, shown, persona: L.personaOf?.(tokenDoc) ?? null, disguised: masked || (!!tokenDoc && !!L.openerDisguised?.({ tokenName: tokenDoc.name, actorName: actor.name })) }) ?? null : null;
     // Kept as Tells and Heart, the read is the composed one without the moment (0.162.0): a page never says "it is late".
-    const base = L.setting("momentReads") !== false ? L.composeRead({ name: shown, aspects, traits, seed, t }) : null;
+    const base = L.setting("momentReads") !== false ? L.composeRead({ name: shown, aspects, traits, seed, t, sections: L.sectionsSaidAs({}, who) }) : null;
     return { home, key, seed, tokenId: tokenDoc?.id ?? null, sceneId: tokenDoc?.parent?.id ?? null, state: st, raw, aspects, traits, read: base ?? L.aspectRead(aspects, { name: shown, seed, t }) };
   };
   /** Tells and Heart from aspects, as written to a page: how they look and their Tells together, then their Heart. */
@@ -2509,7 +2541,7 @@ globalThis.Lorekeeper ??= {};
     const persona = L.personaOf?.(tokenDoc);
     const personaRead = !!persona && !persona.face;
     const faceBook = personaRead ? null : L.profileFor?.(await L.readyProfileBook?.(), [...(subject.names ?? []), subject.name, entry?.name]);
-    const sections = L.withGlance(L.socialSectionsFor(tokenDoc, () => L.pageSections?.(subject.key) ?? {}), faceBook?.profile);
+    const sections = await saidAs({ tokenDoc, actor, subject, entry, persona, sections: L.withGlance(L.socialSectionsFor(tokenDoc, () => L.pageSections?.(subject.key) ?? {}), faceBook?.profile) });
     let read = L.socialRead(sections, { t });
     const ownLines = !!read;
     const aspectsOn = L.setting("aspectsOn") !== false;

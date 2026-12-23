@@ -128,7 +128,7 @@ globalThis.Lorekeeper ??= {};
     const d = new Date(iso);
     return Number.isNaN(d.getTime()) ? String(iso ?? "") : d.toLocaleDateString();
   };
-  /** "Leif", "Leif and Astrid", "Leif, Astrid and Bjorn". */
+  /** "Erling", "Erling and Astrid", "Erling, Astrid and Bjorn". */
   L.partyWords = (names, and = "and") => {
     const list = (names ?? []).filter(Boolean);
     if (list.length <= 1) return list[0] ?? "";
@@ -276,7 +276,7 @@ globalThis.Lorekeeper ??= {};
     const own = scene && typeof L.placeName === "function" && L.placeName(scene) !== scene ? [[scene, L.placeName(scene)]] : [];
     for (const [from, to] of places ?? own) if (out.includes(from)) out = out.split(from).join(to);
     if (label) out = out.replace(new RegExp(`,\\s*${escRe(label)}(?=[;.,]|$)`, "g"), "");
-    // 1.36.1 (a night's rehearsal: "Leif Luta were there"): a meeting line kept before then, with one hero, reads "was there".
+    // 1.36.1 (a night's rehearsal: "Erling Luta were there"): a meeting line kept before then, with one hero, reads "was there".
     out = out.replace(/; ([^;,]+?) were there\./g, (found, who) => (!/\sand\s/.test(who) && (roster ?? []).some((n) => L.normName(n) === L.normName(who)) ? `; ${who} was there.` : found));
     return out;
   };
@@ -285,7 +285,7 @@ globalThis.Lorekeeper ??= {};
   /** The What befell line for a meeting, in the Skald's voice. */
   L.meetingLine = (meeting, t) => {
     const data = { scene: meeting.scene ?? "", date: meeting.gameDate || localDate(meeting.at), party: L.partyWords(meeting.party) };
-    // 1.36.1: one hero "was there" (a night's rehearsal read "Leif Luta were there"); fought's "stood in the line" fits one or many.
+    // 1.36.1: one hero "was there" (a night's rehearsal read "Erling Luta were there"); fought's "stood in the line" fits one or many.
     const how = meeting.how || "marked";
     const one = (meeting.party ?? []).filter(Boolean).length === 1 && (how === "marked" || how === "spoke");
     const key = one ? (how === "spoke" ? "LOREKEEPER.Met.spokeOne" : "LOREKEEPER.Met.markedOne") : `LOREKEEPER.Met.${how}${data.party ? "" : "Alone"}`;

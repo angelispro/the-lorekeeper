@@ -350,8 +350,8 @@ globalThis.Lorekeeper ??= {};
   };
 
   /**
-   * Every record under the name its actor has now: the kill tally keeps a token's name ("Leif"), the ledger and harvests
-   * the actor's ("Leif Luta"), so one hero came out as two. An actor that is gone keeps the name it was kept under.
+   * Every record under the name its actor has now: the kill tally keeps a token's name ("Erling"), the ledger and harvests
+   * the actor's ("Erling Luta"), so one hero came out as two. An actor that is gone keeps the name it was kept under.
    */
   L.sagaCurrentNames = ({ kills = [], events = [], market = [], taken = [] } = {}, nameOf = () => null) => {
     const now = (id, was) => (id ? nameOf(id) ?? was : was);
@@ -433,7 +433,7 @@ globalThis.Lorekeeper ??= {};
         crits ? t(crits > 1 ? "LOREKEEPER.Saga.Deed.CritMany" : "LOREKEEPER.Saga.Deed.Crit", { name }) : "",
         fumbles ? t(fumbles > 1 ? "LOREKEEPER.Saga.Deed.FumbleMany" : "LOREKEEPER.Saga.Deed.Fumble", { name }) : "",
         lows.length ? t(lows.some((d) => d.died) ? "LOREKEEPER.Saga.Deed.Died" : isDown(name) ? (lows.length > 1 ? "LOREKEEPER.Saga.Deed.LowManyDown" : "LOREKEEPER.Saga.Deed.LowDown") : lows.length > 1 ? "LOREKEEPER.Saga.Deed.LowMany" : "LOREKEEPER.Saga.Deed.Low", { name }) : "",
-        // Inspiration given (0.137.0): "Brannoc spent Inspiration so Leif Luta could throw again, and the throw held."
+        // Inspiration given (0.137.0): "Brannoc spent Inspiration so Erling Luta could throw again, and the throw held."
         gifts.length ? L.sagaGiftLine(name, gifts, t) : "",
         sections.harvest ? L.sagaHarvest(mine(events, "byName", name), rng) : "",
         sections.market ? L.sagaMarket(deals, rng, { coin }) : "",
@@ -566,7 +566,7 @@ globalThis.Lorekeeper ??= {};
     const items = L.deedsModel(record, { isGM: false, viewerId: null, characters, foe: FOE }).items
       .filter((x) => within(x.at, since, until) || (x.session && keys.has(x.session)) || keys.has((record?.sessions ?? []).find((s) => s.label && s.label === x.session)?.key))
       .sort((a, b) => ms(a.at) - ms(b.at));
-    // A face the players know fell by its name, a named one told bare in a sentence of its own ("Even Izek fell, at Leif's hand").
+    // A face the players know fell by its name, a named one told bare in a sentence of its own ("Even Izek fell, at Erling's hand").
     const faces = new Set(Object.values(record?.subjects ?? {}).filter((e) => !e?.extra).map((e) => e?.name).filter(Boolean));
     const kills = items.filter((x) => x.kind === "kill").map((x) => ({ by: x.char, byName: x.charName, creature: x.victim && x.victim !== FOE ? x.victim : "", unseen: !x.victim || x.victim === FOE,
       scene: "", kind: "", cause: "", great: x.victim && x.victim !== FOE && faces.has(x.victim) ? "named" : false, at: ms(x.at), day: x.day, deed: true }));
@@ -610,7 +610,7 @@ globalThis.Lorekeeper ??= {};
    */
   L.sagaCleanLine = (text, { names = [] } = {}) => {
     let s = String(text ?? "").replace(/\s+/g, " ").trim();
-    // The notes' shorthand read out (review): "Hagen + Leif → the Far Mead Hall" is "Hagen and Leif went to the Far Mead Hall".
+    // The notes' shorthand read out (review): "Hagen + Erling → the Far Mead Hall" is "Hagen and Erling went to the Far Mead Hall".
     s = s.replace(/\s+\+\s+/g, " and ").replace(/\s*(?:\u2192|->)\s*/g, " went to ");
     const head = /^([^()\u2014\u2013]{1,60}?)\s*\([^)]*\)\s*[\u2014\u2013]\s*(\S.*)$/u.exec(s);
     if (head) {
@@ -705,7 +705,7 @@ globalThis.Lorekeeper ??= {};
   /**
    * The night's dreams as one short paragraph (pure, no Foundry): an opening picked by `seed` (the session), then who dreamt
    * and of what, each hero once in the order they first dreamt, their dreams in order (Astrid dreamt “The Drowned Hall”;
-   * Leif, “A Crown of Salt”.). Titles as written, in quotes. Never a tone or a tier. `short` leaves the opening out. "" with no dreams.
+   * Erling, “A Crown of Salt”.). Titles as written, in quotes. Never a tone or a tier. `short` leaves the opening out. "" with no dreams.
    */
   L.sagaDreams = (records, seed = "", { short = false } = {}) => {
     const list = L.sagaDreamRecords(records);
@@ -929,7 +929,7 @@ globalThis.Lorekeeper ??= {};
     .filter((h) => h.name && (h.points || h.fitted.length || h.rarity || h.newBearer))
     .slice(0, 6);
   /**
-   * What the heirlooms gained in a span, a sentence an heirloom (pure): "Leif's Frostbite Axe gained three spirit
+   * What the heirlooms gained in a span, a sentence an heirloom (pure): "Erling's Frostbite Axe gained three spirit
    * points (felled the Troll; brought Hagen back up), took Keen and became rare." A new bearer opens it: "Frostbite
    * Axe passed to Astrid and gained ...". "" with nothing to tell. `records` from L.sagaHeirloomRecords.
    */

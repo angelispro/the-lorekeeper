@@ -71,7 +71,7 @@ globalThis.Lorekeeper ??= {};
     const rank = (band) => (band ? L.BANDS.indexOf(band) : -1);
     const allWarning = !!selectedRow && rows.some((r) => !r.selected && rank(r.earned.band) < rank(selectedRow.earned.band));
 
-    // 1.51.0 (a rehearsal: the card read "Leif Luta were there" where Previously reads "was"): one name, not a list, was there.
+    // 1.51.0 (a rehearsal: the card read "Erling Luta were there" where Previously reads "was"): one name, not a list, was there.
     const oneThere = (s) => String(s ?? "").replace(/; ([^;,]+?) were there\./g, (found, who) => (/\sand\s|^the\s/i.test(who) ? found : `; ${who} was there.`));
     const befell = [...(entry?.befell ?? [])].sort((a, b) => String(a.at).localeCompare(String(b.at))).map((b) => ({ when: L.dateWords(b, dates), text: oneThere(L.dateText(b.text, b, dates)) }));
     const mark = (s) => ({ key: s.key, name: s.name, kind: t(`LOREKEEPER.Kind.${s.kind}`), img: s.img, distance: s.distance, hidden: s.hidden, selected: s.key === subject?.key });

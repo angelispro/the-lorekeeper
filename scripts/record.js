@@ -1011,7 +1011,7 @@ globalThis.Lorekeeper ??= {};
     return L.toldBetween(record, { since, until, session, isGM: false, viewerId: "\u0000" }).filter((x) => x.kind === "table" && (x.lines ?? []).length)
       .map((x) => ({ id: x.id ?? null, at: x.at ?? null, table: String(x.name ?? ""), text: mask(x.lines.join(" ")), by: String(x.byName ?? "") }));
   };
-  /** One tale as a line: "Leif rolled on Rumours: ..." (or "On Rumours: ..." with no one named). */
+  /** One tale as a line: "Erling rolled on Rumours: ..." (or "On Rumours: ..." with no one named). */
   L.tableTaleLine = (x, t = (k) => k) => t(x.by ? "LOREKEEPER.Tracked.Tale" : "LOREKEEPER.Tracked.TaleNoOne", { who: x.by, table: x.table, text: String(x.text ?? "").trim() });
   /**
    * 1.59.0: the last night's table rolls for the GM's weekly recap, as the players know them: every tale within `hours` of

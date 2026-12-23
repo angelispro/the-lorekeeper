@@ -493,7 +493,7 @@ globalThis.Lorekeeper ??= {};
   // 1.72.0 (the owner: "can it pick the female or male folder from the name too?"): a name the GM types picks the side. The
   // persona tables' own lists first; a name they do not hold, by an ending the campaigns' names share (a guess, kept narrow).
   const SHE_END = /(hild|hildr|run|gerd|gerdr|dis|frid|fridr|veig|borg|laug|gunn|unn|[^aeiou]a|ia|ette|elle|ine|issa)$/i;
-  const HE_END = /(son|ulf|ulfr|olf|olfr|bjorn|björn|mund|vald|ald|ard|mir|ich|vich|ovich|grim|stein|steinn|thor|orm|kell|ketil|leif|rik|ric)$/i;
+  const HE_END = /(son|ulf|ulfr|olf|olfr|bjorn|björn|mund|vald|ald|ard|mir|ich|vich|ovich|grim|stein|steinn|thor|orm|kell|ketil|erling|rik|ric)$/i;
   /** She or he for a first name: the tables' lists, else a narrow guess by its ending; null when neither. */
   L.nameSideOf = (name = "") => {
     const first = String(name ?? "").trim().split(/\s+/)[0] ?? "";

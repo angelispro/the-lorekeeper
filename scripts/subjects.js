@@ -96,7 +96,7 @@ globalThis.Lorekeeper ??= {};
     // A persona the GM made a character (0.45.0) is that character, not its statblock's face; any persona is a person (0.46.0).
     // (A spread token document keeps its flags only in _source.)
     const persona = (t.flags ?? t._source?.flags)?.[L.ID ?? "the-lorekeeper"]?.persona;
-    return { ...s, ...(persona ? { kind: "People" } : {}), ...(persona?.face ? { key: persona.face } : {}), name, names: unique([t.name, a.name, a.prototypeToken?.name]), hidden: !!t.hidden };
+    return { ...s, ...(persona ? { kind: "People" } : {}), ...(persona?.face ? { key: persona.face } : {}), ...(persona && !persona.face ? { rolled: true } : {}), name, names: unique([t.name, a.name, a.prototypeToken?.name]), hidden: !!t.hidden };
   };
 
   /**

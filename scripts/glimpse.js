@@ -1447,14 +1447,15 @@ globalThis.Lorekeeper ??= {};
    * barely made that band, plain in the middle, certain when it beat it by far. Seeded by the face, so a card never uses one
    * frame twice and a re-send reads the same. Only what is shown: the record and The Lore keep the plain lines.
    */
-  L.sayClues = (texts = {}, { total = 0, dcs = L.DEFAULT_DCS, skill = "any", seed = "", t = (k) => k, first = null, teller = L.tellerNow?.() ?? null } = {}) => {
+  L.sayClues = (texts = {}, { total = 0, dcs = L.DEFAULT_DCS, skill = "any", seed = "", t = (k) => k, first = null, frames = null, teller = L.tellerNow?.() ?? null } = {}) => {
     const out = {};
     let used = 0;
     for (const band of L.BANDS) {
       const lines = texts?.[band];
       if (!Array.isArray(lines) || !lines.length) continue;
       const level = L.frameLevel(Number(total) - Number(dcs?.[band] ?? L.DEFAULT_DCS[band]));
-      const pool = L.framesFor(skill, level, { t, teller });
+      // 1.82.0: a Size Up voice telling a person's tells opens them its own way (its `_people.frames`).
+      const pool = frames?.[level]?.length ? frames[level] : L.framesFor(skill, level, { t, teller });
       out[band] = lines.map((line) => {
         // The card's first line may be told by somewhere real (0.112.0, 30B): "In Vallaki they say:".
         const own = used === 0 && typeof first === "function" ? first(level) : null;
@@ -2149,6 +2150,21 @@ globalThis.Lorekeeper ??= {};
   L.ownReadLines = (sections = {}) => ["Glance", "Tells", "Heart"].some((k) => String(sections?.[k] ?? "").trim());
   /** A name told in a read: a plain job as "the guard", anyone's own name as written. */
   const readName = (name) => { const n = String(name ?? "").trim(); return L.roomPlainName?.(n) || (/^\S+$/.test(n) && ROLE_TRAITS.some(([, re]) => re.test(n))) ? `the ${n.toLowerCase()}` : n; };
+  /**
+   * 1.82.0: what is known of a kind, told of one of them who is a she: the books say "he" of an outlaw. Only a line that says he and
+   * never she; shown so, never kept so.
+   */
+  L.kindSaidAs = (text, who = null) => {
+    const x = String(text ?? "");
+    if (who !== "she" || !/\b(?:he|him|his|himself)\b/i.test(x) || /\b(?:she|her|hers)\b/i.test(x)) return x;
+    const as = (w, y) => (/^[A-Z]/.test(w) ? y[0].toUpperCase() + y.slice(1) : y);
+    return x.replace(/\bhis\b(?=\s*(?:[.,;:!?]|$))/gi, (w) => as(w, "hers")).replace(/\b(?:himself|him|his|he)\b/gi, (w) => as(w, { himself: "herself", him: "her", his: "her", he: "she" }[w.toLowerCase()]));
+  };
+  /** 1.82.0: a line kept "they" for anyone (a mood, a wound, what they want of you), in the word the read settled on. */
+  L.lineSaidAs = (text, sections = {}) => {
+    const P = PRONOUNS[sections?.[SAID_AS]] ?? PRONOUNS.they;
+    return P.pron === "they" ? String(text ?? "") : ownPronouns(String(text ?? "").replace(/\bthey (let|answer|stand)\b/g, `${P.pron} $1s`), P);
+  };
   /** An aspect said of this person: "under their breath" becomes "under her breath" for a she. */
   const ownPronouns = (text, P) => (P.pron === "they" ? String(text ?? "") : String(text ?? "").replace(/\bthemselves\b/g, `${P.obj}self`).replace(/\btheirs\b/g, P.pron === "she" ? "hers" : "his").replace(/\btheir\b/g, P.poss).replace(/\bthem\b/g, P.obj).replace(/\bthey are\b/g, `${P.pron} is`).replace(/\bthey\b/g, P.pron));
   /**
@@ -2367,7 +2383,9 @@ globalThis.Lorekeeper ??= {};
     const giveSlot = `give|${m.company ?? ""}${m.mood ?? ""}${m.memory ?? ""}${m.body ? "body" : ""}`;
     const give = mineGives.length ? take(`role.${giveSlot}`, mineGives, seedOf(`${seed}|rolegive`) % mineGives.length) : gives.length ? take(giveSlot, gives, seedOf(`${seed}|${giveSlot}`) % gives.length) : "";
     const feel = feelAs(shapeB ? "pron" : "name");
-    const heart = feel && when && give ? one(`LOREKEEPER.Compose.Heart.${shapeB ? "b" : "a"}`, { feel, When: when, give }) : "";
+    const heart = feel && when && give ? one(`LOREKEEPER.Compose.Heart.${shapeB ? "b" : "a"}`, { feel, When: when, give })
+      // 1.82.0: never "Underneath it all, she is guilty underneath it all".
+      .replace(/^Underneath it all, (.)(?=.*underneath it all)/, (m, c) => c.toUpperCase()) : "";
     // What this read left untold (0.180.0): their smell, what they are fond of, what weighs on them,
     // and their calling's own lines, each a whole sentence, for a second look or a reader who knows the work. Never kept.
     const toldAll = [common.join(" "), learned.join(" "), heart].join(" ");
@@ -2416,8 +2434,18 @@ globalThis.Lorekeeper ??= {};
     const open = persona.filter((s) => !/^(?:only|in truth)\b/i.test(s)).join(" ");
     return { world: world?.[2] ?? "", group: group ? { who: group[1], said: group[2] } : null, only, open, look: persona.find((s) => /^(?:He|She|They)\s+(?:wears?|carr(?:y|ies)|has|have|bears?|keeps?|dress(?:es)?|walks?|speaks?|stands?|smells?)\b/.test(s)) ?? "" };
   };
+  /**
+   * 1.82.0: she, he or they as the read already settled it (L.personNow), carried by the sections themselves, so every line said
+   * from them agrees with the fight's. Never written: it is not a section.
+   */
+  const SAID_AS = Symbol("said as");
+  const PRONOUNS = { she: { pron: "she", obj: "her", poss: "her", s: "s", is: "is" }, he: { pron: "he", obj: "him", poss: "his", s: "s", is: "is" }, they: { pron: "they", obj: "them", poss: "their", s: "", is: "are" } };
+  L.sectionsSaidAs = (sections = {}, who = null) => (PRONOUNS[who] ? { ...(sections ?? {}), [SAID_AS]: who } : sections ?? {});
+  /** The word a page (or, where it says neither, the first name) gives them: "she", "he" or "they". */
+  L.pagePronoun = (sections = {}, name = "") => pronounsOf(sections, name).pron;
   /** She, he or they, by the words their page uses most. */
   const pronounsOf = (sections = {}, name = "") => {
+    if (sections?.[SAID_AS]) return PRONOUNS[sections[SAID_AS]];
     const text = ` ${[sections?.Persona, sections?.Relationships, sections?.Motivations, sections?.Morale].join(" ")} `.toLowerCase();
     const n = (re) => (text.match(re) ?? []).length;
     const she = n(/\b(?:she|her|hers|herself)\b/g), he = n(/\b(?:he|him|his|himself)\b/g);

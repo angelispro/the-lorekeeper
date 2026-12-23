@@ -243,7 +243,7 @@ globalThis.Lorekeeper ??= {};
       + `<div class="lk-draft-actions"><button type="button" class="lk-draft-go" data-action="wrapSaga"><i class="fa-solid fa-book-skull"></i> ${esc(t("LOREKEEPER.WrapUp.ReadSaga"))}</button></div></div>`;
   };
   /**
-   * The wrap-up's story (1.19.3, found live: "passedAt Rockpike Tower", "Dragon.Once", "Leif Lutaa natural twenty"): the saga
+   * The wrap-up's story (1.19.3, found live: "passedAt Rockpike Tower", "Dragon.Once", "Erling Lutaa natural twenty"): the saga
    * page's words with its blocks kept apart. A block that ends with no stop gets one, a heading (a hero's name) a colon, and a
    * space follows each; cut at `max` on a whole word with an ellipsis. Pure.
    */

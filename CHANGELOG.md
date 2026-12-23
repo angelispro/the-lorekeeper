@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.82.0 (public beta)
+
+From 1.80.0, a reload is enough.
+
+- **The voice speaks for itself.** In about two Size Ups of three, one thing on the sheet is told from the teller's own life: "It sees in the dark. I put out my lantern to hide from one once; I was young, and quickly corrected." 580 new lines over the five voices. One a read, never twice in a session; in a fight it is on a weak spot. Set a voice to Brief for the facts alone.
+- **Tells in the voice too.** An Insight read of a person is told by the same voice: its own words before a tell, sure or unsure as the roll was, and in about two reads of three one remark on what was noticed. 255 new lines. A misread is told like any other, and none says whether someone is lying.
+- **He, she or they, the same everywhere.** Someone rolled from a stat block is the same on the Insight card, in the fight and in what is known of their kind. No voice says "it" of a person in a fight any more.
+- **The right name on the card.** The second bandit you read is headed with their own name, not the first bandit's.
+
 ## 1.80.0 (public beta)
 
 From 1.79.0, a reload is enough.

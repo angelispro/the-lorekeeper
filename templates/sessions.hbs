@@ -34,7 +34,7 @@
           {{#each this.moveTo}}<button type="button" role="menuitem" data-action="deedMove" data-refs="{{../refKey}}" data-to="{{this.id}}">{{this.name}}</button>{{/each}}{{/if}}
         </span>{{/if}}
       </span>{{/if}}
-      {{!-- One span, so a fixable row's flex never splits "Leif Luta, Guard" at its comma (0.85.1, seen live). --}}
+      {{!-- One span, so a fixable row's flex never splits "Erling Luta, Guard" at its comma (0.85.1, seen live). --}}
       <span class="lk-deed-main"><span class="lk-deed-kind {{this.kind}}">{{this.kindLabel}}</span> <span class="lk-deed-who">{{this.charName}}</span>{{#if this.victim}}, <span class="lk-deed-victim">{{this.victim}}</span>{{/if}}{{#if this.what}} <span class="lk-muted">({{this.what}})</span>{{/if}}
       <span class="lk-muted lk-deed-when">{{this.when}}{{#if this.caught}} · {{localize "LOREKEEPER.Deeds.Caught"}}{{/if}}{{#if this.heard}} · {{localize "LOREKEEPER.Deeds.Heard"}}{{/if}}{{#if this.tally}} · {{localize "LOREKEEPER.Deeds.Tally"}}{{/if}}{{#if this.struck}} · {{localize "LOREKEEPER.Deeds.Struck"}}{{/if}}</span></span>
       {{#if this.text}}<div class="lk-deed-text lk-muted">{{this.text}}</div>{{/if}}
