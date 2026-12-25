@@ -2660,7 +2660,9 @@ globalThis.Lorekeeper ??= {};
       const cv = globalThis.canvas;
       if (!game.user?.isGM || !cv?.ready || !cv.interface || !cv.scene || !globalThis.PIXI) return;
       const point = [alikeHover, ...(cv.tokens?.controlled ?? []).map((tk) => tk.id)];
-      const pairs = L.alikeShown(L.sceneAlike(cv.scene), { on: !!L.mapTiesOn?.(), point });
+      // 1.82.1: nothing would be drawn, so the pairs are not worked out: every token move read each face on the scene (129 copies of the record).
+      if (!L.mapTiesOn?.() || !point.some(Boolean)) return;
+      const pairs = L.alikeShown(L.sceneAlike(cv.scene), { on: true, point });
       if (!pairs.length) return;
       const colour = cssColour("--lk-mis", 0xe0956a);
       const root = new PIXI.Container();

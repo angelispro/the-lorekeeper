@@ -22,6 +22,7 @@ globalThis.Lorekeeper ??= {};
   // record's own change calls) lets it go.
   let marksRecord = null;
   const marksRecordNow = () => (marksRecord ??= L.getRecord());
+  let myKeys = null; // held only while every token is drawn in one go
   const alive = (box) => !!box && !box.destroyed && !!box.parent;
   /**
    * Draw (or clear) the marks on one token placeable. `flags` are refreshToken's: a refresh that is not of the token's size leaves
@@ -36,7 +37,7 @@ globalThis.Lorekeeper ??= {};
       const clear = (key = null) => { if (token.__lkMarks) { try { token.removeChild(token.__lkMarks); token.__lkMarks.destroy({ children: true }); } catch { /* gone */ } token.__lkMarks = null; } token.__lkMarksKey = key; };
       if (!L.setting("tokenMarks") || !L.isNpcActor(doc.actor)) return clear("");
       const entry = marksRecordNow().subjects?.[L.faceKeyOf(doc.actor, doc.actorId ?? doc.actor?.id)] ?? null;
-      const marks = L.tokenMarks(entry, { combatId: fightIdOf(doc), isGM: !!game.user?.isGM, characterKeys: myCharacterKeys(), now: Date.now(), viewerId: game.user?.id ?? null });
+      const marks = L.tokenMarks(entry, { combatId: fightIdOf(doc), isGM: !!game.user?.isGM, characterKeys: myKeys ?? myCharacterKeys(), now: Date.now(), viewerId: game.user?.id ?? null });
       const glyphs = L.markGlyphs(marks);
       const size = Math.max(10, Math.round((token.w ?? 100) * 0.16));
       const key = glyphs.length ? `${glyphs.join("\u0001")}|${marks.mine ? 1 : 0}|${size}` : "";
@@ -55,7 +56,12 @@ globalThis.Lorekeeper ??= {};
   };
 
   /** Every token on the canvas, drawn again (the record or a fight changed). */
-  L.refreshTokenMarks = () => { marksRecord = null; for (const token of globalThis.canvas?.tokens?.placeables ?? []) L.drawTokenMarks(token); };
+  // 1.82.1: whose characters are mine is asked once for them all, not once a token.
+  L.refreshTokenMarks = () => {
+    marksRecord = null;
+    myKeys = myCharacterKeys();
+    try { for (const token of globalThis.canvas?.tokens?.placeables ?? []) L.drawTokenMarks(token); } finally { myKeys = null; }
+  };
 
   // ---- 0.132.0 (lore on the map): small gold pins on the scene for what the party knows, grey ones for
   // the GM alone; resting the pointer on one shows a card of what is known. A person's pin rides on its token. ----

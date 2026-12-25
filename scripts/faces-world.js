@@ -1992,6 +1992,8 @@ globalThis.Lorekeeper ??= {};
     const actor = tokenDoc?.actor;
     // 0.127.0 (review): a rename by syncMaskedTokens is the setting at work (turned off, it gives the real names back), never a reveal.
     if (!actor || options?.lkMaskSync) return;
+    // 1.82.1: only a nameplate or a name changed can reveal anyone; a move no longer reads the record for it.
+    if (change?.displayName === undefined && typeof change?.name !== "string") return;
     const key = L.faceKeyOf(actor, tokenDoc.actorId ?? actor.id);
     const entry = L.getRecord().subjects[key];
     if (!entry?.mask?.masked || entry.mask.revealed) return;

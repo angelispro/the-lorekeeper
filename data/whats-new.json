@@ -2,6 +2,15 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.82.1",
+      "items": [
+        {
+          "id": "quicker-moves",
+          "text": "Moving a token no longer makes the screen pause while the Lorekeeper looks for people who read alike. It looks only when the Ties tool is on and you point at someone. A fight against new foes starts a little quicker too."
+        }
+      ]
+    },
+    {
       "version": "1.82.0",
       "items": [
         {

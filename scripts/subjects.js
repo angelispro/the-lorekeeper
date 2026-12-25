@@ -173,7 +173,8 @@ globalThis.Lorekeeper ??= {};
   const joinedWords = (s) => L.normName(s).split(/[^\p{L}\p{N}'-]+/u).map((w) => w.replace(/^-+|-+$/g, "")).filter((w) => w.length >= LONG);
   const byName = (a, b) => L.displayName(a.name).localeCompare(L.displayName(b.name));
   /** `part` inside `whole` as whole words. */
-  const within = (whole, part) => new RegExp(`(^|[^\\p{L}\\p{N}'])${part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:'s|'|s|es)?(?=$|[^\\p{L}\\p{N}'])`, "u").test(whole);
+  // 1.82.1: the plain look first. Without `part` in it no pattern can match, and building one for every page cost over half a second as a fight began.
+  const within = (whole, part) => whole.includes(part) && new RegExp(`(^|[^\\p{L}\\p{N}'])${part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:'s|'|s|es)?(?=$|[^\\p{L}\\p{N}'])`, "u").test(whole);
 
   /**
    * The source pages a subject may be about. Four rules, the first that finds

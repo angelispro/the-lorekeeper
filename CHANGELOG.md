@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.82.1 (public beta)
+
+From 1.82.0, a reload is enough.
+
+- **Moving a token no longer freezes the screen for a moment.** Every move had the Lorekeeper compare everyone on the scene for people who read alike, 129 reads of the whole record, even with the Ties tool off and nothing to draw. It now does so only when it would draw them.
+- **A fight against new foes starts quicker.** Looking a name up in the book pages costs about a sixth of a second less as a fight begins, with the same pages found.
+
 ## 1.82.0 (public beta)
 
 From 1.80.0, a reload is enough.
