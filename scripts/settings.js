@@ -225,6 +225,9 @@ globalThis.Lorekeeper ??= {};
     // The voice library (1.47.0): each voice's how often and how much, and the voices the GM wrote. Set in its own window.
     sizeUpVoices: { scope: "world", config: false, type: Object, default: {} },
     sizeUpOwnVoices: { scope: "world", config: false, type: Array, default: [] },
+    // Voices and tells (1.83.0): the GM's own wording over the voices' lines, and which lines they have checked.
+    voiceEdits: { scope: "world", config: false, type: Array, default: [] },
+    voiceChecked: { scope: "world", config: false, type: Array, default: [] },
     // How much a read of a person tells (1.0.0, trimmed): Full, Simple, or Custom with its switches; picking Full or Simple sets them.
     readDepth: { name: "LOREKEEPER.ReadDepth.Setting", hint: "LOREKEEPER.ReadDepth.SettingHint", scope: "world", config: false, type: String, default: "full", onChange: (v) => L.applyReadDepth?.(v) },
     momentReads: { name: "LOREKEEPER.Moment.Setting", hint: "LOREKEEPER.Moment.SettingHint", scope: "world", config: false, type: Boolean, default: true },
@@ -279,11 +282,12 @@ globalThis.Lorekeeper ??= {};
    * in settings-panel.js, so Configure Settings can use them on a server that has not loaded the tab.
    */
   L.SETTING_HEADINGS = Object.freeze([
-    { id: "campaign", group: "campaign", label: "LOREKEEPER.SetHead.campaign", keys: ["campaign", "theme", "bookTitle", "bookCover", "monsterVoice", "openerVoice", "voice", "dates"] },
+    { id: "campaign", group: "campaign", label: "LOREKEEPER.SetHead.campaign", keys: ["campaign", "theme", "bookTitle", "bookCover", "dates"] },
+    { id: "voices", group: "voices", label: "LOREKEEPER.SetHead.voices", keys: ["sizeUpVoice", "sizeUpVoices", "sizeUpVillain", "monsterVoice", "openerVoice", "voice", "aspects", "heroLines"] },
     { id: "packs", group: "campaign", label: "LOREKEEPER.SetHead.packs", keys: ["packSave", "packInstall", "packRemove", "packJournal", "packExport"] },
     { id: "learnHow", group: "learn", label: "LOREKEEPER.SetHead.learnHow", keys: ["learnBy", "dcs", "bandWords", "rollOpens", "popup", "privateKnowledge", "rumours", "factionRolls"] },
-    { id: "sizeUp", group: "learn", label: "LOREKEEPER.SetHead.sizeUp", keys: ["sizeUpAuto", "sizeUpsPerFight", "sizeUpPeoplePerFight", "sizeUpBonus", "healthSizeUp", "sizeUpVoice", "sizeUpVoices", "sizeUpVillain", "sizeUpLook", "vanRichtenWay", "factsTable", "sizeUpFacts", "sizeUpFightOnly"] },
-    { id: "readPeople", group: "learn", label: "LOREKEEPER.SetHead.readPeople", keys: ["readDepth", "insightTruth", "aspectsOn", "aspectsTie", "momentReads", "kinReads", "misreads", "talkersRead", "aspects", "aiProfiles", "heroLines"] },
+    { id: "sizeUp", group: "learn", label: "LOREKEEPER.SetHead.sizeUp", keys: ["sizeUpAuto", "sizeUpsPerFight", "sizeUpPeoplePerFight", "sizeUpBonus", "healthSizeUp", "sizeUpLook", "vanRichtenWay", "factsTable", "sizeUpFacts", "sizeUpFightOnly"] },
+    { id: "readPeople", group: "learn", label: "LOREKEEPER.SetHead.readPeople", keys: ["readDepth", "insightTruth", "aspectsOn", "aspectsTie", "momentReads", "kinReads", "misreads", "talkersRead", "aiProfiles"] },
     { id: "spoilers", group: "learn", label: "LOREKEEPER.SetHead.spoilers", keys: ["spoilerGuard", "spoilerMeet", "mysteries", "mysteryLift"] },
     { id: "meeting", group: "people", label: "LOREKEEPER.SetHead.meeting", keys: ["facesOn", "speechCounts", "combatCounts", "maskStrangers", "maskTokens", "spoilerCheck"] },
     { id: "personas", group: "people", label: "LOREKEEPER.SetHead.personas", keys: ["personas", "personaLore"] },

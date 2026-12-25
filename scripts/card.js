@@ -618,6 +618,8 @@ globalThis.Lorekeeper ??= {};
         // 1.10.0 (D1A): the Dramatis Personae has a window of its own; this group is the door to it.
         : group === "dramatis" ? L.castDoorHtml(L.getRecord(), { t })
         : group === "names" ? L.personaNamesPanelHtml({ own: L.setting("personaNames") ?? {}, kind: this.state.namesKind ?? "humanoid", preview: this.state.namesPreview ?? [], art: L.setting("personaArt") ?? {}, t })
+        // Voices and tells (1.83.0): the page that reads and edits the lines, over the voice settings.
+        : group === "voices" ? `<div data-lk-voice-desk></div>${L.settingsHtml(model, group)}`
         : L.settingsHtml(model, group);
       // A search typed above the groups shows every match in place of the group (0.61.0).
       const q = String(this.state.settingsQuery ?? "").trim();
@@ -798,6 +800,7 @@ globalThis.Lorekeeper ??= {};
       }
       if (this.state.sourcesFocus) { this.state.sourcesFocus = false; const f = el.querySelector("[data-lk-sources-filter]"); if (f) { f.focus(); const n = f.value.length; f.setSelectionRange?.(n, n); } }
       L.renderVoices?.(el.querySelector("[data-lk-voices]"));
+      L.mountVoiceDesk?.(el.querySelector("[data-lk-voice-desk]"));
       const search = el.querySelector(".lk-search");
       if (search) {
         search.addEventListener("input", (ev) => {

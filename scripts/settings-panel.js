@@ -19,11 +19,8 @@ globalThis.Lorekeeper ??= {};
    * campaign-neutral one where the first named a campaign); `label` words of its own (the saga's, 0.82.0).
    */
   L.SETTINGS_GROUPS = Object.freeze([
-    { id: "campaign", gm: true, rows: [{ key: "campaign", kind: "pack", players: true }, { key: "theme", kind: "choice", choices: [["auto", "LOREKEEPER.Theme.auto"], ["norse", "LOREKEEPER.Theme.norse"], ["gothic", "LOREKEEPER.Theme.gothic"], ["lich", "LOREKEEPER.Theme.lich"], ["scholar", "LOREKEEPER.Theme.scholar"]] }, { key: "bookTitle", kind: "text" }, { key: "bookCover", kind: "bool", label: "LOREKEEPER.Settings.bookShut", hint: "LOREKEEPER.Settings.bookShutHint", more: true }, { key: "monsterVoice", kind: "voice", hint: "LOREKEEPER.Settings.monsterVoiceHintPack", players: true },
+    { id: "campaign", gm: true, rows: [{ key: "campaign", kind: "pack", players: true }, { key: "theme", kind: "choice", choices: [["auto", "LOREKEEPER.Theme.auto"], ["norse", "LOREKEEPER.Theme.norse"], ["gothic", "LOREKEEPER.Theme.gothic"], ["lich", "LOREKEEPER.Theme.lich"], ["scholar", "LOREKEEPER.Theme.scholar"]] }, { key: "bookTitle", kind: "text" }, { key: "bookCover", kind: "bool", label: "LOREKEEPER.Settings.bookShut", hint: "LOREKEEPER.Settings.bookShutHint", more: true },
       { key: "dates", kind: "choice", choices: [["sessions", "LOREKEEPER.Dates.sessions"], ["real", "LOREKEEPER.Dates.real"]], players: true, more: true },
-      { key: "openerVoice", kind: "choice", label: "LOREKEEPER.OpenerVoice.Setting", hint: "LOREKEEPER.OpenerVoice.SettingHint", choices: [["auto", "LOREKEEPER.OpenerVoice.auto"], ["norse", "LOREKEEPER.OpenerVoice.norse"], ["gothic", "LOREKEEPER.OpenerVoice.gothic"], ["plain", "LOREKEEPER.OpenerVoice.plain"]], players: true, more: true },
-      // 0.130.0 (findability): Campaign voice beside the monster book's voice and the opening lines' voice, out of What players learn.
-      { button: "voice", label: "LOREKEEPER.CampVoice.Button", hint: "LOREKEEPER.CampVoice.ButtonHintAi" },
       // A pack from this world, and one installed (0.60.0: "A and C"): as a file, or as a journal to edit.
       { button: "packSave", label: "LOREKEEPER.PackFile.Save", hint: "LOREKEEPER.PackFile.SaveHint", more: true }, { button: "packInstall", label: "LOREKEEPER.PackFile.Install", hint: "LOREKEEPER.PackFile.InstallHint", more: true },
       { button: "packRemove", label: "LOREKEEPER.PackFile.Remove", hint: "LOREKEEPER.PackFile.RemoveHint", more: true },
@@ -57,22 +54,24 @@ globalThis.Lorekeeper ??= {};
       { key: "kinReads", kind: "bool", label: "LOREKEEPER.Kin.Setting", hint: "LOREKEEPER.Kin.SettingHint", players: true, custom: true },
       { key: "talkersRead", kind: "bool", label: "LOREKEEPER.Talkers.Setting", hint: "LOREKEEPER.Talkers.SettingHint", players: true, custom: true },
       { key: "misreads", kind: "bool", label: "LOREKEEPER.Misread.Setting", hint: "LOREKEEPER.Misread.SettingHint", custom: true },
-      { key: "sizeUpVoice", kind: "bool", label: "LOREKEEPER.SizeVoice.Setting", hint: "LOREKEEPER.SizeVoice.SettingHintPlain" },
-      // 1.47.0: the voice library, each voice with how often it tells a Size Up and how much it says, and voices of your own.
-      { button: "sizeUpVoices", label: "LOREKEEPER.SizeLib.Title", hint: "LOREKEEPER.SizeLib.Hint" },
-      { key: "sizeUpVillain", kind: "bool", label: "LOREKEEPER.SizeVoice.Villain", hint: "LOREKEEPER.SizeVoice.VillainHint", more: true },
       // 1.50.0: the Size Up moment on the map, and Van Richten's way when he tells it.
       { key: "sizeUpLook", kind: "choice", label: "LOREKEEPER.SizeLook.Setting", hint: "LOREKEEPER.SizeLook.SettingHint", choices: [["voice", "LOREKEEPER.SizeLook.voice"], ["eye", "LOREKEEPER.SizeLook.eye"], ["seal", "LOREKEEPER.SizeLook.seal"], ["ring", "LOREKEEPER.SizeLook.ring"]] },
       { key: "vanRichtenWay", kind: "choice", label: "LOREKEEPER.SizeLook.VrSetting", hint: "LOREKEEPER.SizeLook.VrSettingHint", choices: [["light", "LOREKEEPER.SizeLook.light"], ["salt", "LOREKEEPER.SizeLook.salt"], ["undead", "LOREKEEPER.SizeLook.undead"]], more: true },
-      { button: "aspects", label: "LOREKEEPER.Aspects.Tables", hint: "LOREKEEPER.Aspects.TablesHint", more: true },
       // The formula for any AI (0.117.0), beside the voice it carries.
       { button: "aiProfiles", label: "LOREKEEPER.AiFile.Title", hint: "LOREKEEPER.AiFile.ButtonHint", more: true },
       { button: "mysteries", label: "LOREKEEPER.Mystery.Title", hint: "LOREKEEPER.Settings.MysteriesHint" }, { key: "mysteryLift", kind: "bool", players: true, more: true },
       // What each band reveals and what the bands are called (0.101.0): a window each.
-      { button: "factsTable", label: "LOREKEEPER.Facts.Title", hint: "LOREKEEPER.Facts.HintFight" }, { button: "bandWords", label: "LOREKEEPER.BandWords.Title", hint: "LOREKEEPER.BandWords.Hint" },
-      // Hero lines (0.140.0, look B): opening lines from each hero's own past.
-      { button: "heroLines", label: "LOREKEEPER.HeroLines.Title", hint: "LOREKEEPER.HeroLines.Hint", more: true }],
+      { button: "factsTable", label: "LOREKEEPER.Facts.Title", hint: "LOREKEEPER.Facts.HintFight" }, { button: "bandWords", label: "LOREKEEPER.BandWords.Title", hint: "LOREKEEPER.BandWords.Hint" }],
       tools: ["spoilerSweep", "giveSizeUp"] },
+    // Voices and tells (1.83.0): every voice setting in one place, under the page that reads and edits their lines (L.mountVoiceDesk).
+    { id: "voices", gm: true, rows: [{ key: "sizeUpVoice", kind: "bool", label: "LOREKEEPER.SizeVoice.Setting", hint: "LOREKEEPER.SizeVoice.SettingHintPlain" },
+      { button: "sizeUpVoices", label: "LOREKEEPER.SizeLib.Title", hint: "LOREKEEPER.SizeLib.Hint" },
+      { key: "sizeUpVillain", kind: "bool", label: "LOREKEEPER.SizeVoice.Villain", hint: "LOREKEEPER.SizeVoice.VillainHint" },
+      { key: "monsterVoice", kind: "voice", hint: "LOREKEEPER.Settings.monsterVoiceHintPack", players: true },
+      { key: "openerVoice", kind: "choice", label: "LOREKEEPER.OpenerVoice.Setting", hint: "LOREKEEPER.OpenerVoice.SettingHint", choices: [["auto", "LOREKEEPER.OpenerVoice.auto"], ["norse", "LOREKEEPER.OpenerVoice.norse"], ["gothic", "LOREKEEPER.OpenerVoice.gothic"], ["plain", "LOREKEEPER.OpenerVoice.plain"]], players: true },
+      { button: "voice", label: "LOREKEEPER.CampVoice.Button", hint: "LOREKEEPER.CampVoice.ButtonHintAi" },
+      { button: "aspects", label: "LOREKEEPER.Aspects.Tables", hint: "LOREKEEPER.Aspects.TablesHint" },
+      { button: "heroLines", label: "LOREKEEPER.HeroLines.Title", hint: "LOREKEEPER.HeroLines.Hint" }] },
     { id: "people", gm: true, rows: [{ key: "facesOn", kind: "bool", players: true }, { key: "speechCounts", kind: "bool", more: true }, { key: "combatCounts", kind: "bool", more: true }, { key: "playersWeb", kind: "bool", players: true }, { key: "doubleClickDossier", kind: "bool", players: true, more: true }, { key: "hudOneBook", kind: "bool", label: "LOREKEEPER.HudBook.Setting", hint: "LOREKEEPER.HudBook.SettingHint", more: true }, { key: "maskStrangers", kind: "bool" }, { key: "maskTokens", kind: "bool", players: true, when: "maskStrangers" }, { key: "spoilerCheck", kind: "bool", more: true },
       { key: "personas", kind: "bool", hint: "LOREKEEPER.Settings.personasHintAny", players: true },
       { key: "personaLore", kind: "bool", label: "LOREKEEPER.PersonaLore.Setting", hint: "LOREKEEPER.PersonaLore.SettingHint", more: true },
@@ -194,7 +193,7 @@ globalThis.Lorekeeper ??= {};
   });
   /** What a group's own panel draws (consistency audit), for the search: each finds its group. */
   L.SETTINGS_EXTRAS = Object.freeze([
-    { group: "colours", label: "LOREKEEPER.Table.Title" }, { group: "campaign", label: "LOREKEEPER.Voices.Create" }, { group: "campaign", label: "LOREKEEPER.Voices.FromProse" }, { group: "campaign", label: "LOREKEEPER.Voices.Install" },
+    { group: "colours", label: "LOREKEEPER.Table.Title" }, { group: "voices", label: "LOREKEEPER.Voices.Create" }, { group: "voices", label: "LOREKEEPER.Voices.FromProse" }, { group: "voices", label: "LOREKEEPER.Voices.Install" }, { group: "voices", label: "LOREKEEPER.VoiceDesk.View.read" }, { group: "voices", label: "LOREKEEPER.VoiceDesk.View.list" }, { group: "voices", label: "LOREKEEPER.VoiceDesk.View.files" },
     { group: "factions", label: "LOREKEEPER.FactionsEd.Add" }, { group: "dramatis", label: "LOREKEEPER.Dramatis.Find" }, { group: "dramatis", label: "LOREKEEPER.Dramatis.Profile" }, { group: "names", label: "LOREKEEPER.Names.Roll" }, { group: "names", label: "LOREKEEPER.Names.Paste" }, { group: "names", label: "LOREKEEPER.Names.File" }
   ]);
   /** The windows opened during play, as small buttons beside the card's tabs. */
@@ -533,7 +532,7 @@ globalThis.Lorekeeper ??= {};
   L.SETTINGS_SECTIONS = Object.freeze([
     // 1.52.0 (the owner's pick 1A): Start here, the eight choices that change how a table plays, above the rest; the GM's tab opens on it.
     Object.freeze({ id: "start", groups: Object.freeze([]) }),
-    Object.freeze({ id: "play", groups: Object.freeze(["learn", "people", "session", "screen", "colours"]) }),
+    Object.freeze({ id: "play", groups: Object.freeze(["learn", "voices", "people", "session", "screen", "colours"]) }),
     Object.freeze({ id: "setup", groups: Object.freeze(["campaign", "sources", "factions", "names", "dramatis", "advanced"]) }),
     Object.freeze({ id: "tools", groups: Object.freeze([]) })
   ]);

@@ -367,7 +367,7 @@ globalThis.Lorekeeper ??= {};
         ui.notifications?.info?.(t("LOREKEEPER.Voices.Installed", { name: got.name, count: got.count }));
         if (got.narrated) ui.notifications?.info?.(t("LOREKEEPER.Voices.InstalledNarrator", { name: got.name, count: got.narrated }));
         if (got.skipped?.length) ui.notifications?.info?.(t("LOREKEEPER.Voices.Skipped", { names: got.skipped.join(", ") }));
-        L.openCard?.({ tab: "settings", group: "campaign" });
+        L.openCard?.({ tab: "settings", group: "voices" });
       } catch (err) { warn("install voice", err); report.innerHTML = lastReport = `<p class="lk-voice-bad">${L.escape(t("LOREKEEPER.Voices.UploadFailed", { error: err?.message ?? err }))}</p>`; }
     });
     // What each of the GM's voices is missing here, counted once the books are read.
@@ -419,13 +419,13 @@ globalThis.Lorekeeper ??= {};
   /** The creatures a sample can read: this world's NPCs no player owns, by name. */
   const sampleActors = () => (game.actors?.contents ?? []).filter((a) => a.type === "npc" && !a.hasPlayerOwner).sort((a, b) => a.name.localeCompare(b.name));
   /** A sample read in one voice (look 2): what a Learned roll sees of the creature, told as that voice tells it, new on each `n`. */
-  L.sizeUpSample = async (actor, id, n = 0) => {
+  L.sizeUpSample = async (actor, id, n = 0, { used = null, band = "learned", moment = null } = {}) => {
     if (!actor) return [];
     const rows = L.sizeUpRowsNow(), own = String(id).startsWith("own:") ? L.sizeUpOwnVoices().find((v) => L.ownSizeUpKey(v.id) === id) : null;
     const told = { id, own, much: rows[id]?.much ?? "full", minds: own ? own.base : id, mixed: false };
     const facts = L.factConfig(L.setting("sizeUpFacts") ?? {});
     const extra = [L.voiceSizeFact(actor.system?.traits?.size)].filter(Boolean);
-    return (await L.voicedLines((w) => L.observeLines(actor, { band: "learned", t: w, facts }), { actor, seed: `sample|${actor.id}|${n}`, t, extra, band: "learned", name: actor.name, told, used: null })) ?? [];
+    return (await L.voicedLines((w) => L.observeLines(actor, { band: "learned", t: w, facts }), { actor, seed: `sample|${actor.id}|${n}`, t, extra, band, moment, name: actor.name, told, used })) ?? [];
   };
   const saveRows = async (rows) => { try { await game.settings.set(L.ID, "sizeUpVoices", rows); } catch (err) { warn("Size Up voices", err); } };
   const fileName = (name) => `${String(name ?? "voice").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "voice"}.md`;
@@ -518,6 +518,304 @@ globalThis.Lorekeeper ??= {};
   };
   if (typeof Hooks !== "undefined") for (const hook of ["createSetting", "updateSetting"]) Hooks.on(hook, (st) => {
     if ([`${L.ID}.sizeUpVoices`, `${L.ID}.sizeUpOwnVoices`, `${L.ID}.sizeUpVoice`].includes(st?.key) && libWin?.rendered) libWin.render();
+  });
+
+  // ---- Voices and tells (1.83.0, the owner's picks C and B): a page of the Settings tab with two views. Read and fix draws a
+  // sample read and opens the line behind any sentence pressed; The checklist lists every line, to search, reword and tick off. ----
+  const D = (k, d) => t(`LOREKEEPER.VoiceDesk.${k}`, d);
+  const VD_STEP = 40;
+  const desk = { el: null, view: "read", voice: null, who: "person", n: 0, actorId: null, sel: null, edit: null, drafts: new Map(), show: "look", part: "", in: "", to: "", query: "", limit: VD_STEP, held: null, ticks: null, scroll: 0, turn: 0, out: "", paste: "", docs: [], next: 0, fresh: null };
+  const isOwn = (v) => String(v).startsWith("own:");
+  const ownOf = (v) => L.sizeUpOwnVoices().find((o) => L.ownSizeUpKey(o.id) === v) ?? null;
+  let rowsFrom = null, rowsKey = "", rowsNow = [];
+  const checkedNow = () => desk.ticks ?? (Array.isArray(L.setting("voiceChecked")) ? L.setting("voiceChecked") : []);
+  /** Every line as it stands, worked out again only when something changed. */
+  const deskRows = async () => {
+    const bank = await L.loadVoiceBankShipped?.();
+    if (!bank) return null;
+    const edits = L.setting("voiceEdits") ?? [], checked = checkedNow(), own = L.sizeUpOwnVoices(), key = JSON.stringify([edits, checked, own]);
+    if (bank !== rowsFrom || key !== rowsKey) { rowsNow = L.voiceDeskRows(bank, { edits, checked, own }); rowsFrom = bank; rowsKey = key; }
+    return rowsNow;
+  };
+  const placeWords = (to) => { const p = L.voicePlace(to); return D(`Place.${p.key}`, p.data ?? {}); };
+  const flagsHtml = (r) => [...(r.checked ? [] : r.flags).map((f) => `<span class="lk-vd-flag">${esc(D(`Flag.${f}`))}</span>`), r.mine ? `<span class="lk-vd-good">${esc(D("Yours"))}</span>` : "", r.off ? `<span class="lk-vd-flag">${esc(D("IsOff"))}</span>` : "", r.checked ? `<span class="lk-vd-good">${esc(D("Checked"))}</span>` : ""].join("");
+  /** How a line being written is told of a person, when it says "it". */
+  const personSays = (r, x) => {
+    if (/^_people\//.test(r.to) || !/\b(?:it|its|itself)\b/i.test(x)) return "";
+    const twins = rowsFrom?.people?.[isOwn(r.v) ? ownOf(r.v)?.base : r.v] ?? {}, twin = twins[r.o] === "" ? "" : x === r.o && twins[r.o] ? twins[r.o] : L.personTwin(x, L.twinVerbs(twins));
+    return twin ? D("OfPerson", { line: L.sayPerson(twin, "she") }) : twin === "" ? D("NotOfPerson") : "";
+  };
+  const problemWords = (ready) => ready.problems.map((p) => D(`Problem.${p.reason}`, { word: `{${p.word ?? ""}}` })).join(" ");
+  const editorHtml = (r) => {
+    const x = desk.drafts.get(r.id) ?? r.x, { needs, may } = L.voiceLineWords(r.to), ready = L.voiceLineReady(r.to, x);
+    return `<div class="lk-vd-edit"><label><span>${esc(D("Rewrite"))}</span><textarea data-lk-vd-text="${esc(r.id)}" rows="3" spellcheck="true">${esc(x)}</textarea></label>`
+      + `<p class="lk-muted lk-vd-person" aria-live="polite">${esc(personSays(r, ready.x))}</p>`
+      + (needs.length ? `<p class="lk-muted">${esc(D("Needs", { words: needs.map((w) => `{${w}}`).join(", ") }))}</p>` : may.length ? `<p class="lk-muted">${esc(D("May", { words: may.map((w) => `{${w}}`).join(", ") }))}</p>` : "")
+      + `<p class="lk-vd-problem" role="alert"></p><div class="lk-vd-bar"><button type="button" data-lk-vd="save" data-id="${esc(r.id)}">${esc(D("Save"))}</button><button type="button" data-lk-vd="cancel" data-id="${esc(r.id)}">${esc(D("Cancel"))}</button>`
+      + (r.mine && r.o ? `<button type="button" data-lk-vd="orig" data-id="${esc(r.id)}">${esc(D("Original"))}</button>` : "") + (!r.fresh && (isOwn(r.v) || (r.mine && !r.o)) ? `<button type="button" data-lk-vd="orig" data-id="${esc(r.id)}">${esc(D("Remove"))}</button>` : "") + `</div></div>`;
+  };
+  const offBtn = (r) => (r.o && !isOwn(r.v) ? `<button type="button" data-lk-vd="off" data-id="${esc(r.id)}">${esc(D(r.off ? "SwitchOn" : "SwitchOff"))}</button>` : "");
+  const tickBtn = (r) => `<button type="button" data-lk-vd="tick" data-id="${esc(r.id)}" aria-pressed="${r.checked}"${r.checked ? ' class="on"' : ""}>${esc(D("Checked"))}</button>`;
+  const seg = (act, list, now) => `<div class="lk-vd-bar" role="group">${list.map(([id, label]) => `<button type="button" data-lk-vd="${act}" data-id="${esc(id)}" aria-pressed="${id === now}"${id === now ? ' class="on"' : ""}>${esc(label)}</button>`).join("")}</div>`;
+  const voiceList = () => L.sizeUpVoiceIds().map((v) => [v, L.sizeUpVoiceName(v, t)]);
+
+  /** A sample read of a person: each tell opened in the voice's words, with its remark after it. */
+  const personSample = (rows) => {
+    const of = (to) => rows.filter((r) => r.to === to && !r.off), at = (list, k = 0) => (list.length ? list[(desk.n + k) % list.length] : null);
+    const level = ["mid", "low", "high"];
+    return [["look", 0], ["tell", 1], ["heart", 2], ["again", 0], ["missed", 0]].map(([kind, k]) => {
+      const frame = kind === "missed" ? null : at(of(`_people/frames/${level[(desk.n + k) % 3]}`), k), said = D(`Sample.${kind}`), remark = at(of(`_people/remarks/${kind}`));
+      return { cuts: [...(frame ? [{ s: `${frame.x} `, row: frame }] : []), { s: `${said} `, row: null }, ...(remark ? [{ s: remark.x, row: remark }] : [])] };
+    });
+  };
+  const creatureSample = async (rows, actor) => {
+    const used = new Set(), bands = ["learned", "common", "secret"], moments = [null, ...L.VOICE_MOMENTS];
+    const lines = await L.sizeUpSample(actor, desk.voice, desk.n, { used, band: bands[desk.n % 3], moment: moments[desk.n % moments.length] });
+    const mine = rows.filter((r) => !r.off && used.has(r.x)), twins = (await L.loadVoiceBank())?.people?.[isOwn(desk.voice) ? ownOf(desk.voice)?.base : desk.voice] ?? null;
+    return lines.map((s) => ({ cuts: L.voiceLineCuts(s, mine, twins) }));
+  };
+  const readView = async (all) => {
+    if (!L.sizeUpVoiceIds().includes(desk.voice)) { const now = L.voiceNameNow?.(); desk.voice = L.VOICES.includes(now) ? now : L.VOICES[0]; }
+    const rows = all.filter((r) => r.v === desk.voice), actors = sampleActors();
+    if (!actors.some((a) => a.id === desk.actorId)) desk.actorId = actors[0]?.id ?? null;
+    const actor = actors.find((a) => a.id === desk.actorId) ?? null;
+    const said = desk.who === "person" ? personSample(rows) : actor ? await creatureSample(rows, actor) : [];
+    const shown = said.flatMap((x) => x.cuts).map((c) => c.row).filter(Boolean);
+    const r = all.find((x) => x.id === desk.sel && x.v === desk.voice) ?? shown[0] ?? null;
+    desk.sel = r?.id ?? null;
+    const mute = desk.who === "person" && !rows.some((x) => x.part === "people");
+    const card = mute ? `<p class="lk-muted">${esc(D("NoPeople"))}</p>` : said.length ? said.map((x) => `<p>${x.cuts.map((c) => (c.row ? `<button type="button" class="lk-vd-said${c.row.id === desk.sel ? " on" : ""}" data-lk-vd="sel" data-id="${esc(c.row.id)}" aria-pressed="${c.row.id === desk.sel}">${esc(c.s.trim())}</button> ` : `<span>${esc(c.s)}</span>`)).join("")}</p>`).join("")
+      : `<p class="lk-muted">${esc(desk.who === "creature" && !actor ? t("LOREKEEPER.SizeLib.NoActors") : t("LOREKEEPER.SizeLib.NoSample"))}</p>`;
+    const choose = desk.who === "creature" && actors.length ? `<label class="lk-vd-actor">${esc(t("LOREKEEPER.SizeLib.Reading"))} <select data-lk-vd-set="actorId">${actors.map((a) => `<option value="${esc(a.id)}"${a.id === desk.actorId ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>` : "";
+    return `${seg("voice", voiceList(), desk.voice)}${seg("who", [["person", D("Who.person")], ["creature", D("Who.creature")]], desk.who)}`
+      + `<div class="lk-vd-bar">${choose}<button type="button" data-lk-vd="next"><i class="fa-solid fa-rotate"></i> ${esc(D("Next"))}</button></div>`
+      + `<div class="lk-vd-two"><div class="lk-vd-card"><p class="lk-told-by">${esc(t("LOREKEEPER.SizeLib.ToldBy", { name: L.sizeUpVoiceName(desk.voice, t) }))}</p><h4>${esc(desk.who === "person" ? D("Sample.Name") : actor?.name ?? "")}</h4>${card}<p class="lk-muted">${esc(D("PressHint"))}</p></div>`
+      + (r ? `<div class="lk-vd-line"><h4>${esc(placeWords(r.to))}</h4><p class="lk-vd-flags">${flagsHtml(r) || `<span class="lk-muted">${esc(D("Fine"))}</span>`}</p>${editorHtml(r)}<div class="lk-vd-bar">${offBtn(r)}${tickBtn(r)}<button type="button" data-lk-vd="like" data-id="${esc(r.id)}">${esc(D("Like"))}</button></div></div>` : "") + `</div>`;
+  };
+  /** The checklist's rows. A line ticked, switched off or reworded stays where it is until the filters change, so nothing jumps away. */
+  const listRows = (all) => {
+    if (!desk.held) desk.held = L.voiceDeskFilter(all, { voice: desk.in, part: desk.part, to: desk.to, show: desk.show, query: desk.query }).map((r) => r.id);
+    const by = new Map(all.map((r) => [r.id, r]));
+    return desk.held.map((id) => by.get(id)).filter(Boolean);
+  };
+  const listHtml = (all) => {
+    const rows = listRows(all), within = L.voiceDeskFilter(all, { voice: desk.in, part: desk.part, to: desk.to, show: "all" }), done = within.filter((r) => r.checked).length;
+    const row = (r) => `<li class="lk-vd-row${r.off ? " off" : ""}"><div class="lk-vd-words"><p>${esc(r.x)}</p><small>${esc(L.sizeUpVoiceName(r.v, t))} · ${esc(placeWords(r.to))}</small> ${flagsHtml(r)}</div>`
+      + `<div class="lk-vd-bar"><button type="button" data-lk-vd="edit" data-id="${esc(r.id)}" aria-expanded="${desk.edit === r.id}">${esc(D("Edit"))}</button>${offBtn(r)}${tickBtn(r)}</div>${desk.edit === r.id ? editorHtml(r) : ""}</li>`;
+    return `<p class="lk-muted lk-vd-count">${esc(D("Count", { done, of: within.length, shown: rows.length }))}</p><progress max="${Math.max(1, within.length)}" value="${done}" aria-label="${esc(D("Progress"))}"></progress>`
+      + (desk.fresh ? `<div class="lk-vd-fresh"><b>${esc(D("NewLine", { what: placeWords(desk.fresh.to), name: L.sizeUpVoiceName(desk.fresh.v, t) }))}</b>${editorHtml(desk.fresh)}</div>` : "")
+      + (rows.length ? `<ul class="lk-vd-list">${rows.slice(0, desk.limit).map(row).join("")}</ul>` : `<p class="lk-muted">${esc(D(desk.show === "look" && !desk.query ? "NoneLook" : "None"))}</p>`)
+      + `<div class="lk-vd-bar">${rows.length > desk.limit ? `<button type="button" data-lk-vd="more">${esc(D("More", { n: Math.min(VD_STEP, rows.length - desk.limit) }))}</button>` : ""}`
+      + `${rows.slice(0, desk.limit).some((r) => !r.checked) ? `<button type="button" data-lk-vd="tickAll">${esc(D("TickAll"))}</button>` : ""}${desk.to && desk.in && !desk.fresh ? `<button type="button" data-lk-vd="add"><i class="fa-solid fa-plus"></i> ${esc(D("Add"))}</button>` : ""}</div>`;
+  };
+  const listView = (all) => {
+    const pick = (key, list) => `<select data-lk-vd-set="${key}" aria-label="${esc(D(`Pick.${key}`))}">${list.map(([id, label]) => `<option value="${esc(id)}"${id === desk[key] ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`;
+    return `<div class="lk-vd-bar lk-vd-filters"><input type="search" data-lk-vd-query placeholder="${esc(D("Search"))}" aria-label="${esc(D("Search"))}" value="${esc(desk.query)}" />`
+      + pick("in", [["", D("AllVoices")], ...voiceList()]) + pick("part", [["", D("Part.all")], ...["size", "people", "self"].map((p) => [p, D(`Part.${p}`)])]) + pick("show", L.VOICE_SHOWS.map((s) => [s, D(`Show.${s}`)])) + `</div>`
+      + (desk.to ? `<div class="lk-vd-bar"><button type="button" data-lk-vd="clearTo" title="${esc(D("ClearTo"))}">${esc(placeWords(desk.to))} <i class="fa-solid fa-xmark"></i></button></div>` : "")
+      + `<div data-lk-vd-list>${listHtml(all)}</div>`;
+  };
+  // Files and paste (1.83.0, the owner's ask): a voice copied or saved out as text; files and pastes read in, compared line by
+  // line, and saved over a voice or as a new one. Nothing is changed until Save.
+  const baseOf = (v) => (isOwn(v) ? ownOf(v)?.base ?? "plain" : v);
+  const voiceText = (v, all) => L.voiceTextOf(L.voiceRowLists(all.filter((r) => r.v === v)), { name: L.sizeUpVoiceName(v, t), base: t(`LOREKEEPER.SizeLib.${baseOf(v)}`), words: placeWords });
+  const takeIn = (text, name = "") => {
+    const got = L.voiceTextRead(text, { name }).map((d) => { const into = L.voiceNamed(d.name, L.sizeUpOwnVoices(), t) ?? "new"; return { ...d, id: String(++desk.next), into, base: d.base ?? "plain", drop: false }; });
+    desk.docs.push(...got);
+    return got.length;
+  };
+  const diffOf = (d, all) => L.voiceTextDiff(d, d.into === "new" ? [] : all.filter((r) => r.v === d.into), { shipped: L.VOICES.includes(d.into) });
+  const canSave = (d, diff) => (d.into === "new" ? !!d.name.trim() && !L.voiceNamed(d.name, L.sizeUpOwnVoices(), t) && diff.added.length > 0 : diff.changed.length + diff.added.length + (d.drop ? diff.missing.length : 0) > 0);
+  const docHtml = (d, all) => {
+    const diff = diffOf(d, all), isNew = d.into === "new", some = (list, line) => `<ul class="lk-vd-found">${list.slice(0, 60).map((x) => `<li>${line(x)}</li>`).join("")}${list.length > 60 ? `<li class="lk-muted">${esc(D("AndMore", { n: list.length - 60 }))}</li>` : ""}</ul>`;
+    const fold = (kind, list, line, open = false) => (list.length ? `<details data-lk-vd-fold="${esc(`${d.id}|${kind}`)}"${(d.open ?? {})[kind] ?? open ? " open" : ""}><summary>${esc(D(`Found.${kind}`, { n: list.length }))}</summary>${some(list, line)}</details>` : "");
+    const where = (to) => `<small>${esc(placeWords(to))}</small>`, at = (n) => `<small>${esc(D("AtLine", { n }))}</small> `;
+    return `<section class="lk-vd-doc"><h4>${esc(d.name || D("NoName"))}</h4><div class="lk-vd-bar"><label>${esc(D("Into"))} <select data-lk-vd-doc="into|${d.id}">${[["new", D("IntoNew")], ...voiceList()].map(([v, label]) => `<option value="${esc(v)}"${v === d.into ? " selected" : ""}>${esc(label)}</option>`).join("")}</select></label>`
+      + (isNew ? `<label>${esc(t("LOREKEEPER.SizeLib.Name"))} <input type="text" maxlength="60" data-lk-vd-name="${d.id}" value="${esc(d.name)}" /></label><label>${esc(t("LOREKEEPER.SizeLib.BuiltOn"))} <select data-lk-vd-doc="base|${d.id}">${L.VOICES.map((v) => `<option value="${v}"${v === d.base ? " selected" : ""}>${esc(L.sizeUpVoiceName(v, t))}</option>`).join("")}</select></label>` : "") + `</div>`
+      + `<p>${esc(D(isNew ? "SumNew" : "Sum", { read: d.items.length, same: diff.same, changed: diff.changed.length, added: diff.added.length }))}</p>`
+      + (isNew && L.voiceNamed(d.name, L.sizeUpOwnVoices(), t) ? `<p class="lk-vd-problem">${esc(D("NameTaken"))}</p>` : isNew ? `<p class="lk-muted">${esc(D("NewHint"))}</p>` : "")
+      + fold("problems", diff.problems, (p) => `${at(p.n)}${esc(D(`Problem.${p.reason}`, { word: `{${p.word ?? ""}}`, heading: p.heading ?? "" }))}${p.x ? ` <q>${esc(p.x)}</q>` : ""}`, true)
+      + fold("changed", diff.changed, (c) => `<s>${esc(c.row.x)}</s><br />${esc(c.x)} ${where(c.row.to)}`, true)
+      + (isNew ? "" : fold("added", diff.added, (a) => `${esc(a.x)} ${where(a.to)}`, true)) + fold("missing", diff.missing, (r) => `${esc(r.x)} ${where(r.to)}`)
+      + fold("look", diff.look, (x) => `${at(x.n)}${esc(x.x)} ${x.flags.map((f) => `<span class="lk-vd-flag">${esc(D(`Flag.${f}`))}</span>`).join("")}`)
+      + (diff.missing.length ? `<label class="lk-vd-drop"><input type="checkbox" data-lk-vd-doc="drop|${d.id}"${d.drop ? " checked" : ""} /> ${esc(D(isOwn(d.into) ? "DropOwn" : "Drop"))}</label>` : "")
+      + `<div class="lk-vd-bar"><button type="button" data-lk-vd="docSave" data-id="${d.id}"${canSave(d, diff) ? "" : " disabled"}>${esc(D(isNew ? "SaveNew" : "SaveInto", { name: isNew ? d.name : L.sizeUpVoiceName(d.into, t) }))}</button><button type="button" data-lk-vd="docDrop" data-id="${d.id}">${esc(D("TakeOut"))}</button></div></section>`;
+  };
+  const filesView = (all) => {
+    if (!L.sizeUpVoiceIds().includes(desk.out)) desk.out = L.sizeUpVoiceIds().includes(desk.in) ? desk.in : L.VOICES[0];
+    return `<h4>${esc(D("OutHead"))}</h4><div class="lk-vd-bar"><select data-lk-vd-set="out" aria-label="${esc(D("Pick.in"))}">${voiceList().map(([v, label]) => `<option value="${esc(v)}"${v === desk.out ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`
+      + `<button type="button" data-lk-vd="copy"><i class="fa-solid fa-copy"></i> ${esc(D("Copy"))}</button><button type="button" data-lk-vd="download"><i class="fa-solid fa-download"></i> ${esc(D("Download"))}</button><button type="button" data-lk-vd="downloadAll">${esc(D("DownloadAll"))}</button></div>`
+      + `<h4>${esc(D("InHead"))}</h4><textarea class="lk-vd-paste" data-lk-vd-paste rows="7" spellcheck="false" placeholder="${esc(D("PastePlaceholder"))}" aria-label="${esc(D("InHead"))}">${esc(desk.paste)}</textarea>`
+      + `<div class="lk-vd-bar"><button type="button" data-lk-vd="readPaste">${esc(D("ReadPaste"))}</button><button type="button" data-lk-vd="pickFiles"><i class="fa-solid fa-file-import"></i> ${esc(D("PickFiles"))}</button><input type="file" data-lk-vd-files multiple accept=".txt,.md,text/plain,text/markdown" hidden />`
+      + (desk.docs.length > 1 ? `<button type="button" data-lk-vd="docSaveAll">${esc(D("SaveAll", { n: desk.docs.length }))}</button>` : "") + `</div>` + desk.docs.map((d) => docHtml(d, all)).join("");
+  };
+  /** Save one text into its voice; true when it was saved. */
+  const saveDoc = async (d, all) => {
+    const diff = diffOf(d, all);
+    if (!canSave(d, diff)) return false;
+    let name = L.sizeUpVoiceName(d.into, t), ok;
+    if (L.VOICES.includes(d.into)) ok = await saveEdits(L.voiceTextApply(L.setting("voiceEdits"), d.into, diff, all.filter((r) => r.v === d.into), { drop: d.drop }));
+    else {
+      name = d.into === "new" ? d.name.trim() : name;
+      const own = d.into === "new" ? { id: `${fileName(name).replace(/\.md$/, "")}-${foundry.utils.randomID(4).toLowerCase()}`, name, base: d.base, prose: "" } : ownOf(d.into);
+      if (!own) return false;
+      ok = await saveOwn({ ...own, prose: ownProse(own, L.ownVoiceLaid(L.ownVoiceLists(own), diff, { drop: d.drop })) });
+    }
+    if (!ok) return false;
+    desk.docs = desk.docs.filter((x) => x !== d);
+    ui.notifications?.info?.(D(d.into === "new" ? "SavedNew" : "SavedInto", { name }));
+    return true;
+  };
+  const saveFile = (text, name) => foundry.utils.saveDataToFile(text, "text/plain", `${fileName(name).replace(/\.md$/, "")}.txt`);
+  /** The buttons of Files and paste; true when the press was one of them. */
+  const onFileClick = async (act, id, all) => {
+    const d = desk.docs.find((x) => x.id === id);
+    if (act === "copy") { try { await game.clipboard.copyPlainText(voiceText(desk.out, all)); ui.notifications?.info?.(D("Copied", { name: L.sizeUpVoiceName(desk.out, t) })); } catch (err) { warn("copy a voice", err); ui.notifications?.warn?.(D("NotCopied")); } }
+    else if (act === "download") saveFile(voiceText(desk.out, all), L.sizeUpVoiceName(desk.out, t));
+    else if (act === "downloadAll") saveFile(L.sizeUpVoiceIds().map((v) => voiceText(v, all)).join("\n"), D("AllFile"));
+    else if (act === "pickFiles") desk.el.querySelector("[data-lk-vd-files]")?.click();
+    else if (act === "readPaste") { if (takeIn(desk.paste)) desk.paste = ""; else ui.notifications?.warn?.(D("NothingRead")); await drawDesk(); }
+    else if (act === "docDrop") { desk.docs = desk.docs.filter((x) => x !== d); await drawDesk(); }
+    else if (act === "docSave") { if (d) await saveDoc(d, all); await drawDesk(); }
+    // One after another, each against the lines as the last one left them.
+    else if (act === "docSaveAll") { for (const x of [...desk.docs]) await saveDoc(x, await deskRows()); await drawDesk(); }
+    else return false;
+    return true;
+  };
+  /** Draw the page again, keeping what is typed, where it was scrolled and what had the focus. */
+  const drawDesk = async ({ listOnly = false } = {}) => {
+    const el = desk.el, turn = ++desk.turn;
+    if (!el) return;
+    const all = await deskRows();
+    const html = !all ? `<p class="lk-muted">${esc(D("NoLines"))}</p>` : listOnly && desk.view === "list" ? listHtml(all) : `<div class="lk-vd-views" role="group">${["read", "list", "files"].map((v) => `<button type="button" data-lk-vd="view" data-id="${v}" aria-pressed="${v === desk.view}"${v === desk.view ? ' class="on"' : ""}>${esc(D(`View.${v}`))}</button>`).join("")}</div><p class="lk-muted">${esc(D(`Lead.${desk.view}`))}</p>${L.setting("sizeUpVoice") === false ? `<p class="lk-sl-note">${esc(t("LOREKEEPER.SizeLib.SwitchedOff"))}</p>` : ""}${desk.view === "list" ? listView(all) : desk.view === "files" ? filesView(all) : await readView(all)}`;
+    // A later draw has started: this one is stale.
+    if (turn !== desk.turn) return;
+    const box = listOnly && desk.view === "list" ? el.querySelector("[data-lk-vd-list]") ?? el : el;
+    const now = el.contains(document.activeElement) ? document.activeElement : null;
+    const key = now && ["lkVdText", "lkVdQuery", "lkVdPaste", "lkVdName", "lkVdDoc", "lkVdSet"].find((k) => k in now.dataset), sel = key ? `[data-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${CSS.escape(now.dataset[key])}"]` : now?.dataset?.lkVd ? `[data-lk-vd="${CSS.escape(now.dataset.lkVd)}"]${now.dataset.id ? `[data-id="${CSS.escape(now.dataset.id)}"]` : ""}` : null;
+    const caret = key && !["lkVdSet", "lkVdDoc"].includes(key) ? [now.selectionStart, now.selectionEnd] : null, top = el.querySelector(".lk-vd-list")?.scrollTop ?? desk.scroll;
+    box.innerHTML = html;
+    const list = el.querySelector(".lk-vd-list"); if (list) list.scrollTop = top;
+    const back = sel ? el.querySelector(sel) : null;
+    if (back) { back.focus({ preventScroll: true }); if (caret) back.setSelectionRange?.(...caret); }
+  };
+  const saveEdits = async (next) => { try { await game.settings.set(L.ID, "voiceEdits", next); return true; } catch (err) { warn("voices and tells", err); ui.notifications?.error?.(D("NotSaved")); return false; } };
+  /** A voice of the GM's own with its lines changed, kept in the voice itself; false when that could not be saved. */
+  const saveOwn = async (entry) => {
+    const list = L.sizeUpOwnVoices(), have = list.some((o) => o.id === entry.id);
+    try { await game.settings.set(L.ID, "sizeUpOwnVoices", have ? list.map((o) => (o.id === entry.id ? entry : o)) : [...list, entry]); return true; } catch (err) { warn("voices and tells", err); ui.notifications?.error?.(D("NotSaved")); return false; }
+  };
+  const ownProse = (o, lists) => L.voiceTextOf(lists, { name: o.name, base: t(`LOREKEEPER.SizeLib.${L.VOICES.includes(o.base) ? o.base : "plain"}`), words: placeWords });
+  /** One line changed: over the voices that ship, or in the GM's own voice. */
+  const saveLine = async (c) => {
+    if (!isOwn(c.v)) return saveEdits(L.voiceEditPut(L.setting("voiceEdits"), c));
+    const own = ownOf(c.v); if (!own) return false;
+    const lists = L.ownVoiceLists(own), list = lists.get(c.to) ?? [];
+    lists.set(c.to, c.clear ? list.filter((x) => x !== c.o) : c.o ? list.map((x) => (x === c.o ? c.x : x)) : [...list, c.x]);
+    return saveOwn({ ...own, prose: ownProse(own, lists) });
+  };
+  // Ticks are saved together a moment after the last, so ticking down a list is not a save a line.
+  let tickTimer = null;
+  const saveTicks = async () => { clearTimeout(tickTimer); tickTimer = null; const list = desk.ticks; if (!list) return; try { await game.settings.set(L.ID, "voiceChecked", list); if (desk.ticks === list) desk.ticks = null; } catch (err) { warn("voices and tells", err); ui.notifications?.error?.(D("NotSaved")); } };
+  const tick = (rows, on) => { const set = new Set(checkedNow()); for (const r of rows) { const m = L.voiceMark(r.v, r.to, r.x); if (on) set.add(m); else set.delete(m); } desk.ticks = [...set]; clearTimeout(tickTimer); tickTimer = setTimeout(saveTicks, 700); };
+  const refilter = () => { desk.held = null; desk.limit = VD_STEP; desk.edit = null; desk.fresh = null; desk.scroll = 0; const list = desk.el?.querySelector(".lk-vd-list"); if (list) list.scrollTop = 0; };
+  const onDeskClick = async (ev) => {
+    const b = ev.target.closest?.("[data-lk-vd]");
+    if (!b || !game.user?.isGM) return;
+    const act = b.dataset.lkVd, id = b.dataset.id, all = await deskRows(), r = all?.find((x) => x.id === id) ?? (id === "fresh" ? desk.fresh : null);
+    if (act === "view") { desk.view = ["list", "files"].includes(id) ? id : "read"; desk.held = null; return drawDesk(); }
+    if (act === "voice") { desk.voice = id; desk.sel = null; return drawDesk(); }
+    if (act === "who") { desk.who = id === "creature" ? "creature" : "person"; desk.sel = null; return drawDesk(); }
+    if (act === "next") { desk.n += 1; desk.sel = null; return drawDesk(); }
+    if (act === "sel") { desk.sel = id; return drawDesk(); }
+    if (act === "like" && r) { desk.view = "list"; desk.in = r.v; desk.part = ""; desk.to = r.to; desk.show = "all"; desk.query = ""; refilter(); return drawDesk(); }
+    if (act === "clearTo") { desk.to = ""; refilter(); return drawDesk(); }
+    if (act === "more") { desk.limit += VD_STEP; return drawDesk({ listOnly: true }); }
+    if (act === "edit") { desk.edit = desk.edit === id ? null : id; await drawDesk({ listOnly: true }); return desk.el?.querySelector(`[data-lk-vd-text="${CSS.escape(id)}"]`)?.focus(); }
+    if (act === "cancel") { desk.drafts.delete(id); desk.edit = null; if (id === "fresh") desk.fresh = null; return drawDesk(); }
+    if (act === "tickAll") { tick(listRows(all).slice(0, desk.limit), true); return drawDesk({ listOnly: true }); }
+    if (await onFileClick(act, id, all)) return;
+    // A line of the GM's own is written first and kept only when saved, so no one is told a half-written one.
+    if (act === "add") {
+      desk.fresh = { id: "fresh", v: desk.in, to: desk.to, o: "", x: "", fresh: true }; desk.drafts.delete("fresh");
+      await drawDesk({ listOnly: true });
+      return desk.el?.querySelector('[data-lk-vd-text="fresh"]')?.focus();
+    }
+    if (!r) return;
+    const place = { v: r.v, to: r.to, o: r.o, was: r.x };
+    if (act === "tick") { tick([r], !r.checked); return drawDesk({ listOnly: true }); }
+    if (act === "off") {
+      if (!r.off && all.filter((y) => y.v === r.v && y.to === r.to && !y.off).length < 2) return ui.notifications?.warn?.(D("LastOne"));
+      await saveEdits(L.voiceEditPut(L.setting("voiceEdits"), { ...place, off: !r.off })); return drawDesk();
+    }
+    if (act === "orig") { desk.drafts.delete(id); if (await saveLine({ ...place, clear: true })) desk.edit = null; return drawDesk(); }
+    if (act === "save") {
+      const box = desk.el.querySelector(`[data-lk-vd-text="${CSS.escape(id)}"]`), ready = L.voiceLineReady(r.to, box?.value ?? r.x), say = desk.el.querySelector(".lk-vd-problem");
+      const twice = all.some((y) => y.id !== r.id && y.v === r.v && y.x === ready.x);
+      if (ready.problems.length || twice) { if (say) say.textContent = ready.problems.length ? problemWords(ready) : D("Problem.twice"); return box?.focus(); }
+      if (!(await saveLine({ ...place, x: ready.x }))) return;
+      desk.drafts.delete(id); desk.edit = null;
+      if (r.fresh) { desk.fresh = null; desk.held = [L.voiceMark(r.v, r.to, isOwn(r.v) ? ready.x : `+${ready.x}`), ...(desk.held ?? [])]; return drawDesk(); }
+      // A line of the GM's own is known by its words, so it keeps its place in the list under its new ones.
+      if (!r.o || isOwn(r.v)) { const now = L.voiceMark(r.v, r.to, isOwn(r.v) ? ready.x : `+${ready.x}`); desk.held = desk.held?.map((y) => (y === id ? now : y)) ?? null; if (desk.sel === id) desk.sel = now; }
+      return drawDesk();
+    }
+  };
+  let queryTimer = null;
+  const onDeskInput = (ev) => {
+    const el = ev.target, d = el?.dataset ?? {};
+    if ("lkVdText" in d) {
+      desk.drafts.set(d.lkVdText, el.value);
+      const r = rowsNow.find((x) => x.id === d.lkVdText) ?? (d.lkVdText === "fresh" ? desk.fresh : null), who = el.closest(".lk-vd-edit")?.querySelector(".lk-vd-person");
+      if (r && who) who.textContent = personSays(r, L.voiceLineReady(r.to, el.value).x);
+    }
+    if ("lkVdPaste" in d) desk.paste = el.value;
+    if ("lkVdName" in d) { const doc = desk.docs.find((x) => x.id === d.lkVdName); if (doc) { doc.name = el.value; drawDesk(); } }
+    if ("lkVdQuery" in d) { desk.query = el.value; clearTimeout(queryTimer); queryTimer = setTimeout(() => { refilter(); drawDesk({ listOnly: true }); }, 150); }
+  };
+  const onDeskChange = async (ev) => {
+    const el = ev.target, key = el?.dataset?.lkVdSet;
+    if (el?.matches?.("[data-lk-vd-files]")) {
+      const files = [...(el.files ?? [])]; let read = 0;
+      for (const f of files) read += takeIn(await f.text(), f.name.replace(/\.[^.]+$/, ""));
+      if (files.length && !read) ui.notifications?.warn?.(D("NothingRead"));
+      return drawDesk();
+    }
+    if (el?.dataset?.lkVdDoc) {
+      const [what, id] = el.dataset.lkVdDoc.split("|"), doc = desk.docs.find((x) => x.id === id);
+      if (doc) { doc[what] = what === "drop" ? el.checked : el.value; if (what === "into") doc.drop = false; }
+      return drawDesk();
+    }
+    if (key === "out") { desk.out = el.value; return undefined; }
+    if (!["in", "part", "show", "actorId"].includes(key)) return;
+    desk[key] = ev.target.value;
+    if (key === "actorId") { desk.sel = null; return drawDesk(); }
+    // Another part lets the place go; so does a voice with nothing there.
+    if (key === "part" || (key === "in" && desk.to && desk.in && !(await deskRows())?.some((r) => r.v === desk.in && r.to === desk.to))) desk.to = "";
+    refilter(); return drawDesk();
+  };
+  /** Put the page in its place on the Settings tab; the same page through the card's redraws, so nothing typed is lost. */
+  L.mountVoiceDesk = (host) => {
+    if (!host || !game.user?.isGM) return;
+    if (!desk.el) {
+      desk.el = document.createElement("div"); desk.el.className = "lk-vd";
+      desk.el.addEventListener("click", (ev) => { onDeskClick(ev).catch((err) => warn("voices and tells", err)); });
+      desk.el.addEventListener("input", onDeskInput); desk.el.addEventListener("change", (ev) => { onDeskChange(ev).catch((err) => warn("voices and tells", err)); });
+      desk.el.addEventListener("toggle", (ev) => { const [id, kind] = (ev.target?.dataset?.lkVdFold ?? "").split("|"), doc = desk.docs.find((x) => x.id === id); if (doc) (doc.open ??= {})[kind] = ev.target.open; }, true);
+      desk.el.addEventListener("scroll", (ev) => { if (ev.target?.classList?.contains("lk-vd-list")) desk.scroll = ev.target.scrollTop; }, true);
+    }
+    const focus = L.deskFocus?.() ?? null;
+    host.replaceChildren(desk.el);
+    const list = desk.el.querySelector(".lk-vd-list"); if (list) list.scrollTop = desk.scroll;
+    focus?.focus?.({ preventScroll: true });
+    drawDesk().catch((err) => warn("voices and tells", err));
+  };
+  /** What had the focus on the page before the card redrew, noted as it is taken out. */
+  let lastFocus = null;
+  if (typeof document !== "undefined") document.addEventListener?.("focusin", (ev) => { lastFocus = desk.el?.contains(ev.target) ? ev.target : null; });
+  L.deskFocus = () => (lastFocus && desk.el?.contains(lastFocus) && (document.activeElement === document.body || !document.activeElement) ? lastFocus : null);
+  if (typeof Hooks !== "undefined") for (const hook of ["createSetting", "updateSetting"]) Hooks.on(hook, (st) => {
+    if ([`${L.ID}.voiceEdits`, `${L.ID}.voiceChecked`, `${L.ID}.sizeUpOwnVoices`, `${L.ID}.sizeUpVoice`, `${L.ID}.campaign`].includes(st?.key) && desk.el?.isConnected) drawDesk({ listOnly: true }).catch((err) => warn("voices and tells", err));
   });
 
   // ---- The writer of a voice of your own (1.47.0, look 3): prose under headings, what is covered beside it. ----

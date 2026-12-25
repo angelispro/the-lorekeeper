@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.83.0 (public beta)
+
+From 1.82.0, a reload is enough.
+
+- **Voices and tells: one page for every line a voice can say.** In Settings, Read and fix shows a sample read of a person or a creature; press a sentence to reword it or switch it off. The checklist lists every line, with a search, a Needs a look filter, Edit, Switch off, Checked and Add a line. Your changes are kept apart from the module's lines, so an update never wipes them.
+- **Files and paste.** Copy or download a voice with every line under its heading, load several .txt files at once or paste text in. Each voice shows what is reworded, new, left out or wrong, with the line number, and nothing changes until you press Save. Text under a new name becomes a new voice, off until you switch it on in Size Up voices.
+- **Every voice setting in one place.** Size Up voices, the monster book voice, the opening lines, Campaign voice, Aspects and Hero lines sit under Voices and tells.
+- **Your own voices say he, she or they of a person,** as the voices that ship do.
+
 ## 1.82.1 (public beta)
 
 From 1.82.0, a reload is enough.

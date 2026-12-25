@@ -418,7 +418,7 @@ globalThis.Lorekeeper ??= {};
     const clash = L.voiceNameClash(name, kin);
     const starts = new Set(), said = new Set();
     // 1.73.2: a person is "they": every choice below is made on the line as written, and only what is told is put in their words.
-    const twins = person ? (vid && bank?.people?.[vid]) || null : null;
+    const twins = person ? (vid ? bank?.people?.[vid] : v._twins) || null : null;
     const tell = (x, w) => fill(twins ? L.personLine(x, person, twins) : x, w);
     const choose = (list, salt, { avoidIt = false, fits = null, avoid = null, prefer = null, opens = false, mine = false } = {}) => {
       if (fits) list = (list ?? []).filter(fits);
@@ -674,7 +674,8 @@ globalThis.Lorekeeper ??= {};
       const meta = /^(name|built on)\s*:\s*(.+)$/i.exec(line.replace(/^#+\s*/, ""));
       if (meta && !at) { if (/^name/i.test(meta[1])) out.name = meta[2].trim(); else out.base = BASE_OF.get(headingKey(meta[2])) ?? null; return; }
       if (/^#+\s*/.test(line)) {
-        const h = L.sizeUpHeading(line.replace(/^#+\s*/, ""));
+        // 1.83.0: a heading may carry its place ("[move.fly/tail]"), as the files of Voices and tells do.
+        const exact = /\]$/.test(line) ? L.voiceTextHeading(line) : null, h = exact ? { ...exact, to: keyOf(exact.to) } : L.sizeUpHeading(line.replace(/^#+\s*/, ""));
         // Lines under a heading it does not know are left with it: the heading is the one fault told.
         at = h ?? false;
         if (!h) out.problems.push({ line: n, reason: "heading", heading: line.replace(/^#+\s*/, "") });
@@ -682,6 +683,12 @@ globalThis.Lorekeeper ??= {};
       }
       if (at === false) return;
       if (!at) { out.problems.push({ line: n, reason: "noHeading" }); return; }
+      if (at.exact) {
+        const got = L.voiceLineReady(pathOf(at.to), line.replace(/^[-*]\s+/, ""));
+        for (const p of got.problems) out.problems.push({ line: n, reason: p.reason, word: p.word, heading: at.label });
+        if (got.x) (out.lines[at.to] ??= []).push(got.x);
+        return;
+      }
       let x = line.replace(/^[-*]\s+/, "").replace(/\s*[\u2014\u2013]\s*/g, ", ");
       x = x[0].toUpperCase() + x.slice(1);
       if (!/[.!?]["']?$/.test(x)) x += ".";
@@ -704,10 +711,27 @@ globalThis.Lorekeeper ??= {};
     // 1.81.0: the memories of the voice it is built on are not its own.
     delete v._told; delete v._people;
     for (const [to, list] of Object.entries(read.lines)) {
+      // 1.83.0: a whole voice from a file: its joined lines, its ghosts, those for people and its own life, each at its place.
+      if (to.includes("/")) {
+        const k = to.split("/");
+        if (k[0] === "_self") continue;
+        if (FACT.has(k[0])) { v[k[0]] = { lead: read.lines[k[0]] ?? base[k[0]]?.lead ?? [], tail: list }; continue; }
+        let node = v;
+        for (const part of k.slice(0, -1)) node = node[part] = { ...(node[part] ?? {}) };
+        node[k.at(-1)] = list; continue;
+      }
       if (to === "_certain") v._certain = Object.fromEntries(L.VOICE_CERTAIN.map((b) => [b, list]));
       else if (to.startsWith("_moment.")) { const m = to.slice(8); v._moment[m] = list; for (const k of Object.keys(v._momentKind)) delete v._momentKind[k][m]; }
-      else v[to] = { lead: list, tail: [], own: true };
+      else if (!read.lines[`${to}/tail`]) v[to] = { lead: list, tail: [], own: true };
     }
+    // 1.83.0: its lines told of a person in their own words, as the voices that ship are: a line of theirs by its own twin, else drafted.
+    if (bank?.people) {
+      const known = Object.assign({}, ...Object.values(bank.people), bank.people[own?.base] ?? {}), verbs = L.twinVerbs(known), twins = { ...known };
+      for (const list of Object.values(read.lines)) for (const x of list) if (!Object.hasOwn(known, x)) { const y = L.personTwin(x, verbs); if (y !== null) twins[x] = y; }
+      Object.defineProperty(v, "_twins", { value: twins, enumerable: false });
+    }
+    // A tell needs an opening for each roll, so a voice with only some of them leaves them out.
+    if (v._people && !["low", "mid", "high"].every((b) => v._people.frames?.[b]?.length)) v._people = { ...v._people, frames: null };
     return v;
   };
   /** A voice written back as prose under its headings (1.47.0): to download, or to start a new one from a copy. */
@@ -902,8 +926,8 @@ globalThis.Lorekeeper ??= {};
   };
   /** The voice for a person's tells: the read's own draw, or null (voices off, a brief one, one without words for people, or the teller himself is read). */
   L.tellVoice = async ({ told = L.sizeUpVoiceForRead?.() ?? null, name = "" } = {}) => {
-    if (!told || told.own || told.much === "brief") return null;
-    const v = (await L.loadVoiceBank())?.voices?.[told.id] ?? null;
+    if (!told || told.much === "brief") return null;
+    const bank = await L.loadVoiceBank(), v = told.own ? L.ownSizeUpVoice(told.own, bank) : bank?.voices?.[told.id] ?? null;
     if (!v?._people || (name && L.voiceSelfLines(v, name).length)) return null;
     return { v, frames: v._people.frames ?? null, toldBy: told.mixed ? L.sizeUpVoiceName(told.id, (k) => game.i18n.localize(k)) : null };
   };
@@ -953,7 +977,7 @@ globalThis.Lorekeeper ??= {};
   const baseBank = () => (bankAt ??= (async () => {
     try { const res = await globalThis.fetch(`modules/${L.ID}/data/sizeup-voice.json`); return res?.ok ? await res.json() : null; } catch (err) { console.warn(`${L.ID} | Size Up voice`, err); return null; }
   })().then((bank) => { if (!bank) bankAt = null; return bank; }));
-  L.loadVoiceBank = async () => {
+  L.loadVoiceBankShipped = async () => {
     const bank = await baseBank();
     if (!bank) return null;
     let campaign = null;
@@ -964,6 +988,366 @@ globalThis.Lorekeeper ??= {};
     })());
     return overlayAt.get(campaign);
   };
+  // ---- Voices and tells (1.83.0, the owner's picks C and B): every line of every voice listed, rewritten, switched off or
+  // added to, kept as the GM's own changes laid over the bank, so an update never wipes them. ----
+  /**
+   * Every line of a voice: [{ to, x }], `to` the path it sits at ("move.fly/lead", "_people/remarks/tell"). A list of words
+   * under "names" (whom the teller's own lines are for) is no line.
+   */
+  L.voiceLinesOf = (v = {}) => {
+    const out = [];
+    const walk = (x, to) => {
+      if (Array.isArray(x) && x.every((y) => typeof y === "string")) { for (const y of x) out.push({ to, x: y }); return; }
+      if (x && typeof x === "object") for (const [k, y] of Object.entries(x)) if (k !== "names" && y && typeof y === "object") walk(y, to ? `${to}/${k}` : k);
+    };
+    walk(v, "");
+    return out;
+  };
+  /** The words a line at a path must carry ({list}), and all it may. */
+  L.voiceLineWords = (to = "") => {
+    const id = String(to).replace(/^_(?:told|ghost)\//, "").split("/")[0], needs = [...(FACT.get(id)?.needs ?? [])];
+    return { needs, may: [...(/^_(?:people|calm|self)\b/.test(to) ? [] : L.VOICE_WORDS), ...needs] };
+  };
+  const NO_LOWER = /^(?:I\b|I'|\{)/;
+  /**
+   * A line the GM typed, made ready for its place (a stop at its end, a small first letter for one joined to another, a colon
+   * for one that opens a tell) with what is wrong with it: [{ reason: "empty" | "needs" | "word", word }].
+   */
+  L.voiceLineReady = (to = "", text = "") => {
+    let x = String(text ?? "").replace(/[<>]/g, "").replace(/\s*[\u2014\u2013]\s*/g, ", ").replace(/\s+/g, " ").trim();
+    if (!x) return { x: "", problems: [{ reason: "empty" }] };
+    if (/^_people\/frames\//.test(to)) x = `${x.replace(/[\s.,;:!?]+$/, "")}:`;
+    else if (!/[.!?]["'\u201d\u2019]?$/.test(x)) x = `${x.replace(/[\s,;:]+$/, "")}.`;
+    if (/\/tail$/.test(to)) { if (!NO_LOWER.test(x)) x = x[0].toLowerCase() + x.slice(1); } else x = x[0].toUpperCase() + x.slice(1);
+    const { needs, may } = L.voiceLineWords(to), problems = [];
+    for (const m of x.matchAll(/\{([^{}]*)\}/g)) if (!may.includes(m[1])) problems.push({ reason: "word", word: m[1] });
+    for (const w of needs) if (!x.includes(`{${w}}`)) problems.push({ reason: "needs", word: w });
+    return { x, problems };
+  };
+  /**
+   * A line the GM wrote about "it", with its twin for a person ("<They> <walk|walks>"), as tools/people-lines.mjs drafts the
+   * bank's own; "" for one no person should hear ("this thing"), null where it never says "it". `verbs` tell a verb joined on.
+   */
+  const TWIN_SKIP = new Set("never still also only always often seldom rarely barely hardly simply merely just even then now once soon both already yet all scarcely nearly almost surely truly plainly neither no longer".split(" "));
+  const TWIN_IRR = { is: "are", was: "were", has: "have", does: "do", goes: "go", "isn't": "aren't", "doesn't": "don't", "hasn't": "haven't" };
+  const TWIN_PREP = new Set("of to from with at on in by against over under behind before after upon near into through beside around about than like between past toward towards beneath above across within without off for".split(" "));
+  const TWIN_CLAUSE = new Set(["though", "if", "when", "while", "until", "because", "since", "than", "as", "before", "after", "for", "that", "where"]);
+  const twinBase = (w) => {
+    if (TWIN_IRR[w]) return TWIN_IRR[w];
+    if (!/s$/.test(w) || /(?:ss|us|ous|'s)$/.test(w) || ["always", "its", "this", "as", "less", "perhaps", "sometimes", "towards"].includes(w)) return null;
+    if (/[^aeiou]ies$/.test(w) && w.length > 4) return `${w.slice(0, -3)}y`;
+    if (/(?:sh|ch|ss|x|zz)es$/.test(w)) return w.slice(0, -2);
+    return w.slice(0, -1);
+  };
+  const TWIN_MODAL = /^(?:can|cannot|could|will|would|may|might|must|shall|should|did|had|came|went|stood|knew|broke|fought|needs?)$/i;
+  L.personTwin = (line = "", verbs = new Set()) => {
+    const s = String(line ?? "");
+    if (/\b(?:thing|creature|beast|monster|quarry|prey)\b/i.test(s)) return "";
+    if (!/\b(?:it|its|itself|it's)\b/i.test(s)) return null;
+    const tk = s.replace(/\b([Ii])t's\b/g, "$1t is").match(/\{\w+\}|[\p{L}'\u2019-]+|[^\p{L}{}]+|[{}]/gu) ?? [], out = [...tk];
+    const word = (i) => /^[\p{L}'\u2019-]+$/u.test(tk[i] ?? "");
+    const next = (i) => { let j = i + 1; while (j < tk.length && /^\s+$/.test(tk[j])) j++; return j; };
+    const prev = (i) => { let j = i - 1; while (j >= 0 && /^\s+$/.test(tk[j])) j--; return j; };
+    const mark = (j) => { const b = twinBase(tk[j].toLowerCase()); if (b) out[j] = `<${b}|${tk[j]}>`; };
+    let subject = false;
+    for (let i = 0; i < tk.length; i++) {
+      const w = tk[i], lw = w.toLowerCase(), cap = /^[A-Z]/.test(w);
+      if (lw === "its") { out[i] = cap ? "<Their>" : "<their>"; continue; }
+      if (lw === "itself") { out[i] = "<themselves>"; continue; }
+      if (lw === "it") {
+        const p = prev(i), pw = (tk[p] ?? "").trim().toLowerCase();
+        let j = next(i);
+        while (TWIN_SKIP.has((tk[j] ?? "").toLowerCase()) && word(next(j))) j = next(j);
+        const verb = word(j) && !!twinBase(tk[j].toLowerCase()), modal = TWIN_MODAL.test(tk[j] ?? "");
+        const asked = ["does", "is", "was", "has"].includes(pw) && word(next(i));
+        const object = !asked && (!(verb || modal) || (TWIN_PREP.has(pw) && !TWIN_CLAUSE.has(pw)));
+        if (object) { out[i] = "<them>"; continue; }
+        out[i] = cap ? "<They>" : "<they>"; subject = true;
+        if (asked) mark(p); else if (verb) mark(j);
+        continue;
+      }
+      if (subject && word(i) && verbs.has(w)) {
+        let q = prev(i);
+        while (q >= 0 && TWIN_SKIP.has((tk[q] ?? "").toLowerCase())) q = prev(q);
+        if (["and", "or", "but", "nor", ","].includes((tk[q] ?? "").trim().toLowerCase())) mark(i);
+      }
+      if (/[.;:!?]/.test(w)) subject = false;
+    }
+    return out.join("");
+  };
+  /** The verbs a voice's twins already know ("<walk|walks>" gives walks). */
+  L.twinVerbs = (twins = {}) => new Set(Object.values(twins ?? {}).flatMap((x) => [...String(x).matchAll(/<[^|<>]+\|([^<>]+)>/g)].map((m) => m[1])));
+  /**
+   * The GM's changes to the voices, only those with a shape a voice can use: [{ v (voice), to (path), o (the line as it ships,
+   * "" for one the GM added), x (their wording) or off (never told) }].
+   */
+  L.voiceEditsOf = (saved) => (Array.isArray(saved) ? saved : []).filter((e) => e && typeof e.v === "string" && typeof e.to === "string" && typeof e.o === "string" && ((typeof e.x === "string" && e.x) || (e.o && e.off)));
+  /**
+   * A line bank with the GM's changes laid over it, the bank itself left as it was. A line gone from the bank since (an update
+   * reworded it) leaves the GM's own wording in its place. A list is never emptied: with every line off, it is told as it ships.
+   */
+  L.applyVoiceEdits = (bank, saved) => {
+    const edits = L.voiceEditsOf(saved).filter((e) => bank?.voices?.[e.v]);
+    if (!edits.length) return bank;
+    const voices = { ...bank.voices }, people = { ...(bank.people ?? {}) }, verbs = {};
+    const byList = new Map();
+    for (const e of edits) { const k = JSON.stringify([e.v, e.to]); byList.set(k, [...(byList.get(k) ?? []), e]); }
+    for (const v of new Set(edits.map((e) => e.v))) { voices[v] = structuredClone(voices[v]); if (people[v]) { verbs[v] = L.twinVerbs(people[v]); people[v] = { ...people[v] }; } }
+    for (const [k, list] of byList) {
+      const [v, to] = JSON.parse(k), keys = to.split("/"), last = keys.pop();
+      let at = voices[v];
+      for (const key of keys) at = at && typeof at === "object" && Object.hasOwn(at, key) ? at[key] : null;
+      const was = at && Object.hasOwn(at, last) && Array.isArray(at[last]) ? at[last] : null;
+      if (!was || !was.every((x) => typeof x === "string")) continue;
+      const of = new Map(list.filter((e) => e.o).map((e) => [e.o, e])), now = [];
+      for (const x of was) { const e = of.get(x); if (e?.off) continue; now.push(e?.x || x); }
+      for (const e of list) if (e.x && !e.off && (!e.o || !was.includes(e.o)) && !now.includes(e.x)) now.push(e.x);
+      if (now.length) at[last] = now;
+      if (people[v]) for (const e of list) if (e.x && !e.off) {
+        const twin = people[v][e.o] === "" ? "" : L.personTwin(e.x, verbs[v]);
+        if (twin !== null) people[v][e.x] = twin;
+      }
+    }
+    return { ...bank, voices, ...(bank.people ? { people } : {}) };
+  };
+  /** The changes with one line changed: `x` its new wording (as it ships: no change), `off` on or off, or `clear` for as it shipped. Pure. */
+  L.voiceEditPut = (saved, { v, to, o = "", x = undefined, off = undefined, clear = false, was = undefined } = {}) => {
+    const list = L.voiceEditsOf(saved), same = (e) => e.v === v && e.to === to && e.o === o && (o || e.x === was);
+    const old = list.find(same) ?? null, at = list.findIndex(same);
+    const e = { v, to, o, ...(old?.x ? { x: old.x } : {}), ...(old?.off ? { off: true } : {}) };
+    if (x !== undefined) { if (x && x !== o) e.x = x; else delete e.x; }
+    if (off !== undefined) { if (off) e.off = true; else delete e.off; }
+    const keep = !clear && (e.x || (o && e.off));
+    if (at < 0) return keep ? [...list, e] : list;
+    return keep ? list.map((y, i) => (i === at ? e : y)) : list.filter((y, i) => i !== at);
+  };
+  /** What a path is told for: { part ("size", "people" or "self"), key and data for its words }. */
+  L.voicePlace = (to = "") => {
+    const k = String(to).split("/"), fact = (id) => L.SIZEUP_HEADINGS.find((h) => h.to === id)?.label ?? id;
+    const moment = (m) => fact(`_moment.${m}`);
+    if (k[0] === "_certain") return { part: "size", key: `Certain.${k[1] ?? "all"}` };
+    if (k[0] === "_moment") return { part: "size", key: "Plain", data: { what: moment(k[1]) } };
+    if (k[0] === "_momentKind") return { part: "size", key: `Kind.${k[1]}`, data: { what: moment(k[2]) } };
+    if (k[0] === "_ghost") return { part: "size", key: k[2] === "tail" ? "GhostJoined" : "Ghost", data: { what: fact(k[1]) } };
+    if (k[0] === "_calm") return { part: "size", key: `Calm.${k[1]}` };
+    if (k[0] === "_told") return { part: "self", key: "Told", data: { what: fact(k[1]) } };
+    if (k[0] === "_self") return { part: "self", key: "Self" };
+    if (k[0] === "_people") return { part: "people", key: k[1] === "frames" ? `Frame.${k[2]}` : `Remark.${k[2]}` };
+    return { part: "size", key: k[1] === "tail" ? "Joined" : "Plain", data: { what: fact(k[0]) } };
+  };
+  const wordCount = (x) => String(x ?? "").split(/\s+/).filter(Boolean).length;
+  const firstThree = (x) => String(x ?? "").toLowerCase().replace(/[^\p{L}' ]/gu, "").split(/\s+/).slice(0, 3).join(" ");
+  /** Over this many words a line needs a look; so does one that opens as this many others of its voice do. */
+  L.VOICE_LONG = 20;
+  L.VOICE_SAME = 5;
+  /** The mark a checked line is remembered by: its voice, its place and its words, so a reworded line is to be checked again. */
+  L.voiceMark = (v, to, x) => { let a = 5381, b = 52711; for (const ch of `${v}|${to}|${x}`) { const c = ch.codePointAt(0); a = (a * 33 + c) >>> 0; b = (b * 31 ^ c) >>> 0; } return a.toString(36) + (b % 1296).toString(36); };
+  /**
+   * Every line of the shipped voices as the page lists them, the GM's changes in place: [{ id, v, to, o, x, off, mine, added,
+   * checked, flags: ["long", "same"], part }]. `bank` is the bank without the changes. Pure.
+   */
+  L.voiceDeskRows = (bank, { edits = [], checked = [], own: ownVoices = [] } = {}) => {
+    const all = L.voiceEditsOf(edits), done = new Set(checked ?? []), rows = [];
+    // The GM's own voices (1.83.0) after those that ship: only what they wrote, kept in the voice itself.
+    for (const { v, from } of [...L.VOICES.map((v) => ({ v })), ...ownVoices.map((o) => ({ v: L.ownSizeUpKey(o.id), from: L.ownVoiceLists(o) }))]) {
+      if (!from && !bank?.voices?.[v]) continue;
+      const mine = all.filter((e) => e.v === v), of = new Map(mine.filter((e) => e.o).map((e) => [JSON.stringify([e.to, e.o]), e]));
+      const own = [], put = (to, o, x, e) => own.push({ id: L.voiceMark(v, to, o || `+${x}`), v, to, o, x, off: !!e?.off, mine: !!e?.x, added: !o, part: L.voicePlace(to).part, checked: done.has(L.voiceMark(v, to, x)), flags: [] });
+      const lists = new Map();
+      if (from) for (const [to, list] of from) lists.set(to, [...new Set(list)]);
+      else for (const l of L.voiceLinesOf(bank.voices[v])) lists.set(l.to, [...(lists.get(l.to) ?? []), l.x]);
+      for (const [to, list] of lists) {
+        for (const o of list) { const e = of.get(JSON.stringify([to, o])); put(to, o, e?.x || o, e); }
+        // One the GM wrote, and one whose shipped line an update took away.
+        for (const e of mine) if (e.to === to && e.x && (!e.o || !list.includes(e.o))) own.push({ ...{ id: L.voiceMark(v, to, e.o || `+${e.x}`), v, to, o: e.o, x: e.x, off: !!e.off, mine: true, added: true, part: L.voicePlace(to).part, checked: done.has(L.voiceMark(v, to, e.x)), flags: [] } });
+      }
+      const starts = new Map(), opens = (r) => !/\/tail$/.test(r.to) && !r.off;
+      for (const r of own) if (opens(r)) starts.set(firstThree(r.x), (starts.get(firstThree(r.x)) ?? 0) + 1);
+      for (const r of own) {
+        if (wordCount(r.x) > L.VOICE_LONG) r.flags.push("long");
+        if (opens(r) && starts.get(firstThree(r.x)) > L.VOICE_SAME) r.flags.push("same");
+      }
+      rows.push(...own);
+    }
+    return rows;
+  };
+  L.VOICE_SHOWS = Object.freeze(["look", "unchecked", "mine", "off", "all"]);
+  /** The rows a filter shows: by voice, part, place and words, and which (`show`). */
+  L.voiceDeskFilter = (rows = [], { voice = "", part = "", to = "", show = "look", query = "" } = {}) => {
+    const q = String(query ?? "").trim().toLowerCase();
+    return rows.filter((r) => (!voice || r.v === voice) && (!part || r.part === part) && (!to || r.to === to) && (!q || r.x.toLowerCase().includes(q))
+      && (show === "all" || (show === "look" ? r.flags.length > 0 && !r.checked && !r.off : show === "unchecked" ? !r.checked && !r.off : show === "mine" ? r.mine : r.off)));
+  };
+  /**
+   * A told sentence cut where the voice's lines meet in it: [{ s, row }], `row` null for words that are no line of the voice
+   * (a book's opening line). `rows` are those the read used; a line is known by its words with the names filled in.
+   */
+  L.voiceLineCuts = (said = "", rows = [], twins = null) => {
+    const text = String(said ?? ""), hits = [];
+    const rx = (raw) => new RegExp(String(raw).replace(/[.!?]["']?$/, "").split(/(\{\w+\}|<[^<>]+>)/).map((p) => (/^\{\w+\}$/.test(p) ? "[^.;!?]+?" : /^</.test(p) ? "[\\p{L}'\u2019]+" : p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/^(?:and|while|yet|though|but) /, "(?:$&)?"))).join(""), "iu");
+    for (const r of rows) {
+      const m = [twins?.[r.x], r.x].filter(Boolean).map((raw) => rx(raw).exec(text)).find(Boolean);
+      if (m?.[0]) hits.push({ at: m.index, end: m.index + m[0].length, row: r, open: /\}[.!?]?$/.test(r.x) });
+    }
+    hits.sort((a, b) => a.at - b.at || b.end - a.end);
+    const out = []; let at = 0;
+    for (let i = 0; i < hits.length; i++) {
+      const h = hits[i]; if (h.at < at) continue;
+      if (/[\p{L}]/u.test(text.slice(at, h.at))) out.push({ s: text.slice(at, h.at), row: null }); else h.at = at;
+      const nextAt = hits.slice(i + 1).find((x) => x.at >= h.end)?.at ?? text.length, gap = text.slice(h.end, nextAt);
+      // One that ends on a name filled in ("... from {list}.") runs on to the next line: where the name stops is not known.
+      const end = h.open || !/[\p{L}]/u.test(gap) ? nextAt : h.end;
+      out.push({ s: text.slice(h.at, end), row: h.row }); at = end;
+    }
+    if (at < text.length) out.push({ s: text.slice(at), row: null });
+    return out;
+  };
+  // ---- A voice as a text file, and back (1.83.0, the owner's ask): every line under a heading that names its place, to copy
+  // out, load, paste, audit and save. A heading may be the plain ones of the voice writer ("# Flies") or carry the place itself
+  // ("# Flies, joined to another line [move.fly/tail]"), as the files written here do. ----
+  const CALMS = ["friend", "harmless"], REMARKS = ["look", "tell", "heart", "again", "missed"], KINDS = ["beast", "undead", "construct", "spirit"];
+  /** Whether a path is a place a voice keeps lines at. */
+  L.voicePathOk = (to = "") => {
+    const k = String(to).split("/"), n = k.length;
+    if (FACT.has(k[0])) return n === 2 && ["lead", "tail"].includes(k[1]);
+    if (k[0] === "_certain") return n === 2 && L.VOICE_CERTAIN.includes(k[1]);
+    if (k[0] === "_moment") return n === 2 && L.VOICE_MOMENTS.includes(k[1]);
+    if (k[0] === "_momentKind") return n === 3 && KINDS.includes(k[1]) && L.VOICE_MOMENTS.includes(k[2]);
+    if (k[0] === "_ghost") return n === 3 && /^armour\./.test(k[1]) && FACT.has(k[1]) && ["lead", "tail"].includes(k[2]);
+    if (k[0] === "_calm") return n === 2 && CALMS.includes(k[1]);
+    if (k[0] === "_told") return n === 2 && FACT.has(k[1]);
+    if (k[0] === "_people") return n === 3 && (k[1] === "frames" ? ["low", "mid", "high"].includes(k[2]) : k[1] === "remarks" && REMARKS.includes(k[2]));
+    return k[0] === "_self" && /^_self\/\d+\/lines$/.test(to);
+  };
+  // A voice of the GM's own keeps its lines by the writer's names ("move.fly", "_moment.rain"); the page knows them by path.
+  const pathOf = (key) => (FACT.has(key) ? `${key}/lead` : key.startsWith("_moment.") ? `_moment/${key.slice(8)}` : key);
+  const keyOf = (to) => (/\/lead$/.test(to) && FACT.has(to.slice(0, -5)) ? to.slice(0, -5) : to.startsWith("_moment/") ? `_moment.${to.slice(8)}` : to);
+  /** The heading a line names, as { to (path), label, needs, exact }, or null. "_certain" is the opening for every roll. */
+  L.voiceTextHeading = (line = "") => {
+    const x = String(line).replace(/^#+\s*/, "").trim(), at = /\[([^[\]]+)\]$/.exec(x)?.[1]?.trim();
+    if (at) return L.voicePathOk(at) || at === "_certain" ? { to: at, label: x.replace(/\s*\[[^[\]]+\]$/, ""), needs: L.voiceLineWords(at).needs, exact: true } : null;
+    const h = L.sizeUpHeading(x);
+    return h ? { to: pathOf(h.to), label: h.label, needs: h.needs, exact: false } : null;
+  };
+  /** Lines by place written as a voice file. `words(to)` says a place in words. */
+  L.voiceTextOf = (lists, { name = "", base = "", words = (to) => to } = {}) => {
+    const out = [`Name: ${name}`, ...(base ? [`Built on: ${base}`] : [])];
+    for (const [to, list] of lists) if (list.length) out.push("", `# ${words(to)} [${to}]`, ...list);
+    return `${out.join("\n")}\n`;
+  };
+  /** The rows of one voice as lists by place, those switched off left out. */
+  L.voiceRowLists = (rows = []) => { const m = new Map(); for (const r of rows) if (!r.off) m.set(r.to, [...(m.get(r.to) ?? []), r.x]); return m; };
+  /**
+   * What a file or a paste holds: [{ name, base, items: [{ n (line number), to, x }], problems: [{ n, reason, word, heading }] }], one for
+   * each voice in it (a "Name:" line starts the next). Lines are made ready for their place; one that cannot be told is a problem.
+   */
+  L.voiceTextRead = (text = "", { name = "" } = {}) => {
+    const docs = [], fresh = () => ({ name: "", base: null, items: [], problems: [] });
+    let d = fresh(), at = null, begun = false;
+    const done = () => { if (begun) docs.push({ ...d, name: d.name || name }); };
+    String(text ?? "").replace(/^\ufeff/, "").split(/\r\n|\r|\n/).forEach((raw, i) => {
+      const line = raw.trim(), n = i + 1;
+      if (!line) return;
+      const meta = /^(name|voice|built on)\s*:\s*(.+)$/i.exec(line.replace(/^#+\s*/, ""));
+      if (meta) {
+        if (/^built/i.test(meta[1])) { d.base = BASE_OF.get(headingKey(meta[2])) ?? null; return; }
+        if (d.name || d.items.length || d.problems.length) { done(); d = fresh(); }
+        d.name = meta[2].trim().slice(0, 60); at = null; begun = true; return;
+      }
+      begun = true;
+      if (/^#/.test(line)) { const h = L.voiceTextHeading(line); at = h ?? false; if (!h) d.problems.push({ n, reason: "heading", heading: line.replace(/^#+\s*/, "") }); return; }
+      if (at === false) return;
+      if (!at) { d.problems.push({ n, reason: "noHeading" }); return; }
+      const got = L.voiceLineReady(at.to, line.replace(/^[-*\u2022]\s+/, ""));
+      if (got.problems.length) d.problems.push(...got.problems.map((p) => ({ n, ...p, x: got.x })));
+      else d.items.push({ n, to: at.to, x: got.x });
+    });
+    done();
+    return docs;
+  };
+  /** The voice a name means: one that ships, or one of the GM's own; null for a new one. */
+  L.voiceNamed = (name = "", own = [], t = (k) => k) => {
+    const k = headingKey(name);
+    if (!k) return null;
+    const mine = own.find((o) => headingKey(o.name) === k);
+    return mine ? L.ownSizeUpKey(mine.id) : BASE_OF.get(k) ?? L.VOICES.find((v) => headingKey(t(`LOREKEEPER.SizeLib.${v}`)) === k) ?? null;
+  };
+  /**
+   * What a file would change in a voice, given the voice's rows as they stand (none for a new one): { same (how many), changed: [{ row, x, n }],
+   * added: [{ to, x, n }], missing: [row] (in the voice, under a heading of the file, and not in it), problems, look: [{ n, x, flags }] }.
+   * Between two lines both have, as many new lines as old ones are the old ones reworded; otherwise they are new.
+   */
+  L.voiceTextDiff = (doc, rows = [], { shipped = false } = {}) => {
+    const out = { same: 0, changed: [], added: [], missing: [], problems: [...(doc?.problems ?? [])], look: [] };
+    const items = doc?.items ?? [], has = new Set(rows.map((r) => r.x)), places = new Set(rows.map((r) => r.to)), seen = new Set(), lists = new Map();
+    for (const it of items) {
+      // What belongs to one that ships and has no place in the other kind.
+      if (it.to.startsWith("_self/") && !places.has(it.to)) { out.problems.push({ n: it.n, reason: "self" }); continue; }
+      if (it.to === "_certain" && shipped) { if (rows.some((r) => r.to.startsWith("_certain/") && r.x === it.x)) out.same++; else out.problems.push({ n: it.n, reason: "opening" }); continue; }
+      if (seen.has(`${it.to}|${it.x}`)) { out.problems.push({ n: it.n, reason: "twice" }); continue; }
+      seen.add(`${it.to}|${it.x}`); lists.set(it.to, [...(lists.get(it.to) ?? []), it]);
+    }
+    for (const [to, list] of lists) {
+      const now = rows.filter((r) => r.to === to), index = new Map(now.map((r, i) => [r.x, i]));
+      let from = -1, wait = [];
+      const close = (upto) => {
+        const gap = now.slice(from + 1, Math.max(from + 1, upto)).filter((r) => !r.off && !seen.has(`${to}|${r.x}`));
+        // The words it ships with, brought back.
+        if (gap.length && gap.length === wait.length) wait.forEach((it, i) => out.changed.push({ row: gap[i], x: it.x, n: it.n }));
+        else { for (const it of wait) out.added.push(it); out.missing.push(...gap); }
+        wait = [];
+      };
+      for (const it of list) {
+        const i = index.get(it.x);
+        if (i === undefined) { if (has.has(it.x)) out.problems.push({ n: it.n, reason: "twice" }); else wait.push(it); continue; }
+        out.same++;
+        if (i > from) { close(i); from = i; }
+      }
+      close(now.length);
+    }
+    const starts = new Map(), all = items.filter((it) => !/\/tail$/.test(it.to));
+    for (const it of all) starts.set(firstThree(it.x), (starts.get(firstThree(it.x)) ?? 0) + 1);
+    for (const it of items) {
+      const flags = [...(wordCount(it.x) > L.VOICE_LONG ? ["long"] : []), ...(!/\/tail$/.test(it.to) && starts.get(firstThree(it.x)) > L.VOICE_SAME ? ["same"] : [])];
+      if (flags.length) out.look.push({ n: it.n, x: it.x, flags });
+    }
+    out.problems.sort((a, b) => a.n - b.n);
+    return out;
+  };
+  /** The GM's changes with a file's laid in, for a voice that ships. `drop`: what the file leaves out is switched off, never the last of its place. */
+  L.voiceTextApply = (saved, v, diff, rows = [], { drop = false } = {}) => {
+    let edits = L.voiceEditsOf(saved);
+    for (const c of diff.changed) edits = L.voiceEditPut(edits, { v, to: c.row.to, o: c.row.o, was: c.row.x, x: c.x });
+    for (const a of diff.added) edits = L.voiceEditPut(edits, { v, to: a.to, o: "", x: a.x });
+    if (drop) {
+      const left = new Map();
+      for (const r of rows) if (!r.off) left.set(r.to, (left.get(r.to) ?? 0) + 1);
+      for (const a of diff.added) left.set(a.to, (left.get(a.to) ?? 0) + 1);
+      for (const r of diff.missing) { if (left.get(r.to) < 2) continue; left.set(r.to, left.get(r.to) - 1); edits = L.voiceEditPut(edits, { v, to: r.to, o: r.o, was: r.x, ...(r.o ? { off: true } : { clear: true }) }); }
+    }
+    return edits;
+  };
+  /** A voice of the GM's own, its lines by place. */
+  L.ownVoiceLists = (own = {}) => new Map(Object.entries(L.sizeUpVoiceFromProse(own.prose ?? "").lines).map(([k, list]) => [pathOf(k), [...list]]));
+  /** The same lists with a file's lines laid in (`drop`: what it leaves out is taken out). */
+  L.ownVoiceLaid = (lists, diff, { drop = false } = {}) => {
+    const now = new Map([...lists].map(([to, list]) => [to, [...list]]));
+    for (const c of diff.changed) now.set(c.row.to, now.get(c.row.to).map((x) => (x === c.row.x ? c.x : x)));
+    for (const a of diff.added) now.set(a.to, [...(now.get(a.to) ?? []), a.x]);
+    if (drop) for (const r of diff.missing) now.set(r.to, now.get(r.to).filter((x) => x !== r.x));
+    return new Map([...now].filter(([, list]) => list.length));
+  };
+  let editedFrom = null, editedKey = "", editedBank = null;
+  /** The bank with the world's changes, worked out again only when they or the bank change. */
+  const withEdits = (bank) => {
+    const saved = L.setting?.("voiceEdits");
+    if (!bank || !Array.isArray(saved) || !saved.length) return bank;
+    const key = JSON.stringify(saved);
+    if (bank !== editedFrom || key !== editedKey) { editedBank = L.applyVoiceEdits(bank, saved); editedFrom = bank; editedKey = key; }
+    return editedBank;
+  };
+  /** The bank as a read tells it: the campaign's own lines over the module's, the GM's changes over both. */
+  L.loadVoiceBank = async () => withEdits(await L.loadVoiceBankShipped());
   /**
    * A Size Up's lines in the voice (0.168.0): what `observeLines` and `foeContext` see, gathered again with L.voiceCapture
    * as their wording, told by L.voicedRead. `gather(t)` returns the lines for a wording; `max` keeps a fight read short (the
@@ -1076,7 +1460,7 @@ globalThis.Lorekeeper ??= {};
     const bloodless = L.voiceBloodless({ type: actor?.system?.details?.type?.value, name: name || actor?.name, ghost });
     const coat = ghost ? L.ghostCoat() : L.voiceCoat({ name: name || actor?.name, kind, type: actor?.system?.details?.type?.value, fly: Number(mv.fly) || 0, swim: Number(mv.swim) || 0, walk: mv.walk === undefined ? 30 : Number(mv.walk) || 0 });
     const voice = pick.own ? L.ownSizeUpVoice(pick.own, bank) : pick.id;
-    const person = whoNow !== undefined ? whoNow : L.voicePerson(actor, { opener: found, openerTold: opener.length > 0, disguised: L.openerDisguised({ masked, tokenName, actorName: actor?.name ?? name }), shown: masked ? "" : tokenName ?? "" }), twins = person ? bank.people?.[pick.id] ?? null : null;
+    const person = whoNow !== undefined ? whoNow : L.voicePerson(actor, { opener: found, openerTold: opener.length > 0, disguised: L.openerDisguised({ masked, tokenName, actorName: actor?.name ?? name }), shown: masked ? "" : tokenName ?? "" }), twins = person ? (pick.own ? voice._twins : bank.people?.[pick.id]) ?? null : null;
     const legless = L.voiceLegless({ name: name || actor?.name, kind, walk: mv.walk === undefined ? 30 : Number(mv.walk) || 0, swim: Number(mv.swim) || 0 });
     // 1.76.0: a ghost, a flying skull or an animated broom has no wings either, hover or no.
     const wingless = L.voiceWingless({ hover: mv.hover, name: name || actor?.name }) || ghost || (["undead", "construct"].includes(kind) && !WINGED_NAME.test(name || actor?.name || "") && !feats.some((n) => /\b(?:flyby|dive|wing)/i.test(String(n ?? ""))));

@@ -2,6 +2,29 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.83.0",
+      "items": [
+        {
+          "id": "voices-and-tells",
+          "text": "Every line your voices can say is now on one page: Settings, Voices and tells. Read and fix shows a sample read; press a sentence to reword it or switch it off. The checklist lists every line, with the ones that need a look first. Your changes stay through updates, and one press puts a line back.",
+          "show": "settings",
+          "group": "sizeup"
+        },
+        {
+          "id": "voice-files",
+          "text": "Bring voices in as text. Files and paste, on the same page, loads several .txt files at once or takes a paste, and shows what is reworded, new, left out or wrong before anything is saved. A new name makes a new voice, off until you switch it on. Copy and Download take a voice back out.",
+          "show": "settings",
+          "group": "sizeup"
+        },
+        {
+          "id": "voice-settings-together",
+          "text": "Every voice setting moved to Voices and tells: Size Up voices, the monster book voice, opening lines, Campaign voice, Aspects and Hero lines. A voice you wrote yourself now says he, she or they of a person, never \"it\".",
+          "show": "settings",
+          "group": "sizeup"
+        }
+      ]
+    },
+    {
       "version": "1.82.1",
       "items": [
         {
