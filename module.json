@@ -9,7 +9,8 @@
   },
   "authors": [
     {
-      "name": "Zach"
+      "name": "angelispro",
+      "url": "https://github.com/angelispro"
     }
   ],
   "relationships": {
@@ -112,6 +113,7 @@
   "readme": "README.md",
   "url": "https://github.com/angelispro/the-lorekeeper",
   "bugs": "https://github.com/angelispro/the-lorekeeper/issues",
+  "changelog": "https://github.com/angelispro/the-lorekeeper/blob/main/CHANGELOG.md",
   "manifest": "https://github.com/angelispro/the-lorekeeper/releases/latest/download/module.json",
   "download": "https://github.com/angelispro/the-lorekeeper/releases/download/v1.82.1/the-lorekeeper.zip"
 }
