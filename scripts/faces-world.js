@@ -1049,7 +1049,7 @@ globalThis.Lorekeeper ??= {};
     if (!game.user?.isGM || (game.users?.activeGM && !game.users.activeGM.isSelf)) return 0;
     let books = [null, null]; try { books = await Promise.all([L.loadMonsterBook("skald"), L.loadMonsterBook("vanrichten")]); } catch { books = [null, null]; }
     const actors = (game.actors?.contents ?? []).filter((a) => L.isNpcActor(a));
-    const links = L.sameNameLinks(L.getRecord(), actors, { isCreature: (n) => L.sharedCreature(books[0], books[1], n) });
+    const links = L.sameNameLinks(L.readRecord(), actors, { isCreature: (n) => L.sharedCreature(books[0], books[1], n) });
     let n = 0;
     const byId = new Map(actors.map((a) => [a.id, a]));
     for (const [id, key] of links) { const a = byId.get(id); if (!a) continue; try { await a.update({ [`flags.${L.ID}.faceOf`]: key }); n += 1; } catch (err) { warn(`could not link ${a.name}`, err); } }
@@ -1619,7 +1619,7 @@ globalThis.Lorekeeper ??= {};
   /** The pins on a scene for this viewer (the canvas's own by default). */
   L.mapPinsNow = (scene = globalThis.canvas?.scene ?? null) => {
     const data = L.mapSceneData(scene);
-    return data ? L.mapPinsModel(L.getRecord(), data, { isGM: !!game.user?.isGM, viewerId: game.user?.id ?? null, t, playersSee: !!L.setting("factionClocksShown") }) : [];
+    return data ? L.mapPinsModel(L.readRecord(), data, { isGM: !!game.user?.isGM, viewerId: game.user?.id ?? null, t, playersSee: !!L.setting("factionClocksShown") }) : [];
   };
   /** The hood or the red eye pressed (0.58.0), saved once; a faction now revealed gets its hoods' clues. */
   L.toggleFactionRevealNow = async (id, which) => {

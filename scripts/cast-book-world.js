@@ -326,7 +326,7 @@ globalThis.Lorekeeper ??= {};
     if (!L.isNpcActor(tokenDoc?.actor)) return;
     const persona = L.personaOf?.(tokenDoc);
     const key = L.subjectFromToken(tokenDoc)?.key;
-    if (!persona && !L.getRecord().subjects?.[key]) return;
+    if (!persona && !L.readRecord().subjects?.[key]) return;
     const el = typeof html?.querySelector === "function" ? html : html?.[0];
     const col = el?.querySelector?.(".col.right");
     if (!col || col.querySelector(".lk-hud-play")) return;

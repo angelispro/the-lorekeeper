@@ -1032,9 +1032,21 @@ globalThis.Lorekeeper ??= {};
     const forms = [raw, raw.replace(/,?\s*\b\d+(?:st|nd|rd|th)\s+form$/i, ""), raw.replace(/\s+[-\u2013\u2014]\s+.*$/, ""), raw.replace(/,\s+.*$/, "")];
     return [...new Set(forms.map((x) => L.normName(x.trim())).filter(Boolean))];
   };
+  // 1.83.1: each book's names are read once: a normalized name (or alias) -> the first entry it stands for. Every creature of the
+  // world looked up in two books, name by name, froze the GM's screen for over a second just after the world loaded.
+  const bookIndex = new WeakMap();
+  const indexOf = (book) => {
+    const kept = bookIndex.get(book);
+    if (kept) return kept;
+    const names = new Map();
+    for (const [key, e] of Object.entries(book)) for (const x of [key, ...(Array.isArray(e?.aliases) ? e.aliases : [])]) { const n = L.normName(x); if (!names.has(n)) names.set(n, key); }
+    bookIndex.set(book, names); // a book is never changed in place: an edited voice is read from its file again
+    return names;
+  };
   L.monsterEntry = (book, name) => {
     if (!book || typeof book !== "object") return null;
-    for (const n of L.bookNameTries(name)) for (const [key, e] of Object.entries(book)) if (L.normName(key) === n || (Array.isArray(e?.aliases) && e.aliases.some((a) => L.normName(a) === n))) return { name: key, lore: entryBands(e) };
+    const names = indexOf(book);
+    for (const n of L.bookNameTries(name)) { const key = names.get(n); if (key !== undefined) return { name: key, lore: entryBands(book[key]) }; }
     return null;
   };
 

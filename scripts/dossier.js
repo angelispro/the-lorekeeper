@@ -987,7 +987,7 @@ globalThis.Lorekeeper ??= {};
     const tokenDoc = app?.object?.document ?? app?.document ?? null;
     if (!L.isNpcActor(tokenDoc?.actor)) return;
     const key = L.faceKeyOf(tokenDoc.actor, tokenDoc.actorId ?? tokenDoc.actor?.id);
-    if (!L.quotesOf(L.getRecord().subjects[key]).length) return;
+    if (!L.quotesOf(L.readRecord().subjects[key]).length) return;
     const el = typeof html?.querySelector === "function" ? html : html?.[0];
     const col = el?.querySelector?.(".col.right");
     if (!col || col.querySelector(".lk-hud-say")) return;

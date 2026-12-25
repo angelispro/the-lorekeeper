@@ -841,6 +841,21 @@ globalThis.Lorekeeper ??= {};
     }
   };
 
+  /**
+   * 1.83.1: the record to READ, one copy shared by every reader until the record changes. L.getRecord copies the whole casebook
+   * each time it is asked (about 2 ms for a long campaign), which the parts drawn every turn asked for again and again. Never
+   * change what this gives back, and never save it: whoever changes the record takes L.getRecord's own copy.
+   */
+  let readFrom = null, readCopy = null;
+  L.readRecord = () => {
+    let raw = null;
+    try { raw = L.vaultRecord?.() ?? game.settings.get(L.ID, "record"); } catch { raw = null; }
+    // Every save puts a new object in the vault's place and in the setting's, so the same object is the same record.
+    if (raw && raw === readFrom && readCopy) return readCopy;
+    readCopy = L.getRecord(); readFrom = raw;
+    return readCopy;
+  };
+
   L.saveRecord = (record) => (typeof L.vaultSave === "function" ? L.vaultSave(record) : game.settings.set(L.ID, "record", record));
 
   // ---- Backups of the record (0.61.0, after the review): the last five, each a file, each named by its tool. ----

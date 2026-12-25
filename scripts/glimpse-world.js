@@ -2054,7 +2054,7 @@ globalThis.Lorekeeper ??= {};
     const root = typeof html?.querySelector === "function" ? html : html?.[0] ?? app?.element ?? null;
     const combat = app?.viewed ?? game.combat ?? null;
     if (!root || !combat) return;
-    const record = L.getRecord(), isGM = !!game.user?.isGM;
+    const record = L.readRecord(), isGM = !!game.user?.isGM;
     // 1.54.1: each kept tag redrawn from the token's actor as it is now, at the band the notes still hold.
     const facts = L.factConfig(L.setting("sizeUpFacts") ?? {}), labels = fightLabels();
     for (const li of root.querySelectorAll?.("[data-combatant-id]") ?? []) {

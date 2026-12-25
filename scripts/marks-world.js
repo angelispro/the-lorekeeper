@@ -21,7 +21,7 @@ globalThis.Lorekeeper ??= {};
   // 0.175.0 (audit): the record read once per change of it, not cloned again on every token refresh; refreshTokenMarks (which the
   // record's own change calls) lets it go.
   let marksRecord = null;
-  const marksRecordNow = () => (marksRecord ??= L.getRecord());
+  const marksRecordNow = () => (marksRecord ??= L.readRecord());
   let myKeys = null; // held only while every token is drawn in one go
   const alive = (box) => !!box && !box.destroyed && !!box.parent;
   /**

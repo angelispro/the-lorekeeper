@@ -2,6 +2,24 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.83.2",
+      "items": [
+        {
+          "id": "quicker-token-menu",
+          "text": "A token's menu opens a little faster with a long casebook."
+        }
+      ]
+    },
+    {
+      "version": "1.83.1",
+      "items": [
+        {
+          "id": "quick-turns-2",
+          "text": "Turns are quicker with a long casebook, and the Gamemaster's screen no longer freezes for a moment after the world loads."
+        }
+      ]
+    },
+    {
       "version": "1.83.0",
       "items": [
         {

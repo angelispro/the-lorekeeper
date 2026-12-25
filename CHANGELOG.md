@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.83.2 (public beta)
+
+From 1.76.0, a reload is enough.
+
+- **Quicker token menu.** The Say and Play buttons on a token's menu read the shared casebook copy instead of copying all of it twice, which also shortens a turn when the menu opens by itself.
+
+## 1.83.1 (public beta)
+
+From 1.76.0, a reload is enough.
+
+- **Quicker turns.** The combat tracker, the marks on tokens and the pins on the map read one shared copy of the casebook, where each used to copy all of it every time.
+- **No freeze after the world loads.** On the Gamemaster's screen, the check for new actors named for a known person reads each monster book's names once instead of once per creature (about 490 ms before, 6 after, on a world of 1,566 creatures).
+
 ## 1.83.0 (public beta)
 
 From 1.82.0, a reload is enough.
