@@ -358,7 +358,7 @@ globalThis.Lorekeeper ??= {};
     return 0;
   };
   /** Where a change's "Show me" can take the GM. */
-  L.WHATS_NEW_SHOWS = Object.freeze(["factions", "ties", "rehearsal", "web", "settings", "faces", "scene", "lore", "timeline", "start", "aliases", "session", "tables", "sizeUpVoices", "factionChart", "startHere"]);
+  L.WHATS_NEW_SHOWS = Object.freeze(["factions", "ties", "rehearsal", "web", "settings", "faces", "scene", "lore", "timeline", "start", "aliases", "session", "tables", "sizeUpVoices", "voiceLines", "factionChart", "startHere"]);
   /** The versions after `since` (the book's floor when never run) up to `current`, newest first, each change with a lasting id. */
   L.whatsNewSince = (book, { since = "", current = "" } = {}) => {
     const from = String(since ?? "").trim() || book?.floor || "";
@@ -542,6 +542,7 @@ globalThis.Lorekeeper ??= {};
     "LOREKEEPER.ProseInstall.Title": { page: "Install a voice from prose" },
     "LOREKEEPER.SizeLib.Title": { page: "Size Up voices" },
     "LOREKEEPER.SizeLib.WriterTitle": { page: "Size Up voices" },
+    "LOREKEEPER.VoiceLines.Title": { page: "Size Up lines" },
     "LOREKEEPER.Colours.Title": { page: "Your colours and screen" },
     "LOREKEEPER.Health.Title": { page: "Is it working?" },
     "LOREKEEPER.Rehearse.Title": { page: "Rehearsal" },

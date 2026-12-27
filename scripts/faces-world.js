@@ -1965,10 +1965,23 @@ globalThis.Lorekeeper ??= {};
     const entryFor = (actor, actorId) => (on && actor && !L.ownedByPlayer?.(actor) ? record.subjects?.[L.faceKeyOf(actor, actorId)] ?? null : null);
     const flagPath = `flags.${L.ID}.${WORN}`, unset = `flags.${L.ID}.-=${WORN}`;
     const patch = (res) => ({ name: res.name, ...(res.worn ? { [flagPath]: res.worn } : { [unset]: null }) });
+    // 1.83.3: asking an unlinked token for its actor builds the whole creature, thousands of them at every GM load. Its face
+    // is read from what is saved instead (the token's own flag, else its actor's), and only a token whose name could change
+    // is asked: one wearing a name already, or one whose face is masked under an alias.
+    const faceSaved = (tok) => {
+      const own = tok._source?.delta?.flags?.[L.ID]?.faceOf;
+      return (own !== undefined ? own : game.actors?.get?.(tok.actorId)?.flags?.[L.ID]?.faceOf) || `Actor.${tok.actorId}`;
+    };
+    const mayChange = (tok) => {
+      if (tok.actorLink !== false || !tok._source || tok.flags?.[L.ID]?.[WORN]) return true;
+      const mask = on ? record.subjects?.[faceSaved(tok)]?.mask : null;
+      return !!mask?.masked && !mask.revealed && !!String(mask.alias ?? "").trim();
+    };
     let changed = 0;
     for (const scene of game.scenes?.contents ?? []) {
       const updates = [];
       for (const tok of scene.tokens?.contents ?? []) {
+        if (!mayChange(tok)) continue;
         const res = L.maskTokenName(entryFor(tok.actor, tok.actorId), tok.name, tok.flags?.[L.ID]?.[WORN] ?? null);
         if (res) updates.push({ _id: tok.id, ...patch(res) });
       }

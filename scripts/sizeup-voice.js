@@ -1327,6 +1327,65 @@ globalThis.Lorekeeper ??= {};
     }
     return edits;
   };
+  // ---- Size Up lines (1.84.0, the owner's pick A, "all blocks or 1"): a voice as one text in blocks, each a thing it tells (its
+  // own sentences and the ends of others together), written in as text and laid back over the voice. ----
+  L.VOICE_SECTIONS = Object.freeze(["moves", "armour", "fights", "gifts", "sees", "hurt", "weak", "shrugs", "size", "pack", "traits", "moment", "sure", "calm", "self", "people"]);
+  const SECTION = { move: "moves", armour: "armour", _ghost: "armour", fights: "fights", gifts: "gifts", spells: "gifts", truesight: "sees", blindsight: "sees", dark: "sees", hale: "hurt", bloodied: "hurt", neardeath: "hurt",
+    weak: "weak", frailty: "weak", weaksave: "weak", feeble: "weak", slow: "weak", nodark: "weak", thinguard: "weak", resists: "shrugs", ignores: "shrugs", legres: "shrugs", legresspent: "shrugs", size: "size", pack: "pack", trait: "traits",
+    _moment: "moment", _momentKind: "moment", _certain: "sure", _calm: "calm", _told: "self", _self: "self", _people: "people" };
+  L.voiceSectionOf = (to = "") => SECTION[String(to).split(/[/.]/)[0]] ?? "traits";
+  /** The block a place is in: its lead and its tail are one. */
+  L.voiceBlockOf = (to = "") => String(to).replace(/\/(?:lead|tail)$/, "");
+  /** The places given, as blocks in reading order: [{ id, section, places: [to] }]. */
+  L.voiceBlocks = (places = []) => {
+    const by = new Map();
+    for (const to of places) { const id = L.voiceBlockOf(to); if (!by.has(id)) by.set(id, { id, section: L.voiceSectionOf(to), places: [] }); if (!by.get(id).places.includes(to)) by.get(id).places.push(to); }
+    return [...by.values()].map((b, i) => ({ b, i })).sort((x, y) => L.VOICE_SECTIONS.indexOf(x.b.section) - L.VOICE_SECTIONS.indexOf(y.b.section) || x.i - y.i).map((x) => x.b);
+  };
+  /**
+   * What the places written over would change: `drafts` a Map of place to its text, a line each; `rows` the voice's rows. Returns
+   * { diff (as voiceTextDiff's), on (rows switched on again), problems: [{ to, n, reason, word }], count }. A line left alone is
+   * never touched, a line taken out is switched off, and a place that ships with lines keeps at least one.
+   */
+  L.voiceDraftDiff = (drafts = new Map(), rows = [], { shipped = false } = {}) => {
+    const live = rows.filter((r) => !r.off), items = [], on = [], problems = [], emptied = [], at = new Map();
+    let k = 0;
+    for (const [to, text] of drafts) {
+      const here = live.filter((r) => r.to === to), known = new Set(here.map((r) => r.x)); let any = false;
+      String(text ?? "").split(/\r\n|\r|\n/).forEach((raw, i) => {
+        const line = raw.trim(), n = i + 1; if (!line) return;
+        any = true;
+        const got = known.has(line) ? { x: line, problems: [] } : L.voiceLineReady(to, line.replace(/^[-*\u2022]\s+/, ""));
+        if (got.problems.length) { problems.push(...got.problems.map((p) => ({ to, n, ...p }))); return; }
+        const back = known.has(got.x) ? null : rows.find((r) => r.off && r.to === to && r.x === got.x);
+        if (back) { if (!on.includes(back)) on.push(back); return; }
+        k++; at.set(k, { to, n }); items.push({ n: k, to, x: got.x });
+      });
+      if (!any && here.length) { if (shipped) problems.push({ to, n: 0, reason: "last" }); else emptied.push(...here); }
+    }
+    const diff = L.voiceTextDiff({ items, problems: [] }, live, { shipped });
+    // A place told only by lines switched on again: all it had is taken out.
+    for (const to of new Set(on.map((r) => r.to))) if (!items.some((it) => it.to === to)) diff.missing.push(...live.filter((r) => r.to === to));
+    diff.missing.push(...emptied);
+    problems.push(...diff.problems.map((p) => ({ ...p, ...(at.get(p.n) ?? {}) })));
+    return { diff, on, problems, count: diff.changed.length + diff.added.length + diff.missing.length + on.length };
+  };
+  /** The GM's changes with the places written over laid in, for a voice that ships. */
+  L.voiceDraftApply = (saved, v, { diff, on = [] }, rows = []) => {
+    let edits = L.voiceEditsOf(saved);
+    for (const r of on) edits = L.voiceEditPut(edits, { v, to: r.to, o: r.o, was: r.x, off: false });
+    return L.voiceTextApply(edits, v, diff, rows.map((r) => (on.includes(r) ? { ...r, off: false } : r)), { drop: true });
+  };
+  /** The voice a told read is in and the block of its first line that is known, or null: for the card's own button. */
+  L.voiceOfSaid = (said = [], rows = [], twins = {}) => {
+    let best = null;
+    for (const v of new Set(rows.map((r) => r.v))) {
+      const mine = rows.filter((r) => r.v === v && !r.off), cuts = said.flatMap((s) => L.voiceLineCuts(s, mine, twins[v] ?? null)).filter((c) => c.row && c.row.x.length > 12);
+      const n = cuts.reduce((sum, c) => sum + c.s.length, 0);
+      if (n > (best?.n ?? 0)) best = { v, n, to: (cuts.find((c) => !/^_/.test(c.row.to)) ?? cuts[0]).row.to };
+    }
+    return best;
+  };
   /** A voice of the GM's own, its lines by place. */
   L.ownVoiceLists = (own = {}) => new Map(Object.entries(L.sizeUpVoiceFromProse(own.prose ?? "").lines).map(([k, list]) => [pathOf(k), [...list]]));
   /** The same lists with a file's lines laid in (`drop`: what it leaves out is taken out). */

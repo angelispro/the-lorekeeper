@@ -459,9 +459,9 @@ globalThis.Lorekeeper ??= {};
       const off = L.setting("sizeUpVoice") === false ? `<p class="lk-sl-note">${esc(t("LOREKEEPER.SizeLib.SwitchedOff"))}</p>` : !ids.some((v) => rows[v].often !== "off") ? `<p class="lk-sl-note">${esc(t("LOREKEEPER.SizeLib.AllOff"))}</p>` : "";
       const choose = actors.length ? `<label class="lk-sl-reading">${esc(t("LOREKEEPER.SizeLib.Reading"))} <select data-lk-sl="actor">${actors.map((a) => `<option value="${esc(a.id)}"${a.id === this.actorId ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label><button type="button" data-lk-sl="again"><i class="fa-solid fa-rotate"></i> ${esc(t("LOREKEEPER.SizeLib.Again"))}</button>` : "";
       const read = actor ? (sample.length ? `<div class="lk-sl-sample"><p class="lk-told-by">${esc(t("LOREKEEPER.SizeLib.ToldBy", { name: L.sizeUpVoiceName(id, t) }))}</p><p>${esc(sample.join(" "))}</p></div>` : `<p class="lk-sl-note">${esc(t("LOREKEEPER.SizeLib.NoSample"))}</p>`) : `<p class="lk-sl-note">${esc(t("LOREKEEPER.SizeLib.NoActors"))}</p>`;
-      const tools = own
+      const tools = `<button type="button" data-lk-sl="lines"><i class="fa-solid fa-align-left"></i> ${esc(t("LOREKEEPER.VoiceLines.OpenThese"))}</button>` + (own
         ? `<button type="button" data-lk-sl="edit"><i class="fa-solid fa-pen-nib"></i> ${esc(t("LOREKEEPER.SizeLib.Edit"))}</button><button type="button" data-lk-sl="download"><i class="fa-solid fa-download"></i> ${esc(t("LOREKEEPER.Voices.Download"))}</button><button type="button" data-lk-sl="remove"><i class="fa-solid fa-trash"></i> ${esc(t("LOREKEEPER.Voices.Remove"))}</button>`
-        : `<button type="button" data-lk-sl="download"><i class="fa-solid fa-download"></i> ${esc(t("LOREKEEPER.SizeLib.DownloadProse"))}</button>`;
+        : `<button type="button" data-lk-sl="download"><i class="fa-solid fa-download"></i> ${esc(t("LOREKEEPER.SizeLib.DownloadProse"))}</button>`);
       return `<div class="lk-sl"><p class="lk-muted">${esc(t("LOREKEEPER.SizeLib.Lead"))}</p>${off}<div class="lk-sl-body">`
         + `<div class="lk-sl-list">${list}<div class="lk-sl-add"><span>${esc(t("LOREKEEPER.SizeLib.Add"))}</span>`
         + `<button type="button" data-lk-sl="prose"><i class="fa-solid fa-feather"></i> ${esc(t("LOREKEEPER.SizeLib.FromProse"))}</button>`
@@ -485,6 +485,7 @@ globalThis.Lorekeeper ??= {};
         const act = b.dataset.lkSl, id = this.pick;
         if (act === "pickfile") return content.querySelector('[data-lk-sl="file"]')?.click();
         if (act === "again") { this.n += 1; return rerender(); }
+        if (act === "lines") return L.openVoiceLines({ v: id });
         if (act === "prose") return L.openSizeUpWriter();
         if (act === "copy") return L.openSizeUpWriter({ copyOf: id });
         if (act === "edit") return L.openSizeUpWriter({ edit: id });
@@ -641,14 +642,15 @@ globalThis.Lorekeeper ??= {};
       + (diff.missing.length ? `<label class="lk-vd-drop"><input type="checkbox" data-lk-vd-doc="drop|${d.id}"${d.drop ? " checked" : ""} /> ${esc(D(isOwn(d.into) ? "DropOwn" : "Drop"))}</label>` : "")
       + `<div class="lk-vd-bar"><button type="button" data-lk-vd="docSave" data-id="${d.id}"${canSave(d, diff) ? "" : " disabled"}>${esc(D(isNew ? "SaveNew" : "SaveInto", { name: isNew ? d.name : L.sizeUpVoiceName(d.into, t) }))}</button><button type="button" data-lk-vd="docDrop" data-id="${d.id}">${esc(D("TakeOut"))}</button></div></section>`;
   };
-  const filesView = (all) => {
+  const filesView = (all) => `${outHtml()}${inHtml(all)}`;
+  const outHtml = () => {
     if (!L.sizeUpVoiceIds().includes(desk.out)) desk.out = L.sizeUpVoiceIds().includes(desk.in) ? desk.in : L.VOICES[0];
     return `<h4>${esc(D("OutHead"))}</h4><div class="lk-vd-bar"><select data-lk-vd-set="out" aria-label="${esc(D("Pick.in"))}">${voiceList().map(([v, label]) => `<option value="${esc(v)}"${v === desk.out ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`
-      + `<button type="button" data-lk-vd="copy"><i class="fa-solid fa-copy"></i> ${esc(D("Copy"))}</button><button type="button" data-lk-vd="download"><i class="fa-solid fa-download"></i> ${esc(D("Download"))}</button><button type="button" data-lk-vd="downloadAll">${esc(D("DownloadAll"))}</button></div>`
-      + `<h4>${esc(D("InHead"))}</h4><textarea class="lk-vd-paste" data-lk-vd-paste rows="7" spellcheck="false" placeholder="${esc(D("PastePlaceholder"))}" aria-label="${esc(D("InHead"))}">${esc(desk.paste)}</textarea>`
+      + `<button type="button" data-lk-vd="copy"><i class="fa-solid fa-copy"></i> ${esc(D("Copy"))}</button><button type="button" data-lk-vd="download"><i class="fa-solid fa-download"></i> ${esc(D("Download"))}</button><button type="button" data-lk-vd="downloadAll">${esc(D("DownloadAll"))}</button></div>`;
+  };
+  const inHtml = (all) => `<h4>${esc(D("InHead"))}</h4><textarea class="lk-vd-paste" data-lk-vd-paste rows="7" spellcheck="false" placeholder="${esc(D("PastePlaceholder"))}" aria-label="${esc(D("InHead"))}">${esc(desk.paste)}</textarea>`
       + `<div class="lk-vd-bar"><button type="button" data-lk-vd="readPaste">${esc(D("ReadPaste"))}</button><button type="button" data-lk-vd="pickFiles"><i class="fa-solid fa-file-import"></i> ${esc(D("PickFiles"))}</button><input type="file" data-lk-vd-files multiple accept=".txt,.md,text/plain,text/markdown" hidden />`
       + (desk.docs.length > 1 ? `<button type="button" data-lk-vd="docSaveAll">${esc(D("SaveAll", { n: desk.docs.length }))}</button>` : "") + `</div>` + desk.docs.map((d) => docHtml(d, all)).join("");
-  };
   /** Save one text into its voice; true when it was saved. */
   const saveDoc = async (d, all) => {
     const diff = diffOf(d, all);
@@ -668,12 +670,12 @@ globalThis.Lorekeeper ??= {};
   };
   const saveFile = (text, name) => foundry.utils.saveDataToFile(text, "text/plain", `${fileName(name).replace(/\.md$/, "")}.txt`);
   /** The buttons of Files and paste; true when the press was one of them. */
-  const onFileClick = async (act, id, all) => {
+  const onFileClick = async (act, id, all, root = desk.el) => {
     const d = desk.docs.find((x) => x.id === id);
     if (act === "copy") { try { await game.clipboard.copyPlainText(voiceText(desk.out, all)); ui.notifications?.info?.(D("Copied", { name: L.sizeUpVoiceName(desk.out, t) })); } catch (err) { warn("copy a voice", err); ui.notifications?.warn?.(D("NotCopied")); } }
     else if (act === "download") saveFile(voiceText(desk.out, all), L.sizeUpVoiceName(desk.out, t));
     else if (act === "downloadAll") saveFile(L.sizeUpVoiceIds().map((v) => voiceText(v, all)).join("\n"), D("AllFile"));
-    else if (act === "pickFiles") desk.el.querySelector("[data-lk-vd-files]")?.click();
+    else if (act === "pickFiles") root?.querySelector("[data-lk-vd-files]")?.click();
     else if (act === "readPaste") { if (takeIn(desk.paste)) desk.paste = ""; else ui.notifications?.warn?.(D("NothingRead")); await drawDesk(); }
     else if (act === "docDrop") { desk.docs = desk.docs.filter((x) => x !== d); await drawDesk(); }
     else if (act === "docSave") { if (d) await saveDoc(d, all); await drawDesk(); }
@@ -687,7 +689,7 @@ globalThis.Lorekeeper ??= {};
     const el = desk.el, turn = ++desk.turn;
     if (!el) return;
     const all = await deskRows();
-    const html = !all ? `<p class="lk-muted">${esc(D("NoLines"))}</p>` : listOnly && desk.view === "list" ? listHtml(all) : `<div class="lk-vd-views" role="group">${["read", "list", "files"].map((v) => `<button type="button" data-lk-vd="view" data-id="${v}" aria-pressed="${v === desk.view}"${v === desk.view ? ' class="on"' : ""}>${esc(D(`View.${v}`))}</button>`).join("")}</div><p class="lk-muted">${esc(D(`Lead.${desk.view}`))}</p>${L.setting("sizeUpVoice") === false ? `<p class="lk-sl-note">${esc(t("LOREKEEPER.SizeLib.SwitchedOff"))}</p>` : ""}${desk.view === "list" ? listView(all) : desk.view === "files" ? filesView(all) : await readView(all)}`;
+    const html = !all ? `<p class="lk-muted">${esc(D("NoLines"))}</p>` : listOnly && desk.view === "list" ? listHtml(all) : `<div class="lk-vd-bar"><button type="button" data-lk-vd="whole"><i class="fa-solid fa-align-left"></i> ${esc(D("Whole"))}</button></div><div class="lk-vd-views" role="group">${["read", "list", "files"].map((v) => `<button type="button" data-lk-vd="view" data-id="${v}" aria-pressed="${v === desk.view}"${v === desk.view ? ' class="on"' : ""}>${esc(D(`View.${v}`))}</button>`).join("")}</div><p class="lk-muted">${esc(D(`Lead.${desk.view}`))}</p>${L.setting("sizeUpVoice") === false ? `<p class="lk-sl-note">${esc(t("LOREKEEPER.SizeLib.SwitchedOff"))}</p>` : ""}${desk.view === "list" ? listView(all) : desk.view === "files" ? filesView(all) : await readView(all)}`;
     // A later draw has started: this one is stale.
     if (turn !== desk.turn) return;
     const box = listOnly && desk.view === "list" ? el.querySelector("[data-lk-vd-list]") ?? el : el;
@@ -723,6 +725,7 @@ globalThis.Lorekeeper ??= {};
     const b = ev.target.closest?.("[data-lk-vd]");
     if (!b || !game.user?.isGM) return;
     const act = b.dataset.lkVd, id = b.dataset.id, all = await deskRows(), r = all?.find((x) => x.id === id) ?? (id === "fresh" ? desk.fresh : null);
+    if (act === "whole") return L.openVoiceLines({ v: desk.view === "list" ? desk.in || desk.voice : desk.view === "files" ? desk.out : desk.voice });
     if (act === "view") { desk.view = ["list", "files"].includes(id) ? id : "read"; desk.held = null; return drawDesk(); }
     if (act === "voice") { desk.voice = id; desk.sel = null; return drawDesk(); }
     if (act === "who") { desk.who = id === "creature" ? "creature" : "person"; desk.sel = null; return drawDesk(); }
@@ -817,6 +820,193 @@ globalThis.Lorekeeper ??= {};
   if (typeof Hooks !== "undefined") for (const hook of ["createSetting", "updateSetting"]) Hooks.on(hook, (st) => {
     if ([`${L.ID}.voiceEdits`, `${L.ID}.voiceChecked`, `${L.ID}.sizeUpOwnVoices`, `${L.ID}.sizeUpVoice`, `${L.ID}.campaign`].includes(st?.key) && desk.el?.isConnected) drawDesk({ listOnly: true }).catch((err) => warn("voices and tells", err));
   });
+
+  // ---- Size Up lines (1.84.0, the owner's pick A, "it should show all blocks or 1"): a whole voice as one text in a large window,
+  // every block or one at a time; press a line to write, take the text out, bring text in. Nothing changes until Save. ----
+  const W = (k, d) => t(`LOREKEEPER.VoiceLines.${k}`, d);
+  const vl = { v: null, show: "all", block: null, edit: new Set(), drafts: new Map(), bring: false, turn: 0 };
+  let vlWin = null, vlRows = [], vlBlocks = [];
+  const vlDrafts = () => { if (!vl.drafts.has(vl.v)) vl.drafts.set(vl.v, new Map()); return vl.drafts.get(vl.v); };
+  const vlLive = (to) => vlRows.filter((r) => r.to === to && !r.off).map((r) => r.x);
+  const vlNow = (to) => { const d = vlDrafts().get(to); return d === undefined ? vlLive(to) : d.split(/\r\n|\r|\n/).map((x) => x.trim()).filter(Boolean); };
+  const vlDiff = () => L.voiceDraftDiff(vlDrafts(), vlRows, { shipped: L.VOICES.includes(vl.v) });
+  const vlLoad = async () => {
+    const all = await deskRows(); if (!all) return null;
+    const ids = L.sizeUpVoiceIds();
+    if (!ids.includes(vl.v)) { const now = L.voiceNameNow?.(); vl.v = ids.includes(now) ? now : ids[0]; vl.block = null; vl.edit.clear(); }
+    vlRows = all.filter((r) => r.v === vl.v);
+    // A voice of the GM's own shows what it has not written too: the voice it is built on says that.
+    const base = isOwn(vl.v) ? all.filter((r) => r.v === baseOf(vl.v) && !r.to.startsWith("_self/")).map((r) => r.to) : [];
+    vlBlocks = L.voiceBlocks([...new Set([...base, ...vlRows.map((r) => r.to)])]);
+    if (!vlBlocks.some((b) => b.id === vl.block)) vl.block = vlBlocks[0]?.id ?? null;
+    return all;
+  };
+  const wordSaid = (w, to) => { const id = L.voiceBlockOf(to).replace(/^_(?:told|ghost)\//, ""), key = `LOREKEEPER.VoiceLines.Word.${w}.${id}`, own = t(key); return own === key ? t(`LOREKEEPER.VoiceLines.Word.${w}.any`) : own; };
+  const vlPlaceHtml = (to, two) => {
+    const list = vlNow(to), was = new Set(vlLive(to)), drafted = vlDrafts().has(to), on = vl.edit.has(to), off = vlRows.filter((r) => r.to === to && r.off).length;
+    const needs = L.voiceLineWords(to).needs, name = `${placeWords(to)}`;
+    const head = `<div class="lk-vt-head">${two ? `<span>${esc(W(/\/tail$/.test(to) ? "Tail" : "Lead"))}</span>` : "<span></span>"}<button type="button" data-lk-vt="${on ? "done" : "edit"}" data-to="${esc(to)}" aria-label="${esc(`${W(on ? "Done" : "Edit")}: ${name}`)}">${esc(W(on ? "Done" : "Edit"))}</button></div>`;
+    const body = on ? `<textarea data-lk-vt-text="${esc(to)}" rows="${Math.max(3, list.length + 2)}" spellcheck="true" aria-label="${esc(name)}">${esc(vlDrafts().get(to) ?? vlLive(to).join("\n"))}</textarea><p class="lk-vt-note">${esc(needs.length ? W("Keep", { word: needs.map((w) => `{${w}}`).join(", "), what: needs.map((w) => wordSaid(w, to)).join(", ") }) : W("OneEach"))}</p>`
+      : list.length ? `<div class="lk-vt-lines" data-lk-vt="edit" data-to="${esc(to)}">${list.map((x, i) => `<p data-i="${i}"${drafted && !was.has(x) ? ' class="new"' : ""}>${esc(x).replace(/\{(\w+)\}/g, (_m, w) => `<mark>${esc(wordSaid(w, to))}</mark>`)}</p>`).join("")}</div>`
+        : `<p class="lk-vt-note">${esc(isOwn(vl.v) ? W("NotWritten", { name: L.sizeUpVoiceName(baseOf(vl.v), t) }) : W("Empty"))}</p>`;
+    return `${head}${body}<p class="lk-vt-bad" role="alert"></p>${off && !on ? `<p class="lk-vt-note">${esc(W("Off", { n: off }))}</p>` : ""}`;
+  };
+  const vlBlockHtml = (b) => `<section class="lk-vt-block" data-block="${esc(b.id)}"><h3>${esc(placeWords(b.places[0]))}</h3>${b.places.map((to) => `<div class="lk-vt-place" data-place="${esc(to)}">${vlPlaceHtml(to, b.places.length > 1)}</div>`).join("")}</section>`;
+  const vlSection = () => vlBlocks.find((b) => b.id === vl.block)?.section;
+  const vlNavHtml = () => { const open = vlSection(); return L.VOICE_SECTIONS.map((s) => { const mine = vlBlocks.filter((b) => b.section === s); if (!mine.length) return "";
+    const n = vlRows.filter((r) => !r.off && L.voiceSectionOf(r.to) === s).length;
+    return `<button type="button" class="lk-vt-sec" data-lk-vt="go" data-block="${esc(mine[0].id)}" aria-expanded="${s === open}"><span>${esc(W(`Section.${s}`))}</span><i>${n}</i></button>`
+      + (s === open && mine.length > 1 ? `<div>${mine.map((b) => `<button type="button" data-lk-vt="go" data-block="${esc(b.id)}"${b.id === vl.block ? ' aria-current="true"' : ""}>${esc(placeWords(b.places[0]))}</button>`).join("")}</div>` : ""); }).join(""); };
+  const vlDocHtml = () => {
+    if (vl.show === "one") { const i = vlBlocks.findIndex((b) => b.id === vl.block), step = (b, k) => (b ? `<button type="button" data-lk-vt="go" data-block="${esc(b.id)}">${esc(W(k, { name: placeWords(b.places[0]) }))}</button>` : "<span></span>");
+      return `${vlBlocks[i] ? vlBlockHtml(vlBlocks[i]) : ""}<div class="lk-vt-step">${step(vlBlocks[i - 1], "Before")}${step(vlBlocks[i + 1], "After")}</div>`; }
+    let last = null;
+    return vlBlocks.map((b) => { const h = b.section !== last ? `<h2>${esc(W(`Section.${b.section}`))}</h2>` : ""; last = b.section; return h + vlBlockHtml(b); }).join("");
+  };
+  /** The foot's words and buttons, changed in place so a press is never lost to a redraw. */
+  const vlFoot = () => {
+    const el = vlWin?.element; if (!el) return;
+    const { problems, count } = vlDiff(), save = el.querySelector('[data-lk-vt="save"]'), back = el.querySelector('[data-lk-vt="undo"]'), say = el.querySelector(".lk-vt-say");
+    if (!save) return;
+    const some = vlDrafts().size > 0;
+    say.textContent = problems.length ? W(problems.length > 1 ? "Wrong" : "Wrong1", { n: problems.length }) : count ? W(count > 1 ? "Changed" : "Changed1", { n: count }) : vl.bring ? "" : W("Same");
+    save.disabled = !problems.length && !count; back.disabled = !some;
+    for (const p of el.querySelectorAll("[data-place]")) { const bad = p.querySelector(".lk-vt-bad"); if (bad) bad.textContent = problems.filter((x) => x.to === p.dataset.place).slice(0, 4).map((x) => (x.reason === "last" ? W("KeepOne") : `${D("AtLine", { n: x.n })}: ${D(`Problem.${x.reason}`, { word: `{${x.word ?? ""}}` })}`)).join(" "); }
+    return problems;
+  };
+  const vlPlaceDraw = (to) => { const el = vlWin?.element?.querySelector(`[data-place="${CSS.escape(to)}"]`), b = vlBlocks.find((x) => x.places.includes(to)); if (el && b) el.innerHTML = vlPlaceHtml(to, b.places.length > 1); vlFoot(); };
+  const vlShowBlock = (id) => { const el = vlWin?.element?.querySelector(`.lk-vt-doc [data-block="${CSS.escape(id)}"]`), doc = el?.closest(".lk-vt-doc"); if (el && doc) doc.scrollTop += el.getBoundingClientRect().top - doc.getBoundingClientRect().top - 12; };
+  const vlNavDraw = () => { const nav = vlWin?.element?.querySelector(".lk-vt-nav"); if (nav) nav.innerHTML = vlNavHtml(); };
+  const vlText = () => { const pick = vl.show === "one" ? vlBlocks.filter((b) => b.id === vl.block) : vlBlocks; return L.voiceTextOf(new Map(pick.flatMap((b) => b.places).map((to) => [to, vlNow(to)])), { name: L.sizeUpVoiceName(vl.v, t), base: t(`LOREKEEPER.SizeLib.${baseOf(vl.v)}`), words: placeWords }); };
+  const vlSave = async () => {
+    const got = vlDiff();
+    if (got.problems.length) {
+      const to = got.problems[0].to, b = vlBlocks.find((x) => x.places.includes(to)); if (!b) return;
+      vl.block = b.id; vl.edit.add(to); await vlWin.render(); vlShowBlock(b.id); return vlWin.element.querySelector(`[data-lk-vt-text="${CSS.escape(to)}"]`)?.focus({ preventScroll: true });
+    }
+    if (!got.count) return;
+    let ok; const v = vl.v;
+    if (L.VOICES.includes(v)) ok = await saveEdits(L.voiceDraftApply(L.setting("voiceEdits"), v, got, vlRows));
+    else { const own = ownOf(v); ok = own ? await saveOwn({ ...own, prose: ownProse(own, L.ownVoiceLaid(L.ownVoiceLists(own), got.diff, { drop: true })) }) : false; }
+    if (!ok) return;
+    vl.drafts.delete(v); vl.edit.clear();
+    ui.notifications?.info?.(D("SavedInto", { name: L.sizeUpVoiceName(v, t) }));
+    return vlWin.render();
+  };
+  const vlClick = async (ev) => {
+    const el = vlWin.element, d = ev.target.closest?.("[data-lk-vd]");
+    if (d) {
+      const doc = desk.docs.find((x) => x.id === d.dataset.id), into = doc?.into, name = doc?.name;
+      // Lines written here and not saved would undo what the text brings, or it them: one at a time.
+      if (/^docSave/.test(d.dataset.lkVd)) { const held = (doc ? [into] : desk.docs.map((x) => x.into)).find((x) => vl.drafts.get(x)?.size); if (held) return ui.notifications?.warn?.(W("SaveFirst", { name: L.sizeUpVoiceName(held, t) })); }
+      if (!(await onFileClick(d.dataset.lkVd, d.dataset.id, await deskRows(), el))) return;
+      if (d.dataset.lkVd === "docSave" && !desk.docs.includes(doc)) { const now = into === "new" ? L.voiceNamed(name, L.sizeUpOwnVoices(), t) : into; if (now) { vl.v = now; vl.edit.clear(); } if (!desk.docs.length) vl.bring = false; }
+      if (d.dataset.lkVd !== "pickFiles") return vlWin.render();
+      return;
+    }
+    const b = ev.target.closest?.("[data-lk-vt]"); if (!b) return;
+    const act = b.dataset.lkVt, to = b.dataset.to;
+    if (act === "edit") {
+      // Words being picked out to copy are not a press.
+      if (!b.matches("button") && String(getSelection?.() ?? "")) return;
+      const line = Number(ev.target.closest?.("[data-i]")?.dataset.i ?? 0);
+      vl.edit.add(to); vlPlaceDraw(to);
+      const box = el.querySelector(`[data-lk-vt-text="${CSS.escape(to)}"]`); if (!box) return;
+      const at = box.value.split("\n").slice(0, line).reduce((n, x) => n + x.length + 1, 0); box.focus({ preventScroll: true }); box.setSelectionRange(at, at); return;
+    }
+    if (act === "done") { vl.edit.delete(to); vlPlaceDraw(to); return el.querySelector(`[data-place="${CSS.escape(to)}"] [data-lk-vt="edit"]`)?.focus({ preventScroll: true }); }
+    if (act === "show") { vl.show = b.dataset.id; vl.bring = false; await vlWin.render(); return vl.show === "all" ? vlShowBlock(vl.block) : undefined; }
+    if (act === "go") {
+      vl.block = b.dataset.block; vl.bring = false;
+      if (vl.show === "one" || !el.querySelector(".lk-vt-doc [data-block]")) { await vlWin.render(); const doc = el.querySelector(".lk-vt-doc"); if (doc) doc.scrollTop = 0; } else vlNavDraw();
+      if (vl.show === "all") vlShowBlock(vl.block);
+      return el.querySelector(`.lk-vt-nav [data-block="${CSS.escape(vl.block)}"][aria-current], .lk-vt-nav [data-block="${CSS.escape(vl.block)}"]`)?.focus({ preventScroll: true });
+    }
+    if (act === "bring") { vl.bring = !vl.bring; await vlWin.render(); return vl.bring ? el.querySelector("[data-lk-vd-paste]")?.focus() : undefined; }
+    if (act === "copy") { try { await game.clipboard.copyPlainText(vlText()); ui.notifications?.info?.(D("Copied", { name: vl.show === "one" ? placeWords(vlBlocks.find((x) => x.id === vl.block).places[0]) : L.sizeUpVoiceName(vl.v, t) })); } catch (err) { warn("copy a voice", err); ui.notifications?.warn?.(D("NotCopied")); } return; }
+    if (act === "file") return saveFile(vlText(), vl.show === "one" ? `${L.sizeUpVoiceName(vl.v, t)} ${placeWords(vlBlocks.find((x) => x.id === vl.block).places[0])}` : L.sizeUpVoiceName(vl.v, t));
+    if (act === "who") return L.openSizeUpVoices(vl.v);
+    if (act === "undo") { vl.drafts.delete(vl.v); vl.edit.clear(); return vlWin.render(); }
+    if (act === "save") return vlSave();
+  };
+  const vlClass = () => class LorekeeperVoiceLines extends foundry.applications.api.ApplicationV2 {
+    static DEFAULT_OPTIONS = { id: "the-lorekeeper-voice-lines", tag: "div", classes: ["lorekeeper", "lorekeeper-voice-lines"],
+      window: { title: "LOREKEEPER.VoiceLines.Title", icon: "fa-solid fa-align-left", resizable: true }, position: { width: 1180, height: 820 } };
+    constructor(o = {}) { super(o); this.position.width = Math.min(1180, Math.max(360, innerWidth - 80)); this.position.height = Math.min(860, Math.max(420, innerHeight - 60)); }
+    async _renderHTML() {
+      const all = await vlLoad(); if (!all) return `<p class="lk-vt-note">${esc(D("NoLines"))}</p>`;
+      const seg = [["all", "ShowAll"], ["one", "ShowOne"]].map(([id, k]) => `<button type="button" data-lk-vt="show" data-id="${id}" aria-pressed="${vl.show === id}"${vl.show === id ? ' class="on"' : ""}>${esc(W(k))}</button>`).join("");
+      return `<div class="lk-vt"><div class="lk-vt-bar"><label>${esc(W("Voice"))} <select data-lk-vt-voice>${voiceList().map(([v, label]) => `<option value="${esc(v)}"${v === vl.v ? " selected" : ""}>${esc(label)}</option>`).join("")}</select></label><div role="group" aria-label="${esc(W("Show"))}">${seg}</div>`
+        + `<div class="lk-vt-out"><button type="button" data-lk-vt="copy">${esc(W(vl.show === "one" ? "CopyOne" : "CopyAll"))}</button><button type="button" data-lk-vt="file">${esc(W("File"))}</button><button type="button" data-lk-vt="bring" aria-pressed="${vl.bring}"${vl.bring ? ' class="on"' : ""}>${esc(W(vl.bring ? "BackToText" : "Bring"))}</button></div></div>`
+        + (vl.bring ? `<div class="lk-vd lk-vt-in"><p>${esc(W("BringLead", { name: L.sizeUpVoiceName(vl.v, t) }))}</p>${inHtml(all)}</div>`
+          : `<div class="lk-vt-cols"><nav class="lk-vt-nav" aria-label="${esc(W("Subjects"))}">${vlNavHtml()}</nav><div class="lk-vt-doc" tabindex="0" role="region" aria-label="${esc(L.sizeUpVoiceName(vl.v, t))}">${vlDocHtml()}</div></div>`)
+        + `<div class="lk-vt-foot"><span class="lk-vt-say" aria-live="polite"></span><button type="button" data-lk-vt="who">${esc(W("Who"))}</button><button type="button" data-lk-vt="undo">${esc(W("Undo"))}</button><button type="button" data-lk-vt="save">${esc(D("Save"))}</button></div></div>`;
+    }
+    _replaceHTML(result, content) {
+      const at = `${vl.v}|${vl.show}|${vl.bring}|${vl.show === "one" ? vl.block : ""}`, same = content.dataset.at === at, was = content.querySelector(".lk-vt-doc, .lk-vt-in")?.scrollTop ?? 0, rail = content.querySelector(".lk-vt-nav")?.scrollTop ?? 0;
+      const now = content.contains(document.activeElement) ? document.activeElement : null, key = ["lkVtText", "lkVdPaste", "lkVdName", "lkVdDoc"].find((k) => now && k in now.dataset), attr = key?.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`), caret = key && key !== "lkVdDoc" ? [now.selectionStart, now.selectionEnd] : null;
+      const find = key ? `[data-${attr}="${CSS.escape(now.dataset[key])}"]` : now?.dataset?.lkVt ? `[data-lk-vt="${CSS.escape(now.dataset.lkVt)}"]${now.dataset.id ? `[data-id="${CSS.escape(now.dataset.id)}"]` : ""}` : now?.matches?.("[data-lk-vt-voice]") ? "[data-lk-vt-voice]" : null;
+      content.innerHTML = result; content.dataset.at = at;
+      const nav = content.querySelector(".lk-vt-nav"); if (nav) nav.scrollTop = rail;
+      const doc = content.querySelector(".lk-vt-doc, .lk-vt-in"); if (doc && same) doc.scrollTop = was;
+      const back = find ? content.querySelector(find) : null; if (back) { back.focus({ preventScroll: true }); if (caret) back.setSelectionRange?.(...caret); }
+    }
+    _onFirstRender(c, o) {
+      super._onFirstRender?.(c, o);
+      const el = this.element.querySelector(".window-content"), safe = (p) => Promise.resolve(p).catch((err) => warn("Size Up lines", err));
+      el.addEventListener("click", (ev) => { safe(vlClick(ev)); });
+      el.addEventListener("input", (ev) => {
+        const to = ev.target?.dataset?.lkVtText;
+        if (to !== undefined) { if (ev.target.value === vlLive(to).join("\n")) vlDrafts().delete(to); else vlDrafts().set(to, ev.target.value); return void vlFoot(); }
+        onDeskInput(ev); if ("lkVdName" in (ev.target?.dataset ?? {})) this.render();
+      });
+      el.addEventListener("change", (ev) => {
+        if (ev.target?.matches?.("[data-lk-vt-voice]")) { vl.v = ev.target.value; vl.edit.clear(); return void this.render(); }
+        if (ev.target?.matches?.("[data-lk-vd-files], [data-lk-vd-doc]")) safe(onDeskChange(ev).then(() => this.render()));
+      });
+      el.addEventListener("toggle", (ev) => { const [id, kind] = (ev.target?.dataset?.lkVdFold ?? "").split("|"), doc = desk.docs.find((x) => x.id === id); if (doc) (doc.open ??= {})[kind] = ev.target.open; }, true);
+      // Reading down every block, the subjects at the left keep up.
+      let wait = 0;
+      el.addEventListener("scroll", (ev) => {
+        const doc = ev.target; if (vl.show !== "all" || wait || !doc?.matches?.(".lk-vt-doc")) return;
+        wait = setTimeout(() => {
+          wait = 0; if (!doc.isConnected) return;
+          const top = doc.getBoundingClientRect().top + 60, at = [...doc.querySelectorAll("[data-block]")].findLast((b) => b.getBoundingClientRect().top <= top)?.dataset.block;
+          if (!at || at === vl.block || el.querySelector(".lk-vt-nav")?.contains(document.activeElement)) return;
+          vl.block = at; vlNavDraw(); el.querySelector(".lk-vt-nav [aria-current]")?.scrollIntoView({ block: "nearest" });
+        }, 120);
+      }, true);
+      // Escape leaves the writing, not the window.
+      el.addEventListener("keydown", (ev) => { const to = ev.target?.dataset?.lkVtText; if (ev.key === "Escape" && to !== undefined) { ev.preventDefault(); ev.stopPropagation(); vl.edit.delete(to); vlPlaceDraw(to); el.querySelector(`[data-place="${CSS.escape(to)}"] [data-lk-vt="edit"]`)?.focus({ preventScroll: true }); } });
+    }
+    _onRender(c, o) { super._onRender?.(c, o); vlFoot(); }
+    _onClose(o) { super._onClose?.(o); if ([...vl.drafts.values()].some((m) => m.size)) ui.notifications?.warn?.(W("Unsaved")); }
+  };
+  /** A voice's whole text, the GM's alone: `v` the voice, `to` a place to open on (`one`: that block by itself). */
+  L.openVoiceLines = async ({ v = null, to = null, one = false } = {}) => {
+    if (!game.user?.isGM) return null;
+    if (v && v !== vl.v) { vl.v = v; vl.edit.clear(); }
+    if (to) { vl.block = L.voiceBlockOf(to); vl.bring = false; }
+    if (one) vl.show = "one";
+    vlWin ??= new (vlClass())();
+    await vlWin.render({ force: true }); vlWin.bringToFront?.();
+    if (to && vl.show === "all") vlShowBlock(vl.block);
+    return vlWin;
+  };
+  if (typeof Hooks !== "undefined") {
+    for (const hook of ["createSetting", "updateSetting"]) Hooks.on(hook, (st) => { if ([`${L.ID}.voiceEdits`, `${L.ID}.sizeUpOwnVoices`, `${L.ID}.campaign`].includes(st?.key) && vlWin?.rendered) vlWin.render(); });
+    // On a told read in the GM's chat: its lines, open at the first one said.
+    Hooks.on("renderChatMessageHTML", (_message, html) => {
+      if (!game.user?.isGM) return;
+      const list = html?.querySelector?.(".lk-whisper .lk-observed"); if (!list || html.querySelector(".lk-vt-door")) return;
+      const b = document.createElement("button"); b.type = "button"; b.className = "lk-vt-door"; b.textContent = W("EditThese");
+      b.addEventListener("click", async (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        try { const all = await deskRows(), twins = (await L.loadVoiceBank())?.people ?? {}, hit = L.voiceOfSaid([...list.querySelectorAll("li")].map((li) => li.textContent), all ?? [], twins); await L.openVoiceLines(hit ? { v: hit.v, to: hit.to, one: true } : {}); } catch (err) { warn("Size Up lines", err); }
+      });
+      list.after(b);
+    });
+  }
 
   // ---- The writer of a voice of your own (1.47.0, look 3): prose under headings, what is covered beside it. ----
   const problemText = (p) => t(`LOREKEEPER.SizeLib.Problem.${p.reason}`, { line: p.line, heading: p.heading ?? "", word: p.word ? `{${p.word}}` : "" });

@@ -189,11 +189,13 @@ globalThis.Lorekeeper ??= {};
     // 1.31.0: the Dramatis Personae has a door in Before (it had only /cast and the Settings door).
     openCast: { icon: "fa-masks-theater", label: "LOREKEEPER.CastBook.Title", hint: "LOREKEEPER.Room.Hint.before.cast", open: true },
     // 1.38.0: the tables the players roll, made and kept here.
-    openTables: { icon: "fa-table-list", label: "LOREKEEPER.Tables.Title", hint: "LOREKEEPER.Room.Hint.table.tables", open: true }
+    openTables: { icon: "fa-table-list", label: "LOREKEEPER.Tables.Title", hint: "LOREKEEPER.Room.Hint.table.tables", open: true },
+    // 1.84.0: a voice's whole text, to read and write.
+    openVoiceLines: { icon: "fa-align-left", label: "LOREKEEPER.VoiceLines.Title", hint: "LOREKEEPER.Room.Hint.table.voices", open: true }
   });
   /** What a group's own panel draws (consistency audit), for the search: each finds its group. */
   L.SETTINGS_EXTRAS = Object.freeze([
-    { group: "colours", label: "LOREKEEPER.Table.Title" }, { group: "voices", label: "LOREKEEPER.Voices.Create" }, { group: "voices", label: "LOREKEEPER.Voices.FromProse" }, { group: "voices", label: "LOREKEEPER.Voices.Install" }, { group: "voices", label: "LOREKEEPER.VoiceDesk.View.read" }, { group: "voices", label: "LOREKEEPER.VoiceDesk.View.list" }, { group: "voices", label: "LOREKEEPER.VoiceDesk.View.files" },
+    { group: "colours", label: "LOREKEEPER.Table.Title" }, { group: "voices", label: "LOREKEEPER.Voices.Create" }, { group: "voices", label: "LOREKEEPER.Voices.FromProse" }, { group: "voices", label: "LOREKEEPER.Voices.Install" }, { group: "voices", label: "LOREKEEPER.VoiceDesk.Whole" }, { group: "voices", label: "LOREKEEPER.VoiceDesk.View.read" }, { group: "voices", label: "LOREKEEPER.VoiceDesk.View.list" }, { group: "voices", label: "LOREKEEPER.VoiceDesk.View.files" },
     { group: "factions", label: "LOREKEEPER.FactionsEd.Add" }, { group: "dramatis", label: "LOREKEEPER.Dramatis.Find" }, { group: "dramatis", label: "LOREKEEPER.Dramatis.Profile" }, { group: "names", label: "LOREKEEPER.Names.Roll" }, { group: "names", label: "LOREKEEPER.Names.Paste" }, { group: "names", label: "LOREKEEPER.Names.File" }
   ]);
   /** The windows opened during play, as small buttons beside the card's tabs. */
@@ -219,7 +221,7 @@ globalThis.Lorekeeper ??= {};
       also: [{ action: "openWeb" }, { action: "openFactionPage" }, { action: "spoilerSweep" }, { action: "catchUp" }, { action: "lastTime", icon: "fa-thumbtack", label: "LOREKEEPER.LastTime.Pinboard" }] },
     { id: "table", icon: "fa-dice-d20", doors: [
       { key: "lore", tab: "lore" }, { key: "scene", tab: "scene" }, { key: "faces", tab: "faces" }, { key: "night", action: "openNight" },
-      { key: "map", tab: "map" }, { key: "session", tab: "session" }, { key: "tables", action: "openTables" }],
+      { key: "map", tab: "map" }, { key: "session", tab: "session" }, { key: "tables", action: "openTables" }, { key: "voices", action: "openVoiceLines" }],
       also: [{ action: "beginTonight", icon: "fa-door-open", label: "LOREKEEPER.Begin.Title" }, { action: "openBoard" }, { action: "whoKnows" }, { action: "loreCheck", icon: "fa-scale-balanced", label: "LOREKEEPER.LoreCheck.Button" },
         { action: "rollsNight", icon: "fa-dice-d20", label: "LOREKEEPER.Rolls.Heading" }] },
     { id: "after", icon: "fa-book-skull", doors: [

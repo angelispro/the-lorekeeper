@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.84.0 (public beta)
+
+From 1.76.0, a reload is enough.
+
+- **Size Up lines.** A voice as one long text in a large window, under At the table in Contents. Show every block or one at a time, press a line to change it, and nothing is kept until you press Save.
+- **Whole text out and in.** Copy a voice or one block, save it as a text file, or bring text in. You see what changed before it is saved.
+- **Edit these lines.** A button on a Size Up in the Gamemaster's chat opens the voice at what it just said. Players never see it.
+
+## 1.83.3 (public beta)
+
+From 1.76.0, a reload is enough.
+
+- **No long freeze after the GM loads.** Checking which tokens wear a masked name built every creature on every scene. It reads the saved tokens now, and builds only those whose name could change. Every name comes out the same.
+
 ## 1.83.2 (public beta)
 
 From 1.76.0, a reload is enough.

@@ -2,6 +2,34 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.84.0",
+      "items": [
+        {
+          "id": "voice-lines",
+          "text": "Size Up lines: a voice as one long text in a large window. Show every block or one, press a line to change it, and Save when you are done. It is in Contents, under At the table.",
+          "show": "voiceLines"
+        },
+        {
+          "id": "voice-lines-text",
+          "text": "Take a whole voice, or one block, out as text and bring it back in. You see what changed before anything is saved.",
+          "show": "voiceLines"
+        },
+        {
+          "id": "voice-lines-chat",
+          "text": "Edit these lines, on a Size Up in the Gamemaster's chat, opens the voice at what it just said. Players never see the button."
+        }
+      ]
+    },
+    {
+      "version": "1.83.3",
+      "items": [
+        {
+          "id": "no-login-freeze",
+          "text": "The Gamemaster's screen no longer freezes for long after the world loads."
+        }
+      ]
+    },
+    {
       "version": "1.83.2",
       "items": [
         {

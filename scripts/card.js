@@ -464,6 +464,7 @@ globalThis.Lorekeeper ??= {};
         openDramatis: LorekeeperCard.#onOpenDramatis,
         openCast: () => L.openCast?.(),
         openTables: () => L.openTables?.(),
+        openVoiceLines: () => L.openVoiceLines?.(),
         openScenePage: LorekeeperCard.#onOpenScenePage,
         sceneHandout: LorekeeperCard.#onSceneHandout,
         sceneMood: LorekeeperCard.#onSceneMood

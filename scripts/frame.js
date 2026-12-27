@@ -142,7 +142,8 @@ globalThis.Lorekeeper ??= {};
     "the-lorekeeper-tables": () => "LOREKEEPER.Frame.Tables",
     // 1.47.0: the voice library and the writer of a voice of your own.
     "the-lorekeeper-sizeup-voices": () => "LOREKEEPER.SizeLib.Title",
-    "the-lorekeeper-sizeup-writer": () => "LOREKEEPER.SizeLib.WriterTitle"
+    "the-lorekeeper-sizeup-writer": () => "LOREKEEPER.SizeLib.WriterTitle",
+    "the-lorekeeper-voice-lines": () => "LOREKEEPER.VoiceLines.Title"
   });
   /** The rows each window of the table settles in as it opens (1.32.0). */
   L.SETTLE_ROWS = Object.freeze({ "the-lorekeeper-night": ".lk-night-face", "the-lorekeeper-board": ".lk-board-q", "the-lorekeeper-gallery": ".lk-gallery-face",

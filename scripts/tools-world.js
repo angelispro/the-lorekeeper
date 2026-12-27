@@ -477,7 +477,8 @@ globalThis.Lorekeeper ??= {};
     // 1.38.0: the tables the players roll.
     tables: () => L.openTables?.(),
     // 1.47.0: the Size Up voices.
-    sizeUpVoices: () => L.openSizeUpVoices?.()
+    sizeUpVoices: () => L.openSizeUpVoices?.(),
+    voiceLines: () => L.openVoiceLines?.()
   };
   L.whatsNewShow = async (show, group = null, setting = null) => { try { await SHOWS[show]?.(group, setting); } catch (err) { warn("show me", err); } };
   const ticksNow = () => { const v = L.setting("whatsNewTicks"); return Array.isArray(v) ? v : []; };
