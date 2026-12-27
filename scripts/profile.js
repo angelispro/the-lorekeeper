@@ -115,6 +115,12 @@ globalThis.Lorekeeper ??= {};
   };
   /** The book's profile for a face by any of its names, or null: { name, profile }. */
   const bookIndex = new WeakMap();
+  /** 1.85.0: a name without its trailing title ("Smith the Skald", "Hel, Lady of the Dead", "Pip (cook)"), and the title's own words. */
+  L.untitled = (name) => {
+    const m = /^(.+?)(?:,\s+|\s+(?=the\s)|\s+\()(.+)$/i.exec(String(name ?? "").trim());
+    if (!m || /^(?:the|a|an)$/i.test(m[1])) return { short: "", words: [] };
+    return { short: L.normName(m[1]), words: L.normName(m[2]).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3) };
+  };
   L.profileFor = (book, names = []) => {
     if (!book || typeof book !== "object") return null;
     let byName = bookIndex.get(book);
@@ -124,6 +130,21 @@ globalThis.Lorekeeper ??= {};
       bookIndex.set(book, byName);
     }
     for (const n of names ?? []) { const hit = byName.get(L.normName(n)); if (hit) return { name: hit, profile: book[hit] }; }
+    // 1.85.0 (the owner's titled name read as nobody: the book has it without). One side may carry a title the other leaves out, and
+    // only when nothing is left to guess: a title on the table's name must be in the profile's own words, so Smith the Baker is
+    // still nobody; a title in the book must be the only one of that first name.
+    for (const n of names ?? []) {
+      const { short, words } = L.untitled(n), hit = short && byName.get(short);
+      if (!hit || !words.length) continue;
+      const said = L.normName([...Object.values(book[hit]?.sections ?? {}), book[hit]?.glance ?? ""].join(" ")).split(/[^\p{L}\p{N}]+/u);
+      if (words.some((w) => said.includes(w))) return { name: hit, profile: book[hit] };
+    }
+    for (const n of names ?? []) {
+      const plain = L.normName(n);
+      if (!plain) continue;
+      const hits = Object.keys(book).filter((k) => L.untitled(k).short === plain);
+      if (hits.length === 1) return { name: hits[0], profile: book[hits[0]] };
+    }
     return null;
   };
 

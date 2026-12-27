@@ -239,6 +239,13 @@ globalThis.Lorekeeper ??= {};
     if (L.readSizeUp?.(message)?.npc) return;
     const trial = !!message?.flags?.[L.ID]?.sizeUp?.trial;
     if (L.readSizeUp?.(message)?.social) { const srow = L.readRoll(message, { gmRolls: trial || !!L.setting("gmRolls"), actorImg: (id) => game.actors.get(id)?.img ?? null, skills: [...L.SKILLS, "ins"] }); if (srow) L.answerSizeUp(message, srow).catch((err) => console.warn(`${L.ID} | social read`, err)); return; }
+    // 1.85.0: a plain Insight check. On one person it tells their tells; on no one, the dossier open on the GM's screen says what it reaches.
+    const insight = message?.flags?.[L.ID]?.sizeUp ? null : L.readRoll(message, { gmRolls: !!L.setting("gmRolls"), actorImg: () => null, skills: ["ins"] });
+    if (insight) {
+      const asked = L.insightFlag?.(insight);
+      if (asked) { L.answerSizeUp(message, insight, { flag: asked }).catch((err) => console.warn(`${L.ID} | insight`, err)); return; }
+      if (!insight.targetIds?.length && L.dossierInsight?.(insight)) return;
+    }
     const row = L.readRoll(message, { gmRolls: trial || !!L.setting("gmRolls"), actorImg: (id) => game.actors.get(id)?.img ?? null });
     // A try's roll is answered but never waits on the card (0.101.0, found after 0.100.0: Tidy up left it there).
     // A Size Up answered by itself (0.175.0, audit) joins the card's list quietly, never opening it or switching its tab.

@@ -66,15 +66,19 @@ globalThis.Lorekeeper ??= {};
     + `<p>${L.escape(x.line || t("LOREKEEPER.Try.OnlyLook"))}</p>${x.bands > 1 ? `<small class="lk-muted">${L.escape(t("LOREKEEPER.Try.AndMore"))}</small>` : ""}</div>`).join("")}</div>`;
 
   /** A character's glimpse of a subject stays fresh for an hour. */
-  L.sizeUpFresh = (entry, characterKey, now = Date.now()) => {
+  // 1.86.0: of the same kind of read: a look at how they fight is no repeat of a talk with them. A stamp with no kind counts for both.
+  L.sizeUpFresh = (entry, characterKey, now = Date.now(), mode = null) => {
+    const was = entry?.sizedUpAs?.[characterKey] ?? null;
+    if (mode && was && was !== mode) return false;
     const at = Date.parse(entry?.sizedUp?.[characterKey] ?? "");
     return Number.isFinite(at) && now - at < HOUR_MS;
   };
-  L.stampSizeUp = (record, subjectKey, characterKey, at) => {
+  L.stampSizeUp = (record, subjectKey, characterKey, at, mode = null) => {
     const next = structuredClone(record);
     const e = next.subjects?.[subjectKey];
     if (!e) return next;
     e.sizedUp = { ...(e.sizedUp ?? {}), [characterKey]: at };
+    if (mode) e.sizedUpAs = { ...(e.sizedUpAs ?? {}), [characterKey]: mode };
     return next;
   };
 
@@ -137,6 +141,10 @@ globalThis.Lorekeeper ??= {};
   /** Whether a fact is told to a read that earned `band` (null: a miss, which still sees what any roll sees). */
   L.factShown = (cfg, id, band) => { const at = (cfg ?? DEF_FACTS)[id] ?? DEF_FACTS[id]; return at !== "off" && at !== undefined && (at === "any" || (!!band && RANK[band] >= RANK[at])); };
 
+  /** 1.86.1: a condition as what can be done to someone ("charmed", "knocked prone"), or null for one with no such word. */
+  const DONE_TO = { prone: "knocked prone", unconscious: "knocked out", exhaustion: "exhausted", bleeding: "made to bleed", burning: "set alight" };
+  L.conditionSaid = (c) => { const k = String(c ?? "").trim().toLowerCase(); return DONE_TO[k] ?? (/^[a-z]+ed$/.test(k) ? k : null); };
+
   /**
    * What a reader learns of a foe mid-fight, as lines through the language
    * file: what it is weak to, what it shrugs off, what it ignores, its
@@ -154,8 +162,11 @@ globalThis.Lorekeeper ??= {};
     if (weak) push("weak", t("LOREKEEPER.Fight.Weak", { list: weak }));
     const resists = join(dr.base, dr.custom, labels.damage);
     if (resists) push("resists", t("LOREKEEPER.Fight.Resists", { list: resists }));
-    const ignores = [join(di.base, di.custom, labels.damage), join(ci.base, ci.custom, labels.conditions)].filter(Boolean).join(", ");
+    // 1.86.1: a condition is no harm ("no hurting it with Charmed"), so it has a plain line of its own; one with no word for it stays.
+    const held = [...ci.base, ...ci.custom].map((c) => [c, L.conditionSaid(c)]), calm = held.map(([, w]) => w).filter(Boolean), odd = (x) => held.some(([c, w]) => c === x && !w);
+    const ignores = [join(di.base, di.custom, labels.damage), join(ci.base.filter(odd), ci.custom.filter(odd), labels.conditions)].filter(Boolean).join(", ");
     if (ignores) push("ignores", t("LOREKEEPER.Fight.Ignores", { list: ignores }));
+    if (calm.length) push("ignores", t("LOREKEEPER.Fight.Steady", { what: calm.length > 1 ? `${calm.slice(0, -1).join(", ")} or ${calm.at(-1)}` : calm[0] }));
     const saves = Object.entries(actor?.system?.abilities ?? {}).map(([k, a]) => [k, saveOf(a)]).filter(([, n]) => n !== null);
     if (saves.length) { saves.sort((a, b) => a[1] - b[1]); push("weakSave", t("LOREKEEPER.Fight.WeakSave", { ability: labels.abilities?.[saves[0][0]] ?? ABILITY_WORDS[saves[0][0]] ?? saves[0][0] })); }
     // Soft spots off the stat block, each only when true.
@@ -744,7 +755,8 @@ globalThis.Lorekeeper ??= {};
   // Chris's Premades gives every placed token the same universal actions (0.47.1): the rules' Grapple, Hide, Dash and the
   // like, plus its own Check Cover, Underwater, Fall and Squeeze. They are not what makes this creature dangerous.
   const UNIVERSAL = new Set(["readyAction", "readySpell", "underwater", "fall", "search", "checkCover", "disengage", "grapple", "stabilize", "hide", "help", "dash", "dodge", "shove", "squeeze", "influence", "study", "utilize", "magic"]);
-  L.isUniversalAction = (item) => UNIVERSAL.has(item?.flags?.["chris-premades"]?.info?.identifier);
+  // 1.86.1: or its one item that opens a list of them all, named Generic Actions, "Generic Actions (2014)" in its compendium.
+  L.isUniversalAction = (item) => { const id = item?.flags?.["chris-premades"]?.info?.identifier; return UNIVERSAL.has(id) || id === "genericActions" || /^generic actions\b/i.test(String(item?.name ?? "").trim()); };
   /**
    * 1.73.2: a sheet's name as a teller would say it: "Acid Spit (Recharge 4-6)" is Acid Spit, "Longsword +1" is a Longsword,
    * "Magic Weapons." has no stop of its own. A name that is nothing else is left as it was.
@@ -757,6 +769,20 @@ globalThis.Lorekeeper ??= {};
     const x = raw.replace(/\s*[([][^)\]]*[)\]]/g, "").replace(/^variant:\s*/i, "").replace(/,?\s*\+\d+\b/g, "").replace(/\s*-\s*(?:\d+|two|one)[- ]?h(?:and(?:s|ed)?)?$/i, "").replace(/\s+\d+\/d(?:ay)?$/i, "").replace(OPTION, "$2").replace(/\s+thrown$/i, "").replace(/[\s.,;:]+$/, "")
       .replace(/(\S\s+)(And|Or|Of|The|With|From|In|To)(?=\s)/g, (m, before, w) => before + w.toLowerCase()).trim();
     return x || raw;
+  };
+  /**
+   * 1.86.0: entries that say when a blow comes, not what it is struck with ("Bonus Strike (Dagger)", "Riposte", "Retaliate"):
+   * a teller never names them as weapons.
+   */
+  const NOT_ARMS = /^(?:bonus (?:strike|attack|action)|retaliat\w*|riposte|multi-?attack|opportunity attack|reactive (?:strike|attack)|reaction|legendary (?:strike|attack|action)|extra attack|(?:melee|ranged) (?:weapon )?attack|attack|snap)\b/i;
+  L.armsOf = (names = []) => names.filter((n) => !NOT_ARMS.test(L.sheetName(n)));
+  // What a teller says small ("its bite"): plain words for arms and bodies. Anything else keeps the sheet's capitals ("its Psychic Rend").
+  const ARM_WORDS = new Set(("arm arms axe axes barbed battleaxe beak beam bite bites blade blades bow breath brutal chain chilling claw claws club constrict crossbow dagger daggers dart darts fang fangs fire fist fists flail foot gaze glaive gore grasp greataxe greatclub greatsword halberd "
+    + "hammer hand hands handaxe hand-axe harpoon heavy hoof hooves horn horns icy javelin javelins kick knife knives lance large light long longbow longsword mace maul maw morningstar net pike pincer pincers poison poisonous proboscis pseudopod quarterstaff ram rapier rock rocks scimitar scythe seax shield short shortbow shortsword sickle skeggøx slam slams sling snaky hair spear spears spike spikes spiked spine spines spittle spit staff sting stinger stomp stone strike sword swords tail talon talons tendril tendrils tentacle tentacles throwing touch trident tusk tusks unarmed warhammer war web whip wing wings withering").split(" "));
+  /** 1.86.0: arms as a teller says them, theirs: "its bite, claw", "his warhammer". `who` is she, he or they for a person. */
+  L.armsSaid = (list = "", who = null) => {
+    const said = String(list).split(/,\s*/).filter(Boolean).map((x) => (/^unarmed strikes?$/i.test(x) ? (who ? "bare hands" : "body") : x.split(/\s+/).every((w) => ARM_WORDS.has(w.toLowerCase())) ? x.toLowerCase() : x));
+    return said.length ? `${{ she: "her", he: "his", they: "their" }[who] ?? "its"} ${[...new Set(said)].join(", ")}` : "";
   };
   L.sheetNames = (names = []) => {
     // 1.76.0: a roll table's lines ("Eye Rays: 1: ...") are not told beside the table itself ("Eye Rays").
@@ -791,7 +817,7 @@ globalThis.Lorekeeper ??= {};
       const ghost = !!L.voiceIncorporeal?.({ name: actor?.name, feats: itemsOf(actor).filter((i) => i?.type === "feat").map((i) => i.name) });
       lines.push(t(`LOREKEEPER.Observe.${ghost ? "Ghost" : "Armour"}.${ac <= 12 ? "light" : ac <= 16 ? "medium" : "heavy"}`));
     }
-    const weapons = itemsOf(actor).filter((i) => i?.type === "weapon").map((i) => i.name).filter(Boolean);
+    const weapons = L.armsOf(itemsOf(actor).filter((i) => i?.type === "weapon").map((i) => i.name).filter(Boolean));
     if (weapons.length && shown("weapons")) lines.push(t("LOREKEEPER.Observe.Fights", { list: L.sheetNames(weapons).slice(0, 4).join(", ") }));
     const hp = attrs.hp ?? {}, now = Number(hp.value), max = Number(hp.max);
     if (shown("hurt") && Number.isFinite(now) && max > 0) lines.push(t(now / max >= 0.75 ? "LOREKEEPER.Observe.Hale" : now / max > 0.35 ? "LOREKEEPER.Observe.Bloodied" : "LOREKEEPER.Observe.NearDeath"));
@@ -1113,6 +1139,31 @@ globalThis.Lorekeeper ??= {};
     const speaks = (tongues?.size ?? tongues?.length ?? 0) > 0 || !!String(sys.traits?.languages?.custom ?? "").trim();
     return speaks && Number(sys.abilities?.int?.value) >= 4;
   };
+  /** 1.86.0: a creature that only wears a rolled name: a persona with no face of its own, on a sheet that is no person's kind. */
+  L.namedBeast = (persona, actor) => !!persona && !persona.face && !!actor && !/^(?:humanoid|giant|fey|celestial|$)/i.test(String(actor.system?.details?.type?.value ?? "").trim());
+  /**
+   * 1.86.0: a read says a name once. `lines` as told; the card has named them already, so "Old Smith" that begins a
+   * sentence or follows "that" and does something is "he" or "she", "Old Smith's" is "his" or "her", and any other is the
+   * first name. Of a "they" only the first name is used, since the verb would have to change with it. A name that opens on a
+   * title or "The" is kept whole.
+   */
+  const TITLE = /^(?:the|a|an|old|captain|mother|father|brother|sister|lord|lady|king|queen|prince|princess|jarl|sir|dame|saint|st|master|elder|chief|priest|priestess|uncle|aunt|baron|count|countess|doctor|dr|mr|mrs|ms|madam|van|völv|blacksmith)\.?$/i;
+  L.nameOnce = (lines = [], name = "", who = null) => {
+    const full = String(name ?? "").trim(); if (!full) return [...lines];
+    const first = full.split(/\s+/)[0], short = /\s/.test(full) && first.length > 1 && /^\p{L}/u.test(first) && !TITLE.test(first) ? first.replace(/,$/, "") : full;
+    const esc = full.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), P = { she: ["she", "her"], he: ["he", "his"] }[who] ?? null;
+    const re = new RegExp(`(?<!\\p{L})${esc}(['\u2019]s)?(?![\\p{L}])`, "gu"), up = (w) => w[0].toUpperCase() + w.slice(1);
+    return lines.map((line) => String(line ?? "").replace(re, (m, own, at, whole) => {
+      const before = whole.slice(0, at), after = whole.slice(at + m.length), opens = /(?:^|[.!?]["'\u201D\u2019]?\s+)$/.test(before);
+      if (!P) return `${short}${own ?? ""}`;
+      if (own) return opens || /:\s*$/.test(before) ? up(P[1]) : P[1];
+      // Doing something: a verb follows at once ("Smith swings", "that Smith has"), never "Smith and".
+      const does = /^\s+(?!(?:and|or|of|with|from|in|on|at|to|by|as|the)\b)[a-z]/.test(after);
+      if (does && (opens || /:\s*$/.test(before))) return up(P[0]);
+      if (does && /(?:,|;|\b(?:that|when|while|if|because|as|and|but|before|after|where|how|what))\s+$/i.test(before)) return P[0];
+      return short;
+    }));
+  };
   L.personSubject = (subject, { actor = null, entry = null, talkers = true } = {}) => {
     if (!subject || subject.kind === "People") return subject;
     if (subject.kind !== "Beasts") return subject;
@@ -1162,6 +1213,8 @@ globalThis.Lorekeeper ??= {};
     for (const k of ["Tells", "Heart"]) {
       const page = String(sections?.[k] ?? "").trim(), book = String(profile?.sections?.[k] ?? "").trim();
       if (page && book && L.readKey(page) !== L.readKey(book) && was.has(L.contentHash(L.readKey(page)))) out[k] = book;
+      // 1.85.0: a page with none of its own reads the book's, unless the GM has made this person their own.
+      if (!page && book && !theirs) out[k] = book;
     }
     return Object.keys(out).length === Object.keys(sections ?? {}).length && Object.keys(out).every((k) => out[k] === sections?.[k]) ? sections : out;
   };

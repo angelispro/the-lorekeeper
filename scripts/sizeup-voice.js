@@ -79,6 +79,8 @@ globalThis.Lorekeeper ??= {};
   L.personLine = (x, who, twins = null) => (who && twins?.[x] ? L.sayPerson(twins[x], who) : String(x ?? ""));
   /** A body's height, told of something that lies in the water: "tall as a mast", "its head is up among the crows". */
   L.VOICE_UPRIGHT = /\b(?:tall\w*|stands?|stood|tower\w*|height|among the crows|walks?|wade|could step)\b|\{tread\}/i;
+  /** 1.86.0: whether a kind's opening line shows someone: a man or a woman, or a she or he and never an it. */
+  L.openerPerson = (x) => !/\b(?:its?|itself)\b/i.test(String(x ?? "")) && (/\b(?:she|he|her|his|him|herself|himself)\b/i.test(x) || /(?<!\b(?:than|as|like|of|big as|long as|not) )\ban? (?:[\w'-]+ ){0,4}(?:man|woman|boy|girl)\b(?!-)/i.test(x));
   /** Who a stat block is told as: "they" for a person ("she" or "he" when the sheet says so), or null for a creature. */
   L.voicePerson = (actor, { people = false, opener = [], disguised = false, openerTold = false, glance = "", shown = "", persona = null, page = null } = {}) => {
     const d = actor?.system?.details ?? {}, type = String(d.type?.value ?? "").trim().toLowerCase();
@@ -87,7 +89,9 @@ globalThis.Lorekeeper ??= {};
     const animal = COAT_NAMES.some(([, re]) => re.test(String(actor?.name ?? "")));
     const named = typeof L.genericName === "function" && !L.genericName(actor?.name ?? "");
     // One of a kind the book calls she or he is told so, whatever its shape.
-    const told = named && !/^beasts?\b/.test(type) && opener.some((x) => /\b(?:she|her|he|his|him)\b/i.test(x));
+    const told = !/^beasts?\b/.test(type) && ((named && opener.some((x) => /\b(?:she|her|he|his|him)\b/i.test(x)))
+      // 1.86.0: a kind whose opening line, told on this very card, shows a man or a woman ("a gaunt man in a priest's robe").
+      || (openerTold && opener.length > 0 && opener.every((x) => L.openerPerson(x))));
     // 1.76.0: someone the campaign keeps a profile for is a person, and so is a named sheet with no creature type at all.
     const is = !!actor && (told || (named && (!!String(glance ?? "").trim() || !type)) || (people && (L.readablePerson?.(actor) ?? true)) || /^humanoids?\b/.test(type)
       || (!animal && ((/^celestials?\b/.test(type) && Number(actor.system?.abilities?.int?.value) >= 10 && speaks()) || !!L.namedTalker?.({ name: actor.name }, actor))));
@@ -366,11 +370,30 @@ globalThis.Lorekeeper ??= {};
     return out.map((f, i) => ({ f, i })).sort((a, b) => (order.get(a.f.id) ?? 999) - (order.get(b.f.id) ?? 999) || a.i - b.i).map((x) => x.f);
   };
 
+  /**
+   * 1.86.0: the facts of a read, kept to what helps. A plain walk, a middling guard and a large frame are what most creatures have
+   * and what the map shows: each is left out while two better facts remain, and sight in the dark while four do. In a fight the
+   * most telling go first, since a fight's read keeps only a line or two.
+   */
+  const ORDINARY = ["move.walk", "armour.medium", "size.large"];
+  const WORTH = (f) => (!f.id ? 50 : /^trait\.(?:breath|regen|magicres|incorporeal|packtactics|fear)$/.test(f.id) ? 0 : /^(?:truesight|blindsight)$/.test(f.id) ? 1 : f.id === "fights" ? 2 : /^(?:trait\.|spells|gifts|frailty|legres)/.test(f.id) ? 3
+    : /^move\.(?:fly|burrow|.*\.fast$)/.test(f.id) || /^armour\.(?:heavy|light)$/.test(f.id) ? 4 : ORDINARY.includes(f.id) ? 40 : 10);
+  L.tellingFacts = (facts = [], { fight = false, foe = false } = {}) => {
+    if (foe) return facts;
+    let out = [...facts];
+    for (const id of ORDINARY) if (out.length > 2) out = out.filter((f) => f.id !== id);
+    if (out.length > 4) out = out.filter((f) => f.id !== "dark");
+    return fight ? out.map((f, i) => ({ f, i })).sort((a, b) => WORTH(a.f) - WORTH(b.f) || a.i - b.i).map((x) => x.f) : out;
+  };
+
   // ---- the telling ----
   const seedOf = (s) => { let n = 0; for (const ch of String(s)) n = (n * 31 + ch.codePointAt(0)) % 100003; return n; };
   // A list of names ends in "and" ("Pack Tactics and Keen Smell"), so two lists in one sentence never run together.
   const andList = (x) => { const parts = String(x).split(/,\s*/).filter(Boolean); return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : String(x); };
-  const fill = (line, words) => String(line ?? "").replace(/\{(\w+)\}/g, (m, k) => (words[k] !== undefined && words[k] !== null && String(words[k]) !== "" ? (k === "list" ? andList(words[k]) : String(words[k])) : m));
+  const WHOSE = /^(?:its|his|her|their) /;
+  // 1.86.0: arms carry whose they are ("its bite"), so a line that says it already ("dread its {list}") says it once.
+  const fill = (line, words) => fillIn(WHOSE.test(String(words?.list ?? "")) ? String(line ?? "").replace(/\b(?:its|his|her|their|the|an?) \{list\}/gi, "{list}").replace(/\{list\} from (?:it|him|her|them|<them>)(?=[.,;!])/g, "{list}").replace(/(^|[.!?]["\u201D]?\s+)\{list\}/g, (m, pre) => `${pre}${String(words.list)[0].toUpperCase()}${andList(words.list).slice(1)}`) : line, words);
+  const fillIn = (line, words) => String(line ?? "").replace(/\{(\w+)\}/g, (m, k) => (words[k] !== undefined && words[k] !== null && String(words[k]) !== "" ? (k === "list" ? andList(words[k]) : String(words[k])) : m));
   /**
    * What a Size Up sees, told (0.168.0): the facts woven two to a sentence within their group (a lead line, then a tail
    * line joined to it), in the bank's voice, with the kind's words. A fact the bank has no line for is skipped and counted
@@ -496,7 +519,7 @@ globalThis.Lorekeeper ??= {};
       const g = FACT.get(f.id)?.group ?? "watch";
       groups.set(g, [...(groups.get(g) ?? []), f]);
     }
-    for (const g of ["comes", "watch", "state", "open"]) {
+    for (const g of ["watch", "open", "state", "comes"]) {
       // Only what the bank has words for; then two to a sentence, the second joined to the first.
       const closes = tale && (FACT.get(mine.id)?.group ?? "watch") === g ? tale : "", itNext = opensIt(closes);
       const list = (groups.get(g) ?? []).filter((f) => { const has = (v[f.id]?.lead ?? []).length > 0; if (!has) missed.push(f.id); return has; });
@@ -704,6 +727,9 @@ globalThis.Lorekeeper ??= {};
    * A voice of the GM's own as a bank voice (1.47.0): the voice it is built on, with its own lines over it. Its own lines are
    * whole sentences (`own`, never joined to a tail); its opening stands for every band; its moments over the base's.
    */
+  /** 1.86.0: an "it" that is no creature ("so mind you use it", "learned it the sore way", "do it now"): left as it is of a person. */
+  const NOT_THEM = /\b((?:learn(?:ed|t)?|use|do|did|does|done|doubt about)) it\b|\bgot it right\b/gi;
+  const twinOf = (x, verbs) => { const y = L.personTwin(String(x).replace(NOT_THEM, (m) => m.replace(/ it\b/, " \u0002")), verbs); return y === null ? null : y.replace(/\u0002/g, "it"); };
   L.ownSizeUpVoice = (own = {}, bank = null) => {
     const read = L.sizeUpVoiceFromProse(own?.prose ?? "");
     const base = bank?.voices?.[own?.base] ?? bank?.voices?.plain ?? {};
@@ -727,7 +753,7 @@ globalThis.Lorekeeper ??= {};
     // 1.83.0: its lines told of a person in their own words, as the voices that ship are: a line of theirs by its own twin, else drafted.
     if (bank?.people) {
       const known = Object.assign({}, ...Object.values(bank.people), bank.people[own?.base] ?? {}), verbs = L.twinVerbs(known), twins = { ...known };
-      for (const list of Object.values(read.lines)) for (const x of list) if (!Object.hasOwn(known, x)) { const y = L.personTwin(x, verbs); if (y !== null) twins[x] = y; }
+      for (const list of Object.values(read.lines)) for (const x of list) if (!Object.hasOwn(known, x)) { const y = twinOf(x, verbs); if (y !== null) twins[x] = y; }
       Object.defineProperty(v, "_twins", { value: twins, enumerable: false });
     }
     // A tell needs an opening for each roll, so a voice with only some of them leaves them out.
@@ -1222,6 +1248,16 @@ globalThis.Lorekeeper ??= {};
   // A voice of the GM's own keeps its lines by the writer's names ("move.fly", "_moment.rain"); the page knows them by path.
   const pathOf = (key) => (FACT.has(key) ? `${key}/lead` : key.startsWith("_moment.") ? `_moment/${key.slice(8)}` : key);
   const keyOf = (to) => (/\/lead$/.test(to) && FACT.has(to.slice(0, -5)) ? to.slice(0, -5) : to.startsWith("_moment/") ? `_moment.${to.slice(8)}` : to);
+  /**
+   * 1.86.0: whether a file's headings are places in a Size Up voice ("# Walks [move.walk/lead]") and not creatures: most of
+   * them are, and there are three at least, or one that carries its place.
+   */
+  const placed = (heads) => { const hits = heads.filter((h) => L.voiceTextHeading(h)); return hits.length * 2 > heads.length && (hits.length >= 3 || hits.some((h) => L.voiceTextHeading(h).exact)); };
+  L.isSizeUpText = (text) => placed(String(text ?? "").split(/\r?\n/).map((x) => x.trim()).filter((x) => /^#+\s*\S/.test(x)));
+  /** The same of a book of creature lore already read from such a file: its "creatures" are the places. */
+  L.isSizeUpBook = (book) => placed(Object.keys(book ?? {}));
+  /** Such a book as the file it was: each place with its lines. */
+  L.sizeUpTextOfBook = (book = {}, name = "") => [`Name: ${name}`, ...Object.entries(book).flatMap(([k, e]) => ["", `# ${k}`, ...["common", "learned", "secret"].flatMap((b) => e?.[b] ?? [])])].join("\n");
   /** The heading a line names, as { to (path), label, needs, exact }, or null. "_certain" is the opening for every roll. */
   L.voiceTextHeading = (line = "") => {
     const x = String(line).replace(/^#+\s*/, "").trim(), at = /\[([^[\]]+)\]$/.exec(x)?.[1]?.trim();
@@ -1487,8 +1523,9 @@ globalThis.Lorekeeper ??= {};
     if (!bank) return null;
     // In a fight what the stat block tells (how fast, what to watch) goes before its size and kin.
     const facts0 = L.voiceFacts(gather(L.voiceCapture)), more = extra.filter(Boolean);
-    const facts = (fight ? [...facts0, ...more] : [...more, ...facts0]).slice(0, max);
-    if (!facts.length && !moment) return null;
+    // 1.86.0: what is worth hearing first, and what is like everyone else's left out while there is more to tell.
+    const factsRaw = L.tellingFacts(fight ? [...facts0, ...more] : [...more, ...facts0], { fight, foe }).slice(0, max);
+    if (!factsRaw.length && !moment) return null;
     const book = L.voiceNow?.() ?? null;
     // 1.47.0: the library's draw, made once for the whole read (the caller passes it to each part); null: no voice is on.
     const pick = told === undefined ? L.sizeUpVoiceForRead() : told;
@@ -1520,6 +1557,8 @@ globalThis.Lorekeeper ??= {};
     const coat = ghost ? L.ghostCoat() : L.voiceCoat({ name: name || actor?.name, kind, type: actor?.system?.details?.type?.value, fly: Number(mv.fly) || 0, swim: Number(mv.swim) || 0, walk: mv.walk === undefined ? 30 : Number(mv.walk) || 0 });
     const voice = pick.own ? L.ownSizeUpVoice(pick.own, bank) : pick.id;
     const person = whoNow !== undefined ? whoNow : L.voicePerson(actor, { opener: found, openerTold: opener.length > 0, disguised: L.openerDisguised({ masked, tokenName, actorName: actor?.name ?? name }), shown: masked ? "" : tokenName ?? "" }), twins = person ? (pick.own ? voice._twins : bank.people?.[pick.id]) ?? null : null;
+    // 1.86.0: arms are said as a teller would: "its bite and claw", "his warhammer".
+    const facts = factsRaw.map((f) => (f.id === "fights" ? { ...f, words: { ...f.words, list: L.armsSaid(f.words?.list, twins ? person : null) } } : f));
     const legless = L.voiceLegless({ name: name || actor?.name, kind, walk: mv.walk === undefined ? 30 : Number(mv.walk) || 0, swim: Number(mv.swim) || 0 });
     // 1.76.0: a ghost, a flying skull or an animated broom has no wings either, hover or no.
     const wingless = L.voiceWingless({ hover: mv.hover, name: name || actor?.name }) || ghost || (["undead", "construct"].includes(kind) && !WINGED_NAME.test(name || actor?.name || "") && !feats.some((n) => /\b(?:flyby|dive|wing)/i.test(String(n ?? ""))));

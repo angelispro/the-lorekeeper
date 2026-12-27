@@ -465,6 +465,7 @@ globalThis.Lorekeeper ??= {};
         openCast: () => L.openCast?.(),
         openTables: () => L.openTables?.(),
         openVoiceLines: () => L.openVoiceLines?.(),
+        openVoices: LorekeeperCard.#onVoices,
         openScenePage: LorekeeperCard.#onOpenScenePage,
         sceneHandout: LorekeeperCard.#onSceneHandout,
         sceneMood: LorekeeperCard.#onSceneMood
@@ -520,7 +521,10 @@ globalThis.Lorekeeper ??= {};
         has: (a) => typeof LorekeeperCard.DEFAULT_OPTIONS.actions?.[a] === "function", t });
       // The bound book (1.28.0, cover A): a room's own page is the book's first spread, the title page and the contents; the gear keeps its doors.
       const book = isRoom && rooms.room !== "setup" ? this.#bookModel(rooms, tabCounts) : null;
-      return { ...card, ...faces, ...scene, ...(isRoom ? { isLore: false } : {}), isRoom, rooms, book, tabCounts, views, viewsMain, viewsMore, railTable, railStory, railFolded: !!L.setting("railFolded"), isLook, learned, lastFace, clock, settingsHtml: this.state.tab === "settings" ? this.#settingsHtml() : "", session: this.state.tab === "session" ? this.#sessionCtx() : null };
+      // 1.85.0: Voices and tells on the strip and at the head of the contents; its page is lit there, not under Setup.
+      const voices = { ...(L.voicesFront?.() ?? {}), on: this.state.tab === "settings" && this.state.settingsGroup === "voices" && !this.state.settingsSection };
+      if (voices.on) for (const r of rooms.rooms) r.on = false;
+      return { ...card, ...faces, ...scene, ...(isRoom ? { isLore: false } : {}), isRoom, rooms, voices, book, tabCounts, views, viewsMain, viewsMore, railTable, railStory, railFolded: !!L.setting("railFolded"), isLook, learned, lastFace, clock, settingsHtml: this.state.tab === "settings" ? this.#settingsHtml() : "", session: this.state.tab === "session" ? this.#sessionCtx() : null };
     }
 
     /** The book's first spread (1.28.0): its name, who keeps it, the newest saga's opening and the three rooms as contents. */
@@ -620,13 +624,15 @@ globalThis.Lorekeeper ??= {};
         : group === "dramatis" ? L.castDoorHtml(L.getRecord(), { t })
         : group === "names" ? L.personaNamesPanelHtml({ own: L.setting("personaNames") ?? {}, kind: this.state.namesKind ?? "humanoid", preview: this.state.namesPreview ?? [], art: L.setting("personaArt") ?? {}, t })
         // Voices and tells (1.83.0): the page that reads and edits the lines, over the voice settings.
-        : group === "voices" ? `<div data-lk-voice-desk></div>${L.settingsHtml(model, group)}`
+        : group === "voices" ? `<div data-lk-voice-desk></div><h4 class="lk-set-part">${L.escape(t("LOREKEEPER.SettingsLead.VoicesUse"))}</h4>${L.settingsHtml(model, group)}`
         : L.settingsHtml(model, group);
       // A search typed above the groups shows every match in place of the group (0.61.0).
       const q = String(this.state.settingsQuery ?? "").trim();
       // Every Do now in the Tools section (0.94.0, 5B), no longer at the foot of each group.
       const main = q ? L.settingsSearchHtml(L.settingsSearch(model, q, { t }), { query: q, t }) : section === "tools" ? L.allToolsHtml(model, { t }) : section === "start" ? L.startHereHtml(model, { t }) : body;
-      return `<div class="lk-settings">${L.settingsNavHtml(model, group, { search: true, query: this.state.settingsQuery ?? "", t, sections: true, section })}<div class="lk-set-main">${main}</div></div>`;
+      // 1.85.0 (settings look A): every page opens the same way; Start here has a head of its own.
+      const head = q || section === "start" ? "" : L.settingsHeadHtml?.(section === "tools" ? "tools" : group, { label: section === "tools" ? "" : model.groups.find((g) => g.id === group)?.label ?? "", t }) ?? "";
+      return `<div class="lk-settings">${L.settingsNavHtml(model, group, { search: true, query: this.state.settingsQuery ?? "", t, sections: true, section })}<div class="lk-set-main">${head}${main}</div></div>`;
     }
 
     #map = null;
@@ -1106,6 +1112,8 @@ globalThis.Lorekeeper ??= {};
       return this.render();
     }
     /** Look and feel from the rail (0.103.0): the Settings tab on its group. */
+    /** Voices and tells (1.85.0), open on one of its three views. */
+    static #onVoices(event, target) { L.voiceDeskView?.(target?.dataset?.view ?? "read"); this.state.room = "setup"; this.state.tab = "settings"; this.state.settingsGroup = "voices"; this.state.settingsQuery = ""; this.state.settingsSection = null; return this.render(); }
     static #onLook() { this.state.room = "setup"; this.state.tab = "settings"; this.state.settingsGroup = "colours"; this.state.settingsQuery = ""; this.state.settingsSection = null; return this.render(); }
     /** The rail folded to its icons, or opened again; kept for this GM. */
     static async #onFoldRail() { await game.settings.set(L.ID, "railFolded", !L.setting("railFolded")); return this.render(); }

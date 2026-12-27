@@ -18,6 +18,8 @@
   {{!-- The three rooms by moment (1.25.0, the owner's look B): Before, At the table, After, and a gear for setup. --}}
   <nav class="lk-rooms" aria-label="{{localize 'LOREKEEPER.Title'}}">
     {{#each this.rooms.rooms}}<button type="button" class="lk-room{{#if this.on}} on{{/if}}{{#if this.gear}} lk-room-gear{{/if}}" data-action="room" data-room="{{this.id}}" aria-pressed="{{#if this.on}}true{{else}}false{{/if}}" title="{{this.sub}}"><span class="lk-room-word">{{#if this.gear}}<i class="fa-solid {{this.icon}}"></i> {{/if}}{{this.label}}</span><span class="lk-room-sub">{{this.sub}}</span></button>{{/each}}
+    {{!-- Voices and tells (1.85.0): on the strip itself, so it is in sight from every room and tab. --}}
+    <button type="button" class="lk-room lk-room-voices{{#if this.voices.on}} on{{/if}}" data-action="openVoices" data-view="read" aria-pressed="{{#if this.voices.on}}true{{else}}false{{/if}}" title="{{this.voices.lead}}"><span class="lk-room-word">{{this.voices.title}}</span><span class="lk-room-sub">{{this.voices.sub}}</span></button>
     {{!-- The session's running time (0.84.0): the card is the GM's; hidden when no session runs. --}}
     <span class="lk-clock" data-lk-clock title="{{localize 'LOREKEEPER.SessionClock.Running'}}"{{#unless this.clock}} hidden{{/unless}}><i class="fa-solid fa-hourglass-half"></i> <span>{{this.clock}}</span></span>
   </nav>
@@ -35,9 +37,15 @@
       <section class="lk-bk-leaf lk-bk-right lk-bk-contents">
         <div class="lk-bk-rule" aria-hidden="true">{{this.book.rule}}</div>
         <p class="lk-bk-h lk-bk-head" role="heading" aria-level="3">{{localize "LOREKEEPER.Book.Contents"}}</p>
+        <section class="lk-bk-voices">
+          <button type="button" class="lk-bk-vname" data-action="openVoices" data-view="read">{{this.voices.title}}</button>
+          <p>{{this.voices.lead}}</p>
+          <p class="lk-bk-vnow">{{this.voices.now}}</p>
+          <div class="lk-bk-vgo">{{#each this.voices.lines}}<button type="button" data-action="{{this.action}}"{{#if this.view}} data-view="{{this.view}}"{{/if}} title="{{this.hint}}">{{this.label}}</button>{{/each}}</div>
+        </section>
         <ol>{{#each this.book.contents}}<li class="lk-bk-ch{{#if this.on}} on{{/if}}"><button type="button" class="lk-bk-chname" data-action="room" data-room="{{this.id}}" aria-pressed="{{#if this.on}}true{{else}}false{{/if}}"><span class="lk-bk-num">{{this.roman}}.</span> <span>{{this.label}}</span> <small>{{this.sub}}</small></button>
-          <ul>{{#each this.lines}}<li><button type="button" class="lk-bk-line{{#if this.wait}} wait{{/if}}" data-action="{{this.action}}"{{#if this.tab}} data-tab="{{this.tab}}"{{/if}}{{#if this.hint}} title="{{this.hint}}"{{/if}}><span class="lk-bk-name">{{this.label}}</span><span class="lk-bk-dots" aria-hidden="true"></span><span class="lk-bk-count">{{this.count}}</span></button></li>{{/each}}</ul>
-          {{#if this.also.length}}<p class="lk-bk-also"><span>{{localize "LOREKEEPER.Room.Also" room=this.label}}</span> {{#each this.also}}<button type="button" class="lk-link-button" data-action="{{this.action}}">{{this.label}}</button>{{/each}}</p>{{/if}}
+          <ul>{{#each this.lines}}<li><button type="button" class="lk-bk-line{{#if this.wait}} wait{{/if}}" data-action="{{this.action}}"{{#if this.tab}} data-tab="{{this.tab}}"{{/if}}><span class="lk-bk-name">{{this.label}}</span><span class="lk-bk-dots" aria-hidden="true"></span><span class="lk-bk-count">{{this.count}}</span>{{#if this.hint}}<span class="lk-bk-hint">{{this.hint}}</span>{{/if}}</button></li>{{/each}}</ul>
+          {{#if this.also.length}}<p class="lk-bk-then">{{localize "LOREKEEPER.Room.NowAndThen"}}</p><ul>{{#each this.also}}<li><button type="button" class="lk-bk-line" data-action="{{this.action}}"><span class="lk-bk-name">{{this.label}}</span>{{#if this.hint}}<span class="lk-bk-hint">{{this.hint}}</span>{{/if}}</button></li>{{/each}}</ul>{{/if}}
         </li>{{/each}}</ol>
         <div class="lk-bk-rule lk-bk-foot" aria-hidden="true">{{this.book.rule}}</div>
       </section>
@@ -53,10 +61,10 @@
   {{/if}}
   {{else}}
   {{!-- In a tab: the room's doors as a row, the tab lit; the room's name goes back to its page. --}}
-  <nav class="lk-tabs lk-room-row" aria-label="{{this.rooms.roomLabel}}">
+  {{#unless this.voices.on}}<nav class="lk-tabs lk-room-row" aria-label="{{this.rooms.roomLabel}}">
     <button type="button" class="lk-room-home" data-action="room" data-room="{{this.rooms.room}}" title="{{localize 'LOREKEEPER.Room.Home'}}"><i class="fa-solid fa-chevron-left"></i> {{this.rooms.roomLabel}}</button>
     {{#each this.rooms.doors}}<button type="button" class="lk-tab{{#if this.active}} active{{/if}}{{#unless this.isTab}} lk-view{{/unless}}" data-action="{{this.action}}"{{#if this.tab}} data-tab="{{this.tab}}"{{/if}} title="{{this.hint}}"><i class="fa-solid {{this.icon}}"></i> <span class="lk-rail-word">{{this.label}}</span>{{#if this.count}} <span class="lk-tab-count{{#if this.isNew}} lk-tab-new{{/if}}">{{this.count}}</span>{{/if}}</button>{{/each}}
-  </nav>
+  </nav>{{/unless}}
   <div class="lk-main">
   {{!-- The windows of play, each named (0.96.0). --}}
   {{#if this.isScene}}

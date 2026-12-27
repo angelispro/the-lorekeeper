@@ -75,6 +75,7 @@ globalThis.Lorekeeper ??= {};
           catch (err) { warn(`examples monster book ${voice}`, err); }
         }
         if (!book) slot.failedAt = Date.now();
+        slot.read = book;
         return book;
       })();
       books.set(voice, slot);
@@ -82,6 +83,8 @@ globalThis.Lorekeeper ??= {};
     return books.get(voice).book;
   };
   L.resetMonsterBooks = () => books.clear();
+  /** A book already fetched, without waiting for it; null when it is not here. */
+  L.monsterBookNow = (voice) => books.get(voice)?.read ?? null;
   /** The voice this world speaks in (0.59.0): the setting, the campaign pack's, the sage for My own campaign. One place says it (review). */
   L.voiceNow = () => L.monsterBookFor({ voice: L.setting("monsterVoice"), roots: L.sourceRoots?.() ?? [], pack: L.packById(L.campaignNow?.()), none: L.setting("campaign") === "none" });
   /**
@@ -229,17 +232,22 @@ globalThis.Lorekeeper ??= {};
     // A person with no profile is read with Insight too when aspects are on (0.115.0, 32B): Lorekeeper gives them a little life.
     const aspectsOn = L.setting("aspectsOn") !== false && (subject.kind ?? "People") === "People";
     // The action use (1.27.0, pick A): the reader picks Social or Combat, in a fight or out; a body is only ever read as a foe.
-    const modeNow = action ? (L.isBody(tokenDoc.actor) ? "combat" : mode ?? await L.chooseSizeUpMode({ character, tokenDoc, inFight })) : null;
-    if (action && !modeNow) return null;
-    const skill = action ? L.sizeUpModeSkill(modeNow, subject) : L.sizeUpSkillFor({ subject, inFight: inFight || L.isBody(tokenDoc.actor), hasProfile: aspectsOn || L.sizeUpHasProfile({ record: L.getRecord(), subject, persona: persona && !persona.face ? persona : null }) });
+    // 1.85.0 (the owner): a quick read of a person asks the same; a creature has no manners to read, so it is only ever read as a foe.
+    // The owner: never once a fight has started, whoever is in it; then the quick use picks by itself, as it always has.
+    // 1.86.0: a creature only wearing a rolled name (a draugr called by a name) is read as the creature it is, unasked.
+    const beastly = !action && L.namedBeast(persona, tokenDoc.actor);
+    const asks = action || (!trial && !beastly && !inFight && !fightHere() && (subject.kind ?? "People") === "People" && !L.isBody(tokenDoc.actor) && L.setting("sizeUpAsk") !== false);
+    const modeNow = asks ? (L.isBody(tokenDoc.actor) ? "combat" : mode ?? await L.chooseSizeUpMode({ character, tokenDoc, inFight, action })) : beastly ? "combat" : null;
+    if (asks && !modeNow) return null;
+    const skill = modeNow ? L.sizeUpModeSkill(modeNow, subject) : L.sizeUpSkillFor({ subject, inFight: inFight || L.isBody(tokenDoc.actor), hasProfile: aspectsOn || L.sizeUpHasProfile({ record: L.getRecord(), subject, persona: persona && !persona.face ? persona : null }) });
     if (!skill) return ui.notifications?.info?.(t("LOREKEEPER.Glimpse.NoSkill"));
     const look = L.creatureLook(tokenDoc.actor, { labels: labels(), t });
-    const flag = { sizeUp: { subjectKey: subject.key, tokenId: tokenDoc.id, sceneId: tokenDoc.parent?.id ?? globalThis.canvas?.scene?.id ?? null, characterId: character.id, look, social: skill === "ins", ...(trial ? { trial: true } : {}), ...(action ? { action: true, mode: modeNow } : {}) } };
+    const flag = { sizeUp: { subjectKey: subject.key, tokenId: tokenDoc.id, sceneId: tokenDoc.parent?.id ?? globalThis.canvas?.scene?.id ?? null, characterId: character.id, look, social: skill === "ins", ...(trial ? { trial: true } : {}), ...(action ? { action: true } : {}), ...(modeNow ? { mode: modeNow } : {}) } };
     // The Common DC rides as the roll's target, so a miss is a failed check the Second Throw may offer to throw again.
     // The roll's target moves with health too (0.171.0), so a miss the Second Throw offers again is a miss of the shifted number.
     // Tactical Mind (0.177.0): Chris's Premades spends a Second Wind use only when the 1d10 turns a miss into a success.
     const windBefore = capFight && !trial ? L.secondWindSpent(character) : null;
-    const rolled = await character.rollSkill({ skill, target: await L.sizeUpRollTarget({ subject, tokenDoc, character, shift: L.actionShift({ action, inFight }) }) }, { configure: false }, { data: { flags: { [L.ID]: flag } } });
+    const rolled = await character.rollSkill({ skill, target: await L.sizeUpRollTarget({ social: modeNow === "social" && !inFight, subject, tokenDoc, character, shift: L.actionShift({ action, inFight }) }) }, { configure: false }, { data: { flags: { [L.ID]: flag } } });
     if (rolled && windBefore !== null && (L.secondWindSpent(character) ?? windBefore) > windBefore) await L.markTacticalMind(character, flag.sizeUp).catch((err) => warn("tactical mind", err));
     // The bonus action spent where midi-qol keeps it (its sheet use spends its own when it checks); Lorekeeper's mark is the GM's, on the answer.
     if (rolled && bonus?.midiMode && !(fromFeat && bonus.midiMode === "check") && !bonus.spent) {
@@ -281,11 +289,11 @@ globalThis.Lorekeeper ??= {};
    * read that earns the Common band. A ruling's own DCs, else the world's moved by the face's fame; health moves either; home ground
    * adds to the roll, so it lowers the target.
    */
-  L.sizeUpRollTarget = async ({ subject, tokenDoc, character, record = L.getRecord(), shift: more = 0 }) => {
+  L.sizeUpRollTarget = async ({ subject, tokenDoc, character, record = L.getRecord(), shift: more = 0, social = false }) => {
     let ruled = null;
     try { const ruling = L.findRuling?.(subject?.key); if (ruling) ruled = L.parseRuling(await L.pageHtml(ruling.uuid))?.dcs ?? null; } catch (err) { warn("ruling", err); }
     // `more` is the action's 2 lower in a fight (1.27.0), as the GM's client grades it.
-    const shift = (L.setting("healthSizeUp") !== false ? L.healthShiftOf(tokenDoc?.actor).shift : 0) + (Number(more) || 0);
+    const shift = (!social && L.setting("healthSizeUp") !== false ? L.healthShiftOf(tokenDoc?.actor).shift : 0) + (Number(more) || 0);
     const dcs = L.dcsWithFame(ruled ?? L.faceDcs(record, subject?.key, L.dcsSetting()), shift);
     // 1.73.1: on a body the first band is given, so the roll is for the second.
     if (L.isBody(tokenDoc?.actor)) return Math.max(1, L.autopsyDcs(dcs).learned - ((character ? L.homeGround(record, subject?.key, character.id) : null)?.bonus ?? 0));
@@ -510,7 +518,7 @@ globalThis.Lorekeeper ??= {};
     const masked = !!entry?.mask?.masked && !entry.mask.revealed, own = L.ownReadLines(sections);
     const disguised = !!L.openerDisguised?.({ masked, tokenName: tokenDoc.name, actorName: actor?.name });
     if (disguised && own && !(persona && !persona.face)) return sections;
-    const who = await L.personNow?.(actor, { people: (subject.kind ?? "People") === "People" || entry?.kind === "People", disguised, shown: masked ? entry.name : tokenDoc.name, persona, page: sections });
+    const who = subject.toldAs = await L.personNow?.(actor, { people: (subject.kind ?? "People") === "People" || entry?.kind === "People", disguised, shown: masked ? entry.name : tokenDoc.name, persona, page: sections });
     if (subject.rolled) subject.saidAs = who ?? null;
     return L.sectionsSaidAs(sections, who ?? null);
   };
@@ -541,12 +549,12 @@ globalThis.Lorekeeper ??= {};
     const subject = L.personSubject(L.subjectFromToken(tokenDoc), { actor, entry, talkers: L.setting("talkersRead") !== false });
     const characterKey = `Actor.${flag.characterId}`;
     // A second throw (the Second Throw rerolling a read that earned nothing) is the same read again: no freshness note, no fight gate.
-    const fresh = !flag.reroll && L.sizeUpFresh(entry, characterKey, Date.now());
+    const fresh = !flag.reroll && L.sizeUpFresh(entry, characterKey, Date.now(), flag.social ? "social" : "combat");
     // Twice a fight (0.111.0): every read in a fight counts, a second throw does not; past the limit, nothing.
     const fightNow = fightOf(tokenDoc), cap = L.fightCap();
     // A second look at a foe already read in this fight is refused below with how it stands now, and costs no read.
     // The action use (1.27.0) is a full read, so it is a new read even of a foe read already this fight.
-    const again = fightNow && !L.isBody(actor) && !flag.action && L.readThisFight(entry, characterKey, fightNow.id);
+    const again = fightNow && !L.isBody(actor) && !flag.action && flag.mode !== "social" && L.readThisFight(entry, characterKey, fightNow.id);
     // The party limit (0.167.0): once that many different characters have read in this fight, no one new may.
     const people = L.fightPeopleCap();
     const bonusOn = !!fightNow && !flag.reroll && !flag.trial && !flag.action && L.setting("sizeUpBonus") !== false;
@@ -607,7 +615,9 @@ globalThis.Lorekeeper ??= {};
     const { harvested, parsed, sourceUuid, failed: loreFailed } = await L.loreFor(subject, { warn: true });
     // Fame moves the face's DCs and home ground adds to the read (0.86.0); a ruling's own DCs stand.
     // Health (0.171.0): the live token's state moves every band, a ruling's own DCs too; the card says why.
-    const health = L.setting("healthSizeUp") !== false ? L.healthShiftOf(actor) : { stage: null, shift: 0 };
+    // 1.85.0: a read of their manner out of a fight is no look at their wounds, so they neither move it nor get a word.
+    const manner = flag.mode === "social" && !fightNow;
+    const health = !manner && L.setting("healthSizeUp") !== false ? L.healthShiftOf(actor) : { stage: null, shift: 0 };
     // The action in a fight (1.27.0): every band 2 lower, on top of health; the card says so.
     const actionShift = L.actionShift({ action: flag.action, inFight: !!fightNow });
     const body = L.isBody(actor);
@@ -617,7 +627,7 @@ globalThis.Lorekeeper ??= {};
     const healthSaid = [L.healthLine(health, { t }), actionShift ? t("LOREKEEPER.SizeAction.Lower", { n: -actionShift }) : "", body ? t("LOREKEEPER.Autopsy.Line", { n: L.AUTOPSY_HARDER }) : ""].filter(Boolean).join(" ");
     const home = L.homeGround(record, subject.key, character.id);
     // Who is asking matters (0.180.0): a reader who knows the calling from the inside reads a person better.
-    const kinRole = flag.social && (!fightOf(tokenDoc) || flag.action) && !L.isBody(actor) && L.setting("kinReads") !== false && L.readablePerson(actor) ? L.kinRole(L.statTraits(actor, { name: tokenDoc.name }), tokenDoc.name) : null;
+    const kinRole = flag.social && (!fightOf(tokenDoc) || flag.action || flag.mode === "social") && !L.isBody(actor) && L.setting("kinReads") !== false && L.readablePerson(actor) ? L.kinRole(L.statTraits(actor, { name: tokenDoc.name }), tokenDoc.name) : null;
     const kin = kinRole ? L.kinOf(L.kinWho(character), kinRole) : null;
     const total = row.total + (home?.bonus ?? 0) + (kin ? L.KIN_BONUS : 0);
     // 0.127.0 (review): the line names only what this reader may see; a hidden faction or a chapter is not said.
@@ -625,7 +635,7 @@ globalThis.Lorekeeper ??= {};
     // The social read: a person out of a fight, read with Insight against their profile; what it reads of them is no lore band,
     // though from 0.112.0 it turns their lore as well, told in the people voice.
     // The action's Social read (1.27.0) is the full read of a person in a fight too, so for it the fight does not count here.
-    const combatNow = flag.action ? null : fightOf(tokenDoc);
+    const combatNow = flag.action || flag.mode === "social" ? null : fightOf(tokenDoc);
     if (flag.social && !combatNow && !L.isBody(actor)) {
       // A persona (0.46.0) is read from its own profile and kept on no face: the statblock's face is not this person.
       const persona = L.personaOf?.(tokenDoc);
@@ -728,6 +738,8 @@ globalThis.Lorekeeper ??= {};
         const corrected = band && wasWrong ? L.correctionLine(wasWrong, { name: shown, t }) : "";
         if (corrected) lines.unshift(corrected);
         const misChanged = !!misread || (!!band && !!wasWrong);
+        // 1.86.0: the card's head and first words name them; after that a read says he, she or their first name.
+        lines.splice(0, lines.length, ...L.nameOnce(lines, shown, subject.toldAs ?? null));
         let intro = t(band || misreadSaid ? "LOREKEEPER.Social.Lead" : "LOREKEEPER.Social.Nothing", { name: shown });
         if (fresh) intro = `${t("LOREKEEPER.Glimpse.Fresh", { character: character.name })} ${intro}`;
         intro += homeLine;
@@ -800,7 +812,7 @@ globalThis.Lorekeeper ??= {};
           const looked = (rec) => (band && !flag.reroll && looksOnFace ? L.stampLook(rec, subject.key, characterKey) : rec);
           const righted = (rec) => (looksOnFace && misChanged ? L.stampMisread(rec, subject.key, characterKey, misread) : rec);
           const logged = (rec) => (aspectUse?.home === "token" ? rec : frozen(toldIn(rec)));
-          await L.serial(async () => { await L.saveRecord(logged(righted(looked(L.stampSizeUp(keep(taught(subject.key, learning, privateTo)), subject.key, characterKey, at))))); });
+          await L.serial(async () => { await L.saveRecord(logged(righted(looked(L.stampSizeUp(keep(taught(subject.key, learning, privateTo)), subject.key, characterKey, at, "social"))))); });
         }
         readSaved?.();
         if (misChanged && !looksOnFace) await Promise.resolve(tokenDoc.setFlag?.(L.ID, "misreads", { [character.id]: misread ? { kind: misread.kind, value: misread.value } : null })).catch((err) => warn("misreads", err));
@@ -818,7 +830,7 @@ globalThis.Lorekeeper ??= {};
       const shown = L.cardName(subject, entry);
       const lk = flag.look || L.creatureLook(actor, { labels: labels(), t });
       await L.sendLook({ subject, intro: t("LOREKEEPER.Social.Unread", { name: shown, look: lk }), skill: row.skill, userIds: [row.userId], bare: true, withHeld: false, notes: misNote });
-      await L.serial(async () => { await L.saveRecord(L.stampSizeUp(L.getRecord(), subject.key, characterKey, new Date().toISOString())); });
+      await L.serial(async () => { await L.saveRecord(L.stampSizeUp(L.getRecord(), subject.key, characterKey, new Date().toISOString(), "social")); });
       return true;
       }
     }
@@ -826,7 +838,8 @@ globalThis.Lorekeeper ??= {};
     // them, made up from their profile and aspects, the same every time; their kind's lore fills only a band they leave empty. It is
     // told, never kept on the stat block's face: that face is not this person. Keep or Make a character gives it a page.
     const personaNow = L.personaOf?.(tokenDoc);
-    if (personaNow && !personaNow.face && !fightOf(tokenDoc) && L.setting("personaLore") !== false) {
+    // 1.86.0: read as a foe on purpose (Combat picked, or a creature under a rolled name), it is sized up as any foe is.
+    if (personaNow && !personaNow.face && flag.mode !== "combat" && !fightOf(tokenDoc) && L.setting("personaLore") !== false) {
       const own = L.personaLoreNow(tokenDoc);
       const bands = Object.fromEntries(L.BANDS.map((b) => [b, own[b]?.length ? own[b] : (harvested?.[b] ?? [])]));
       const band = L.earnedBand({ total, skill: row.skill, natural: flag.social || body ? row.skill : L.naturalSkill(subject, parsed), dcs }).band;
@@ -901,9 +914,13 @@ globalThis.Lorekeeper ??= {};
     // Weak spots out of a fight too, when the GM chose so (0.101.0); by default only a fight read whispers them.
     let send = { lead, extra: !combat && L.setting("sizeUpFightOnly") === false ? [...foe] : [], shown: null };
     // The action's Combat read (1.27.0) tells them out of a fight as well.
-    if (!combat && flag.action) send.extra = [...foe];
+    // 1.86.0: how sure the roll is, then the weak spots, then the look of it.
+    if (!combat && (flag.action || flag.mode === "combat")) {
+      send.lead = [...(lead.sure ? [lead.sure] : []), ...foe, ...lead.filter((x) => x !== lead.sure)];
+      for (const k of ["sure", "teller"]) if (lead[k]) Object.defineProperty(send.lead, k, { value: lead[k] });
+    }
     // 0.175.0 (audit): Seen keeps what this read told, never weak spots it kept back or a fight read's lines it left out.
-    let seenTold = [...lead, ...send.extra];
+    let seenTold = [...send.lead, ...send.extra];
     // How it is holding up, as this roll sees it (0.156.0); true only now, so it is told and never kept.
     const woundsNow = combat ? L.fightWoundLines(actor, glimpse.band, { seed: tokenDoc.id, t, facts, say, person }) : [];
     // A person's nerve (0.163.0): breaking, shaken, looking to a leader, or sure of winning; true only now, like the wounds.
@@ -923,6 +940,7 @@ globalThis.Lorekeeper ??= {};
       return L.fightMindLines(mind, n.nerve, glimpse.band, { seed: tokenDoc.id, other: n.other, t, facts, bank, turn, say });
     })() : [];
     const fightWounds = [...woundsNow, ...nerveNow];
+    let edgeAsk = null;
     if (combat) {
       // A second look costs no read and tells how it stands now: in the same words when this roll sees them.
       if (!flag.reroll && !L.isBody(actor) && L.readThisFight(entry, characterKey, combat.id) && !flag.action) { await L.sendLook({ subject, intro: t("LOREKEEPER.Fight.Again", { character: character.name }), skill: row.skill, userIds: [row.userId], extra: fightWounds.length ? fightWounds : [liveNow(actor, tokenDoc)].filter(Boolean), bare: true, notes: misNote }); return true; }
@@ -930,10 +948,12 @@ globalThis.Lorekeeper ??= {};
       // A fight read is a glance, not a page: one seen line, three fight notes, the newest lore's first sentence; the rest waits in The Lore.
       // The action's Combat read (1.27.0) is the whole page, not the glance.
       const short = flag.action ? { lead, foe, shown: null } : L.shortRead({ lead, foe, texts: glimpse.texts });
-      send = { lead: [...fightWounds, ...short.lead], extra: [...short.foe], shown: short.shown };
+      // 1.86.0: where it is weak first, then what else is seen of it.
+      send = { lead: [...fightWounds, ...short.foe, ...short.lead], extra: [], shown: short.shown };
       seenTold = [...short.lead, ...short.foe];
       // No edge against a body: there is nothing left to fight.
-      if (glimpse.band === "secret" && !L.isBody(actor)) send.extra.push(...(await grantEdge({ character, tokenDoc, combat, foeName: L.cardName(subject, entry), foeKey: subject.key })));
+      // 1.86.0: asked once the read is out (below), so a player never waits on the GM for the best roll there is.
+      if (glimpse.band === "secret" && !L.isBody(actor)) edgeAsk = { character, tokenDoc, combat, foeName: L.cardName(subject, entry), foeKey: subject.key };
       // 1.54.0: Hunters gives the reader +1d4 on their next attack against it, by itself.
       else if (glimpse.band === "learned" && !L.isBody(actor)) send.extra.push(...(await grantSharp({ character, tokenDoc, combat, foeName: L.cardName(subject, entry), foeKey: subject.key })));
     }
@@ -960,6 +980,8 @@ globalThis.Lorekeeper ??= {};
       if (glimpse.band && !fightWounds.length) { const now = liveNow(actor, tokenDoc); if (now) send.extra = [now, ...send.extra]; }
       await L.sendLook({ subject, intro, skill: row.skill, userIds: [row.userId], lead: send.lead, extra: send.extra, plain: true, tiers, notes: lines, privateTo: learning && (learning.memberships.length || learning.feud) ? privateTo : null, look: head });
     }
+    // 1.86.0: the edge is asked now, and told on a card of its own when the GM gives one.
+    if (edgeAsk) grantEdge(edgeAsk).then((given) => (given.length ? L.sendLook({ subject, intro: given.join(" "), skill: row.skill, userIds: [row.userId], bare: true, withHeld: false, link: false }) : null)).catch((err) => warn("edge", err));
     // A moment at the table: the creature's token rings in the tier's colour, for the reader and the GM alone.
     L.sendPulse({ tokenId: tokenDoc.id, sceneId: tokenDoc.parent?.id ?? scene?.id ?? null, band: glimpse.band || "none", userIds: [row.userId], fromId: readerToken(tokenDoc, character), clue: clueGained(entry, subject.key, row.userId) });
     // What was seen and learned of how to fight it is kept on the creature's page in The Lore; the edge is a moment, not knowledge.
@@ -977,7 +999,7 @@ globalThis.Lorekeeper ??= {};
         rec = L.addBefellEntry(rec, subject, { text: t("LOREKEEPER.Fight.Befell", { character: character.name, foe: L.cardName(subject, entry) }), at: stampNow.at, gameDate: stampNow.gameDate, by: game.user?.id ?? null });
         rec = L.stampRead(rec, subject.key, characterKey, combat.id);
       }
-      await L.saveRecord(L.stampSizeUp(rec, subject.key, characterKey, new Date().toISOString()));
+      await L.saveRecord(L.stampSizeUp(rec, subject.key, characterKey, new Date().toISOString(), "combat"));
     });
     if (seenKept || combat) { try { await L.syncSubject(L.getRecord(), subject.key); } catch (err) { warn("could not write The Lore", err); } }
     L.rememberSizeUp?.(L.sizeUpMemory, { actorId: character.id, skill: row.skill, flag, earned: body && glimpse.band === "common" ? null : glimpse.band, at: Date.now() });
@@ -990,6 +1012,8 @@ globalThis.Lorekeeper ??= {};
     const combats = [game.combat, ...(game.combats?.contents ?? [])].filter(Boolean);
     return combats.find((c) => c.started !== false && (c.combatants?.contents ?? c.combatants ?? []).some?.((cb) => cb.tokenId === tokenDoc.id)) ?? null;
   };
+  /** Whether a fight has started on this scene (or one that belongs to every scene). */
+  const fightHere = () => [game.combat, ...(game.combats?.contents ?? [])].some((c) => c && c.started !== false && (!c.scene || (c.scene.id ?? c.scene) === globalThis.canvas?.scene?.id));
   /** How many reads a character has in one fight; 0 is no limit. */
   L.fightCap = () => Math.max(0, Math.round(Number(L.setting("sizeUpsPerFight") ?? 2) || 0));
   /** How many different characters may size up in one fight (0.167.0); 0 is no limit. */
@@ -1438,6 +1462,20 @@ globalThis.Lorekeeper ??= {};
   };
   /** 1.43.0: the fight in which it is not this character's turn, for a player; null for the GM or when they may size up now. */
   L.sizeUpOffTurn = (character) => (game.user?.isGM ? null : L.offTurnFight([game.combat, ...(game.combats?.contents ?? [])].filter(Boolean), character?.id ?? null));
+  /**
+   * A plain Insight check on one person (1.85.0, the owner): out of a fight it is answered as their tells, as a social Size Up is.
+   * The read's flag, or null when the roll is about no one person here. The targets are the ones the roller had when they rolled.
+   */
+  L.insightFlag = (row) => {
+    if (row?.skill !== "ins" || L.setting("insightReads") === false || row.targetIds?.length !== 1 || !row.actorId) return null;
+    const scene = game.scenes?.get?.(row.sceneId) ?? game.scenes?.current ?? null;
+    const doc = scene?.tokens?.get?.(row.targetIds[0]) ?? null;
+    if (!doc || doc.hidden || !L.isNpcActor(doc.actor) || L.isBody(doc.actor) || fightOf(doc)) return null;
+    const plain = L.subjectFromToken(doc);
+    const subject = L.personSubject(plain, { actor: doc.actor, entry: L.getRecord().subjects?.[plain?.key] ?? null, talkers: L.setting("talkersRead") !== false });
+    if (!subject || (subject.kind ?? "People") !== "People") return null;
+    return { subjectKey: subject.key, tokenId: doc.id, sceneId: scene.id, characterId: row.actorId, look: "", social: true, mode: "social" };
+  };
   /** Size Up used: the item's own character (or NPC, 1.27.0) sizes up the targeted creature; its action use asks Social or Combat. */
   L.onSizeUpActivity = async (activity) => {
     const item = activity?.item;
@@ -1450,14 +1488,17 @@ globalThis.Lorekeeper ??= {};
    * The action's question (1.27.0, the owner's pick 1 A): a card for each kind, saying what it rolls and what it tells; one click
    * picks and rolls. Null when closed. The cards are the dialog's own buttons, so a click answers it.
    */
-  L.chooseSizeUpMode = async ({ character, tokenDoc, inFight = false }) => {
+  L.chooseSizeUpMode = async ({ character, tokenDoc, inFight = false, action = true }) => {
+    // 1.86.0: pressed again while it is asking: the question already open comes to the front, never a second one.
+    const open = [...(foundry.applications.instances?.values?.() ?? [])].find((a) => a?.options?.classes?.includes?.("lk-mode-dialog"));
+    if (open) { open.bringToFront?.(); return null; }
     const subject = L.subjectFromToken(tokenDoc);
     const skillName = (id) => { const k = CONFIG.DND5E?.skills?.[id]?.label; return k ? game.i18n.localize(k) : id; };
     const words = { social: ["LOREKEEPER.SizeAction.social", "LOREKEEPER.SizeAction.socialTells"], combat: ["LOREKEEPER.SizeAction.combat", "LOREKEEPER.SizeAction.combatTells"] };
     const card = (mode) => `<button type="button" class="lk-mode-card" data-action="${mode}"><span class="lk-mode-name">${L.escape(t(words[mode][0]))}</span>`
       + `<span class="lk-mode-skill">${L.escape(skillName(L.sizeUpModeSkill(mode, subject)))}</span><span class="lk-mode-tells">${L.escape(t(words[mode][1]))}</span></button>`;
-    const content = `<p class="lk-mode-ask">${L.escape(t("LOREKEEPER.SizeAction.Ask", { character: character?.name ?? "" }))}</p><div class="lk-mode-two">${card("social")}${card("combat")}</div>`
-      + (inFight ? `<p class="lk-mode-dc">${L.escape(t("LOREKEEPER.SizeAction.Lower", { n: L.ACTION_DC_DROP }))}</p>` : "");
+    const content = `<p class="lk-mode-ask">${L.escape(t("LOREKEEPER.SizeAction.Ask", { character: character?.name ?? "" }))}</p><div class="lk-mode-two">${inFight ? card("combat") + card("social") : card("social") + card("combat")}</div>`
+      + (inFight && action ? `<p class="lk-mode-dc">${L.escape(t("LOREKEEPER.SizeAction.Lower", { n: L.ACTION_DC_DROP }))}</p>` : "");
     try {
       return await foundry.applications.api.DialogV2.wait({ window: { title: t("LOREKEEPER.SizeAction.Title", { name: tokenDoc?.name ?? "" }) }, position: { width: 460 }, classes: ["lk-mode-dialog"], content, rejectClose: false,
         buttons: [{ action: "social", label: t("LOREKEEPER.SizeAction.social") }, { action: "combat", label: t("LOREKEEPER.SizeAction.combat") }, { action: "cancel", label: t("LOREKEEPER.SizeAction.Cancel"), default: true }] }).then((r) => (r === "social" || r === "combat" ? r : null));
@@ -2491,7 +2532,7 @@ globalThis.Lorekeeper ??= {};
   L.askTruth = async ({ userId, name, band, seed, character, traits = [] }) => {
     const gms = (game.users?.contents ?? []).filter((u) => u.isGM).map((u) => u.id);
     const buttons = L.TRUTHS.map((x) => `<button type="button" data-lk-truth="${x}">${L.escape(t(`LOREKEEPER.Truth.Pick.${x}`))}</button>`).join("");
-    const content = `<div class="lk-truth"><p class="lk-truth-ask">${L.escape(t("LOREKEEPER.Truth.Ask", { character, name }))}</p><div class="lk-truth-picks">${buttons}</div></div>`;
+    const content = `<div class="lk-truth"><p class="lk-truth-ask">${L.escape(t("LOREKEEPER.Truth.AskWhen", { character, name }))}</p><div class="lk-truth-picks">${buttons}</div></div>`;
     try { await ChatMessage.create({ content, speaker: L.speaker(), whisper: gms, flags: { [L.ID]: { truth: { userId, name, band, seed, character, traits } } } }); } catch (err) { warn("truth", err); }
   };
   /** The GM's tap: the reader gets the tell (and from the second band what it means); the card says what was told. */

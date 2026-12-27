@@ -44,6 +44,8 @@ globalThis.Lorekeeper ??= {};
       { key: "sizeUpBonus", kind: "bool", label: "LOREKEEPER.SizeBonus.Setting", hint: "LOREKEEPER.SizeBonus.SettingHint", players: true, more: true },
       // 1.0.0 (trimmed): how much a read of a person tells, as one choice; its switches only under Custom.
       { key: "readDepth", kind: "choice", label: "LOREKEEPER.ReadDepth.Setting", hint: "LOREKEEPER.ReadDepth.SettingHint", choices: [["full", "LOREKEEPER.ReadDepth.full"], ["simple", "LOREKEEPER.ReadDepth.simple"], ["custom", "LOREKEEPER.ReadDepth.custom"]], players: true },
+      { key: "sizeUpAsk", kind: "bool", label: "LOREKEEPER.SizeAsk.Setting", hint: "LOREKEEPER.SizeAsk.SettingHint", players: true },
+      { key: "insightReads", kind: "bool", label: "LOREKEEPER.InsightReads.Setting", hint: "LOREKEEPER.InsightReads.SettingHint", players: true },
       { key: "insightTruth", kind: "bool", label: "LOREKEEPER.Truth.Setting", hint: "LOREKEEPER.Truth.SettingHint", custom: true },
       // 0.134.0: what Lorekeeper tells by itself leaves out what the spoiler check flags.
       { key: "spoilerGuard", kind: "bool", label: "LOREKEEPER.Spoiler.Guard", hint: "LOREKEEPER.Spoiler.GuardHint" },
@@ -135,6 +137,10 @@ globalThis.Lorekeeper ??= {};
       tools: ["whatsNew", "health", "backups"] }
   ].map((g) => Object.freeze(g)));
 
+  /** What a press on a button row does, where it is not opening something (1.85.0). */
+  const BUTTON_DO = Object.freeze({ packSave: "LOREKEEPER.SettingsDo.save", packInstall: "LOREKEEPER.SettingsDo.install", packRemove: "LOREKEEPER.SettingsDo.remove", packJournal: "LOREKEEPER.SettingsDo.make",
+    packExport: "LOREKEEPER.SettingsDo.save", settingsExport: "LOREKEEPER.SettingsDo.save", settingsImport: "LOREKEEPER.SettingsDo.bringIn", settingsUndo: "LOREKEEPER.SettingsDo.undo" });
+
   /**
    * The tools that were the Faces tab's Tools menu (0.60.0): each now at the foot of the Settings group
    * whose subject it changes ("Do now"), and the windows opened during play beside the card's tabs. Each is a card action;
@@ -221,7 +227,7 @@ globalThis.Lorekeeper ??= {};
       also: [{ action: "openWeb" }, { action: "openFactionPage" }, { action: "spoilerSweep" }, { action: "catchUp" }, { action: "lastTime", icon: "fa-thumbtack", label: "LOREKEEPER.LastTime.Pinboard" }] },
     { id: "table", icon: "fa-dice-d20", doors: [
       { key: "lore", tab: "lore" }, { key: "scene", tab: "scene" }, { key: "faces", tab: "faces" }, { key: "night", action: "openNight" },
-      { key: "map", tab: "map" }, { key: "session", tab: "session" }, { key: "tables", action: "openTables" }, { key: "voices", action: "openVoiceLines" }],
+      { key: "map", tab: "map" }, { key: "session", tab: "session" }, { key: "tables", action: "openTables" }],
       also: [{ action: "beginTonight", icon: "fa-door-open", label: "LOREKEEPER.Begin.Title" }, { action: "openBoard" }, { action: "whoKnows" }, { action: "loreCheck", icon: "fa-scale-balanced", label: "LOREKEEPER.LoreCheck.Button" },
         { action: "rollsNight", icon: "fa-dice-d20", label: "LOREKEEPER.Rolls.Heading" }] },
     { id: "after", icon: "fa-book-skull", doors: [
@@ -265,7 +271,9 @@ globalThis.Lorekeeper ??= {};
         big: i === 0, active: !!d.tab && d.tab === tab, isTab: !!d.tab, isNew: !!d.tab && !!fresh[d.tab] && d.tab !== tab };
     };
     const doors = open.doors.filter((d) => d.tab || has(d.action)).map(door);
-    const also = open.also.filter((d) => has(d.action)).map((d, i) => ({ ...door(d, i + 1), big: false }));
+    // 1.85.0 (settings look A): the rest of the room is rows like its doors, so each says what it is for.
+    const said = (d) => { const own = `LOREKEEPER.Room.HintAlso.${d.action}`, words = t(own); return words !== own ? words : t(L.TOOLS[d.action]?.hint ?? ""); };
+    const also = open.also.filter((d) => has(d.action)).map((d, i) => ({ ...door(d, i + 1), big: false, hint: said(d) }));
     return {
       rooms: L.ROOMS.map((r) => ({ id: r.id, icon: r.icon, gear: !!r.gear, label: t(`LOREKEEPER.Room.${r.id}`), sub: t(`LOREKEEPER.Room.Sub.${r.id}`), on: r.id === id })),
       room: id, roomLabel: t(`LOREKEEPER.Room.${id}`), doors, also, hasAlso: also.length > 0, isRoomPage: tab === "room"
@@ -384,7 +392,7 @@ globalThis.Lorekeeper ??= {};
       return { label: name ?? label, ...(line && hint ? { hint: line, full: hint, helpText: t("LOREKEEPER.SettingsTab.MoreHelp") } : { hint }) };
     };
     const row = (r) => {
-      if (r.button) return { button: r.button, ...brief(r.button, t(r.label), t(r.hint)), ...(r.more ? { more: true } : {}) };
+      if (r.button) return { button: r.button, doText: t(BUTTON_DO[r.button] ?? "LOREKEEPER.Tools.Open"), ...brief(r.button, t(r.label), t(r.hint)), ...(r.more ? { more: true } : {}) };
       // One row of ticks (1.0.0): each its own setting, saved as it is ticked.
       if (r.kind === "checks") {
         const checks = r.checks.filter((c) => !c.requires || [c.requires].flat().some(active)).map((c) => ({ key: c.key, label: t(c.label), value: !!get(c.key) }));
@@ -431,7 +439,8 @@ globalThis.Lorekeeper ??= {};
     const help = r.full ? `<span class="lk-set-q" role="button" tabindex="0" data-lk="settingHelp" aria-expanded="false" aria-label="${esc(r.helpText)}" data-tooltip="${esc(r.full)}">?</span>` : "";
     const words = `<span class="lk-set-words"><b>${esc(r.label)}</b>${help}${r.players ? `<span class="lk-set-players">${esc(r.playersText)}</span>` : ""}${r.hint ? `<small>${esc(r.hint)}</small>` : ""}`
       + `${r.full ? `<small class="lk-set-full" hidden>${esc(r.full)}</small>` : ""}</span>`;
-    if (r.button) return `<div class="lk-set-row">${words}<button type="button" data-lk="${esc(r.button)}">${esc(r.label)}</button></div>`;
+    // 1.85.0 (settings look A): the words say what it is, the button only what a press does.
+    if (r.button) return `<div class="lk-set-row">${words}<button type="button" data-lk="${esc(r.button)}" aria-label="${esc(r.label)}">${esc(r.doText ?? r.label)}</button></div>`;
     // A setting changed from its default: dotted, with Reset (0.59.0).
     const cls = `lk-set-row${r.changed ? " changed" : ""}`;
     const reset = r.changed ? `<button type="button" class="lk-set-reset" data-lk="settingReset" data-key="${esc(r.key)}" data-kind="${esc(r.kind)}" title="${esc(r.resetHint)}">${esc(r.resetText)}</button>` : "";
@@ -464,6 +473,12 @@ globalThis.Lorekeeper ??= {};
     return `<details class="lk-set-fold" data-lk-fold="${esc(h.id)}"${h.startFolded ? ' data-lk-start-folded="1"' : ""}${h.folded ? "" : " open"}><summary>`
       + `<span class="lk-set-fold-name">${esc(h.label)}</span>${h.changed ? '<span class="lk-set-dot"></span>' : ""}<span class="lk-set-fold-n" title="${esc(h.countText)}">${esc(h.count)}</span></summary>`
       + `<div class="lk-set-fold-rows">${main.map((r) => rowHtml(r, model)).join("")}${moreHtml}</div></details>`;
+  };
+
+  /** The head every settings page opens with (1.85.0, settings look A): its name, and one line on what it is for. */
+  L.settingsHeadHtml = (id, { label = "", t = (k) => k } = {}) => {
+    const key = `LOREKEEPER.SettingsLead.${id}`, lead = t(key);
+    return `<header class="lk-set-head"><h3>${esc(label || t(id === "tools" ? "LOREKEEPER.SettingsTab.Section.tools" : `LOREKEEPER.SettingsTab.${id}`))}</h3>${lead !== key ? `<p>${esc(lead)}</p>` : ""}</header>`;
   };
 
   /** One group's options as HTML: under its headings, any row no heading names after them. */
@@ -534,7 +549,7 @@ globalThis.Lorekeeper ??= {};
   L.SETTINGS_SECTIONS = Object.freeze([
     // 1.52.0 (the owner's pick 1A): Start here, the eight choices that change how a table plays, above the rest; the GM's tab opens on it.
     Object.freeze({ id: "start", groups: Object.freeze([]) }),
-    Object.freeze({ id: "play", groups: Object.freeze(["learn", "voices", "people", "session", "screen", "colours"]) }),
+    Object.freeze({ id: "play", groups: Object.freeze(["voices", "learn", "people", "session", "colours", "screen"]) }),
     Object.freeze({ id: "setup", groups: Object.freeze(["campaign", "sources", "factions", "names", "dramatis", "advanced"]) }),
     Object.freeze({ id: "tools", groups: Object.freeze([]) })
   ]);
@@ -591,7 +606,7 @@ globalThis.Lorekeeper ??= {};
     const parts = L.SETTINGS_SECTIONS.map((x) => {
       const open = x.id === now && !q;
       const head = `<button type="button" class="lk-set-section${open ? " on" : ""}" data-lk="settingsSection" data-section="${esc(x.id)}" aria-expanded="${open ? "true" : "false"}">${esc(t(SECTION_WORDS[x.id]))}</button>`;
-      return open ? head + model.groups.filter((g) => x.groups.includes(g.id)).map(groupBtn).join("") : head;
+      return open ? head + x.groups.map((id) => model.groups.find((g) => g.id === id)).filter(Boolean).map(groupBtn).join("") : head;
     }).join("");
     return `<nav class="lk-set-nav lk-set-nav-sections">${box}${parts}</nav>`;
   };

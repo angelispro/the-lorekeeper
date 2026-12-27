@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.86.1 (public beta)
+
+From 1.76.0, a reload is enough.
+
+- **Conditions said plainly.** "It cannot be charmed, frightened or knocked prone." Condition immunities used to be read out as if they were kinds of damage.
+- **No Generic Actions.** The helper item Chris's Premades puts on creatures is no longer read out as one of their abilities.
+
+## 1.86.0 (public beta)
+
+From 1.76.0, a reload is enough.
+
+- **The best roll never waits.** In a fight, a Few read reaches the player at once. The Gamemaster is asked about the edge afterwards, and it arrives on a card of its own.
+- **What matters comes first.** A read as a foe opens on the weak spots, then what it fights with. A plain walk, middling armour and a large frame are left out while there is something better to say, so reads are shorter.
+- **Weapons said like weapons.** "Its bite and claw", "his warhammer". Sheet entries such as Bonus Strike, Riposte and Retaliate are no longer read out.
+- **He, she, and a name said once.** A creature whose opening line shows a man or a woman stays he or she to the end. A Social read names the person once.
+- **A voice in the wrong place.** A file of Size Up lines opens as a Size Up voice, never as creature lore. If this world already keeps one there, a card and the voices list offer one button that puts it right.
+- **Small things.** Pressing Size Up twice no longer opens two questions. An undead or construct with a rolled name is not asked Social or Combat. Combat, once picked, always reads them as a foe. A fight read is no longer called a repeat of a talk. The truth card says to tap when they say something that matters.
+
+## 1.85.0 (public beta)
+
+From 1.76.0, a reload is enough.
+
+- **The dossier in four parts.** Tells, Play, Known and Profile, for the Gamemaster. It opens on Tells: what a read finds, at which DC, and who has it, with a button to tell the party or take it back.
+- **When the talk turns to.** What a person gives away when a subject comes up, whispered to the players who read them well enough to notice.
+- **Insight checks.** With one person targeted, outside a fight, an Insight check tells that player their tells. With no target, the dossier open on the Gamemaster's screen says what the roll reaches.
+- **Size Up asks.** Social or Combat, on any person, until a fight starts. Then it goes straight to Combat. A setting turns the question off.
+- **Names with a title.** A person whose name carries a title now finds the profile written under the short name.
+- **Voices and tells, in plain sight.** A tab of its own beside Before, At the table and After, and the first thing in Contents, with whose voice tells the reads now and how many lines you have changed.
+- **Contents says what each thing does.** Every line of the open part has its words under it, and the loose links are lines like the rest, under Now and then.
+- **One shape for every settings page.** A title and what it is for, underlined tabs, words on the left and the control on the right, and buttons that say what a press does.
+
 ## 1.84.0 (public beta)
 
 From 1.76.0, a reload is enough.

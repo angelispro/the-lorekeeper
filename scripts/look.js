@@ -638,7 +638,7 @@ globalThis.Lorekeeper ??= {};
     const m = roomsById[id];
     return { id, n: i + 1, label: m.roomLabel, sub: m.rooms.find((r) => r.id === id)?.sub ?? "", on: id === open,
       lines: m.doors.map((d) => ({ action: d.action, tab: d.tab, label: d.label, hint: id === open ? d.hint : "", count: d.countLabel, wait: d.tab === "lore" && !!d.count, isTab: d.isTab })),
-      also: id === open ? m.also.map((d) => ({ action: d.action, label: d.label })) : [] };
+      also: id === open ? m.also.map((d) => ({ action: d.action, label: d.label, hint: d.hint })) : [] };
   });
   /** The opening words of the newest saga for the title page (pure): tags gone, whole words, at most `most` letters. */
   L.bookSince = (html, most = 260) => {

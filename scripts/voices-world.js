@@ -52,6 +52,8 @@ globalThis.Lorekeeper ??= {};
   L.installVoiceText = async (text, fileName, { choose = askAddOrReplace } = {}) => {
     if (!game.user?.isGM) return { problems: [{ line: 0, reason: t("LOREKEEPER.GmOnly") }] };
     // Prose too (0.59.0): a heading per creature, read into the three tiers.
+    // 1.86.0: a file of Size Up lines is no creature lore: it goes to the window that makes a Size Up voice of it.
+    if (L.isSizeUpText?.(text)) { ui.notifications?.info?.(t("LOREKEEPER.Voices.LinesFile")); L.openSizeUpWriter?.({ text, name: L.voiceNameFromFile(fileName) }); return { cancelled: true, sizeUpLines: true, problems: [] }; }
     const prose = L.looksLikeProse(text);
     const read = L.looksLikeProse(text) ? L.voiceFromProse(text, { name: L.voiceNameFromFile(fileName), t }) : L.parseVoice(text, { fileName });
     // A creature left empty in prose is said, not fatal; any other mistake stops the install.
@@ -191,9 +193,41 @@ globalThis.Lorekeeper ??= {};
     told.add(`${id}|${L.normName(name)}`);
     const gmIds = (game.users?.contents ?? []).filter((u) => u.isGM).map((u) => u.id);
     const aliases = (subject.names ?? []).filter((n) => L.normName(n) !== L.normName(name)).join(", ");
+    // 1.86.0: Size Up lines kept as creature lore know no creature: said once a session, with the page that puts it right.
+    if (L.isSizeUpBook?.(L.monsterBookNow?.(`custom:${id}`))) {
+      if (told.has(`${id}|lines`)) return false;
+      told.add(`${id}|lines`);
+      ChatMessage.create({ content: `<div class="lk-whisper lk-voice-missing"><p>${L.escape(t("LOREKEEPER.Voices.Misfiled", { voice: v.name }))}</p><button type="button" data-lk-voice-fix="${L.escape(id)}"><i class="fa-solid fa-feather"></i> ${L.escape(t("LOREKEEPER.Voices.MisfiledFix", { voice: v.name }))}</button></div>`,
+        speaker: L.speaker?.() ?? {}, whisper: gmIds, flags: { [L.ID]: { voiceMissing: true } } }).catch((err) => warn("voice warning", err));
+      return true;
+    }
     const content = `<div class="lk-whisper lk-voice-missing"><p>${L.escape(t("LOREKEEPER.Voices.Nothing", { voice: v.name, name }))}</p>`
       + `<button type="button" data-lk-voice-write data-voice="${L.escape(id)}" data-name="${L.escape(name)}" data-aliases="${L.escape(aliases)}"><i class="fa-solid fa-feather"></i> ${L.escape(t("LOREKEEPER.Voices.WriteIt"))}</button></div>`;
     ChatMessage.create({ content, speaker: L.speaker?.() ?? {}, whisper: gmIds, flags: { [L.ID]: { voiceMissing: true } } }).catch((err) => warn("voice warning", err));
+    return true;
+  };
+  /**
+   * 1.86.0: a voice whose creature lore is really Size Up lines, put right in one press: the creature lore goes back to By the
+   * sources, and the Size Up voice of that name tells every read (the ones that told them stay in the library, switched off).
+   * With no such voice yet, the writer opens on its lines. The file itself is left where it is.
+   */
+  L.fixMisfiledVoice = async (id) => {
+    const v = L.installedVoices().find((x) => x.id === id);
+    if (!game.user?.isGM || !v) return false;
+    // "Teller Voice", as its file was called, is "Teller" in the library.
+    const bare = (n) => L.normName(String(n ?? "").replace(/\s*\bvoice$/i, "")), own = L.sizeUpOwnVoices().find((x) => bare(x.name) === bare(v.name));
+    if (!own) {
+      const book = await readBook(id);
+      if (!book) { ui.notifications?.error?.(t("LOREKEEPER.Voices.ReadFailed", { name: v.name })); return false; }
+      return !!(await L.openSizeUpWriter({ text: L.sizeUpTextOfBook(book, v.name), name: v.name }));
+    }
+    if (L.setting("monsterVoice") === `custom:${id}`) await game.settings.set(L.ID, "monsterVoice", "auto");
+    const key = L.ownSizeUpKey(own.id), rows = L.sizeUpRowsNow();
+    for (const [k, r] of Object.entries(rows)) if (k !== key && r.often === "often") rows[k] = { ...r, often: "off" };
+    rows[key] = { much: "full", ...(rows[key] ?? {}), often: "often" };
+    await saveRows(rows);
+    ui.notifications?.info?.(t("LOREKEEPER.Voices.MisfiledDone", { voice: own.name }));
+    L.openSizeUpVoices(key);
     return true;
   };
   /** Write it: a creature's lines in the GM's voice, added to its file. */
@@ -310,6 +344,7 @@ globalThis.Lorekeeper ??= {};
         refresh();
       });
       btn?.addEventListener("click", async () => {
+        if (L.isSizeUpText?.(this.text)) { await L.installVoiceText(this.text, this.name); return this.close(); }
         const v = L.voiceFromProse(this.text, { name: this.name, t });
         const name = (nameIn?.value ?? "").trim() || v.name;
         if (!name) return ui.notifications?.warn?.(t("LOREKEEPER.ProseInstall.NeedName"));
@@ -374,6 +409,13 @@ globalThis.Lorekeeper ??= {};
     for (const v of mine) {
       L.voiceMissingHere(v.id).then((missing) => {
         const label = container.querySelector(`.lk-voice-missing-count[data-voice="${CSS.escape(v.id)}"]`);
+        // 1.86.0: Size Up lines kept here know no creature: the row says so, with the button that puts it right.
+        if (L.isSizeUpBook?.(L.monsterBookNow?.(`custom:${v.id}`))) {
+          if (label) label.textContent = t("LOREKEEPER.Voices.MisfiledRow");
+          const fix = container.querySelector(`button[data-lk="voiceMissing"][data-voice="${CSS.escape(v.id)}"]`);
+          if (fix) { fix.dataset.lk = "voiceFix"; fix.textContent = t("LOREKEEPER.Voices.MisfiledFix", { voice: v.name }); fix.hidden = false; }
+          return;
+        }
         if (label) label.textContent = missing.length ? t("LOREKEEPER.Voices.Missing", { count: missing.length }) : t("LOREKEEPER.Voices.MissingNone");
         const btn = container.querySelector(`button[data-lk="voiceMissing"][data-voice="${CSS.escape(v.id)}"]`);
         if (btn) btn.hidden = !missing.length;
@@ -386,6 +428,7 @@ globalThis.Lorekeeper ??= {};
     if (act === "voiceInstall") return globalThis.document?.querySelector?.('.lk-voice-install input[type="file"]')?.click();
     if (act === "voiceDownload") return L.downloadVoice(data.voice);
     if (act === "voiceMissing") return L.downloadMissing(data.voice);
+    if (act === "voiceFix") { if (await L.fixMisfiledVoice(data.voice)) host?.rerender?.(); return; }
     if (act === "voiceRemove") { if (await L.removeVoice(data.voice)) host?.rerender?.(); }
     if (act === "voiceWrite") return L.openVoiceWriter(data.voice);
     if (act === "voiceProse") return L.openProseInstall();
@@ -410,6 +453,7 @@ globalThis.Lorekeeper ??= {};
       // The writing window on that creature (0.59.0).
       btn.addEventListener("click", (ev) => { ev.preventDefault(); L.openVoiceWriter(btn.dataset.voice, btn.dataset.name); });
     }
+    for (const btn of html?.querySelectorAll?.("[data-lk-voice-fix]") ?? []) btn.addEventListener("click", (ev) => { ev.preventDefault(); L.fixMisfiledVoice(btn.dataset.lkVoiceFix).catch((err) => warn("voice fix", err)); });
   });
   // ---- The voice library (1.47.0, the owner's B with looks 2 and 3): each Size Up voice with how often it tells a read and
   // how much it says, a sample read of a creature of this world, and voices of the GM's own written in prose. ----
@@ -524,6 +568,18 @@ globalThis.Lorekeeper ??= {};
   // ---- Voices and tells (1.83.0, the owner's picks C and B): a page of the Settings tab with two views. Read and fix draws a
   // sample read and opens the line behind any sentence pressed; The checklist lists every line, to search, reword and tick off. ----
   const D = (k, d) => t(`LOREKEEPER.VoiceDesk.${k}`, d);
+  /** Voices and tells on the card's strip and its contents (1.85.0): whose voice tells the reads now, how many lines the GM has changed, and the ways in. */
+  L.voicesFront = () => {
+    const mine = (L.setting("voiceEdits") ?? []).length, name = L.sizeUpVoiceName(L.voiceNameNow?.() ?? L.VOICES[0], t);
+    return { title: D("Front.Title"), sub: D("Front.Sub"), lead: D("Front.Lead"),
+      now: L.setting("sizeUpVoice") === false ? D("Front.Off") : D(mine === 1 ? "Front.NowOne" : mine ? "Front.NowMine" : "Front.Now", { name, n: mine }),
+      lines: [...["read", "list", "files"].map((v) => ({ action: "openVoices", view: v, label: D(`View.${v}`), hint: D(`Lead.${v}`) })),
+        { action: "openVoiceLines", label: D("Whole"), hint: t("LOREKEEPER.Room.Hint.table.voices") }, { action: "openCast", label: D("Front.Cast"), hint: D("Front.CastHint") }] };
+  };
+  /** Which of the page's three views it opens on. */
+  L.voiceDeskView = (v) => { desk.view = ["list", "files"].includes(v) ? v : "read"; desk.held = null; };
+  /** A row as every settings page draws one: the words on the left, the control on the right. */
+  const deskRow = (label, hint, control) => `<div class="lk-set-row"><span class="lk-set-words"><b>${esc(label)}</b><small>${esc(hint)}</small></span>${control}</div>`;
   const VD_STEP = 40;
   const desk = { el: null, view: "read", voice: null, who: "person", n: 0, actorId: null, sel: null, edit: null, drafts: new Map(), show: "look", part: "", in: "", to: "", query: "", limit: VD_STEP, held: null, ticks: null, scroll: 0, turn: 0, out: "", paste: "", docs: [], next: 0, fresh: null };
   const isOwn = (v) => String(v).startsWith("own:");
@@ -557,7 +613,7 @@ globalThis.Lorekeeper ??= {};
   };
   const offBtn = (r) => (r.o && !isOwn(r.v) ? `<button type="button" data-lk-vd="off" data-id="${esc(r.id)}">${esc(D(r.off ? "SwitchOn" : "SwitchOff"))}</button>` : "");
   const tickBtn = (r) => `<button type="button" data-lk-vd="tick" data-id="${esc(r.id)}" aria-pressed="${r.checked}"${r.checked ? ' class="on"' : ""}>${esc(D("Checked"))}</button>`;
-  const seg = (act, list, now) => `<div class="lk-vd-bar" role="group">${list.map(([id, label]) => `<button type="button" data-lk-vd="${act}" data-id="${esc(id)}" aria-pressed="${id === now}"${id === now ? ' class="on"' : ""}>${esc(label)}</button>`).join("")}</div>`;
+  const seg = (act, list, now) => `<div class="lk-vd-seg" role="group">${list.map(([id, label]) => `<button type="button" data-lk-vd="${act}" data-id="${esc(id)}" aria-pressed="${id === now}"${id === now ? ' class="on"' : ""}>${esc(label)}</button>`).join("")}</div>`;
   const voiceList = () => L.sizeUpVoiceIds().map((v) => [v, L.sizeUpVoiceName(v, t)]);
 
   /** A sample read of a person: each tell opened in the voice's words, with its remark after it. */
@@ -575,6 +631,7 @@ globalThis.Lorekeeper ??= {};
     const mine = rows.filter((r) => !r.off && used.has(r.x)), twins = (await L.loadVoiceBank())?.people?.[isOwn(desk.voice) ? ownOf(desk.voice)?.base : desk.voice] ?? null;
     return lines.map((s) => ({ cuts: L.voiceLineCuts(s, mine, twins) }));
   };
+  const wholeBtn = () => `<button type="button" data-lk-vd="whole"><i class="fa-solid fa-align-left"></i> ${esc(D("Whole"))}</button>`;
   const readView = async (all) => {
     if (!L.sizeUpVoiceIds().includes(desk.voice)) { const now = L.voiceNameNow?.(); desk.voice = L.VOICES.includes(now) ? now : L.VOICES[0]; }
     const rows = all.filter((r) => r.v === desk.voice), actors = sampleActors();
@@ -587,11 +644,12 @@ globalThis.Lorekeeper ??= {};
     const mute = desk.who === "person" && !rows.some((x) => x.part === "people");
     const card = mute ? `<p class="lk-muted">${esc(D("NoPeople"))}</p>` : said.length ? said.map((x) => `<p>${x.cuts.map((c) => (c.row ? `<button type="button" class="lk-vd-said${c.row.id === desk.sel ? " on" : ""}" data-lk-vd="sel" data-id="${esc(c.row.id)}" aria-pressed="${c.row.id === desk.sel}">${esc(c.s.trim())}</button> ` : `<span>${esc(c.s)}</span>`)).join("")}</p>`).join("")
       : `<p class="lk-muted">${esc(desk.who === "creature" && !actor ? t("LOREKEEPER.SizeLib.NoActors") : t("LOREKEEPER.SizeLib.NoSample"))}</p>`;
-    const choose = desk.who === "creature" && actors.length ? `<label class="lk-vd-actor">${esc(t("LOREKEEPER.SizeLib.Reading"))} <select data-lk-vd-set="actorId">${actors.map((a) => `<option value="${esc(a.id)}"${a.id === desk.actorId ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>` : "";
-    return `${seg("voice", voiceList(), desk.voice)}${seg("who", [["person", D("Who.person")], ["creature", D("Who.creature")]], desk.who)}`
-      + `<div class="lk-vd-bar">${choose}<button type="button" data-lk-vd="next"><i class="fa-solid fa-rotate"></i> ${esc(D("Next"))}</button></div>`
+    const choose = desk.who === "creature" && actors.length ? `<select data-lk-vd-set="actorId" aria-label="${esc(t("LOREKEEPER.SizeLib.Reading"))}">${actors.map((a) => `<option value="${esc(a.id)}"${a.id === desk.actorId ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select>` : "";
+    return deskRow(D("Row.Voice"), D("Row.VoiceHint"), `<select data-lk-vd-set="voice" aria-label="${esc(D("Row.Voice"))}">${voiceList().map(([v, label]) => `<option value="${esc(v)}"${v === desk.voice ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`)
+      + deskRow(D("Row.Sample"), D("Row.SampleHint"), seg("who", [["person", D("Who.person")], ["creature", D("Who.creature")]], desk.who)) + (choose ? deskRow(t("LOREKEEPER.SizeLib.Reading"), D("Row.ReadingHint"), choose) : "")
       + `<div class="lk-vd-two"><div class="lk-vd-card"><p class="lk-told-by">${esc(t("LOREKEEPER.SizeLib.ToldBy", { name: L.sizeUpVoiceName(desk.voice, t) }))}</p><h4>${esc(desk.who === "person" ? D("Sample.Name") : actor?.name ?? "")}</h4>${card}<p class="lk-muted">${esc(D("PressHint"))}</p></div>`
-      + (r ? `<div class="lk-vd-line"><h4>${esc(placeWords(r.to))}</h4><p class="lk-vd-flags">${flagsHtml(r) || `<span class="lk-muted">${esc(D("Fine"))}</span>`}</p>${editorHtml(r)}<div class="lk-vd-bar">${offBtn(r)}${tickBtn(r)}<button type="button" data-lk-vd="like" data-id="${esc(r.id)}">${esc(D("Like"))}</button></div></div>` : "") + `</div>`;
+      + (r ? `<div class="lk-vd-line"><h4>${esc(placeWords(r.to))}</h4><p class="lk-vd-flags">${flagsHtml(r) || `<span class="lk-muted">${esc(D("NoProblems"))}</span>`}</p>${editorHtml(r)}<div class="lk-vd-bar">${offBtn(r)}${tickBtn(r)}<button type="button" data-lk-vd="like" data-id="${esc(r.id)}">${esc(D("Like"))}</button></div></div>` : "") + `</div>`
+      + `<div class="lk-vd-bar lk-vd-foot"><button type="button" data-lk-vd="next"><i class="fa-solid fa-rotate"></i> ${esc(D("Next"))}</button>${wholeBtn()}</div>`;
   };
   /** The checklist's rows. A line ticked, switched off or reworded stays where it is until the filters change, so nothing jumps away. */
   const listRows = (all) => {
@@ -689,7 +747,7 @@ globalThis.Lorekeeper ??= {};
     const el = desk.el, turn = ++desk.turn;
     if (!el) return;
     const all = await deskRows();
-    const html = !all ? `<p class="lk-muted">${esc(D("NoLines"))}</p>` : listOnly && desk.view === "list" ? listHtml(all) : `<div class="lk-vd-bar"><button type="button" data-lk-vd="whole"><i class="fa-solid fa-align-left"></i> ${esc(D("Whole"))}</button></div><div class="lk-vd-views" role="group">${["read", "list", "files"].map((v) => `<button type="button" data-lk-vd="view" data-id="${v}" aria-pressed="${v === desk.view}"${v === desk.view ? ' class="on"' : ""}>${esc(D(`View.${v}`))}</button>`).join("")}</div><p class="lk-muted">${esc(D(`Lead.${desk.view}`))}</p>${L.setting("sizeUpVoice") === false ? `<p class="lk-sl-note">${esc(t("LOREKEEPER.SizeLib.SwitchedOff"))}</p>` : ""}${desk.view === "list" ? listView(all) : desk.view === "files" ? filesView(all) : await readView(all)}`;
+    const html = !all ? `<p class="lk-muted">${esc(D("NoLines"))}</p>` : listOnly && desk.view === "list" ? listHtml(all) : `<div class="lk-vd-views" role="group">${["read", "list", "files"].map((v) => `<button type="button" data-lk-vd="view" data-id="${v}" aria-pressed="${v === desk.view}"${v === desk.view ? ' class="on"' : ""}>${esc(D(`View.${v}`))}</button>`).join("")}</div><p class="lk-muted">${esc(D(`Lead.${desk.view}`))}</p>${L.setting("sizeUpVoice") === false ? `<p class="lk-sl-note">${esc(t("LOREKEEPER.SizeLib.SwitchedOff"))}</p>` : ""}${desk.view === "read" ? await readView(all) : `${desk.view === "list" ? listView(all) : filesView(all)}<div class="lk-vd-bar lk-vd-foot">${wholeBtn()}</div>`}`;
     // A later draw has started: this one is stale.
     if (turn !== desk.turn) return;
     const box = listOnly && desk.view === "list" ? el.querySelector("[data-lk-vd-list]") ?? el : el;
@@ -727,7 +785,6 @@ globalThis.Lorekeeper ??= {};
     const act = b.dataset.lkVd, id = b.dataset.id, all = await deskRows(), r = all?.find((x) => x.id === id) ?? (id === "fresh" ? desk.fresh : null);
     if (act === "whole") return L.openVoiceLines({ v: desk.view === "list" ? desk.in || desk.voice : desk.view === "files" ? desk.out : desk.voice });
     if (act === "view") { desk.view = ["list", "files"].includes(id) ? id : "read"; desk.held = null; return drawDesk(); }
-    if (act === "voice") { desk.voice = id; desk.sel = null; return drawDesk(); }
     if (act === "who") { desk.who = id === "creature" ? "creature" : "person"; desk.sel = null; return drawDesk(); }
     if (act === "next") { desk.n += 1; desk.sel = null; return drawDesk(); }
     if (act === "sel") { desk.sel = id; return drawDesk(); }
@@ -790,9 +847,9 @@ globalThis.Lorekeeper ??= {};
       return drawDesk();
     }
     if (key === "out") { desk.out = el.value; return undefined; }
-    if (!["in", "part", "show", "actorId"].includes(key)) return;
+    if (!["in", "part", "show", "actorId", "voice"].includes(key)) return;
     desk[key] = ev.target.value;
-    if (key === "actorId") { desk.sel = null; return drawDesk(); }
+    if (key === "actorId" || key === "voice") { desk.sel = null; return drawDesk(); }
     // Another part lets the place go; so does a voice with nothing there.
     if (key === "part" || (key === "in" && desk.to && desk.in && !(await deskRows())?.some((r) => r.v === desk.in && r.to === desk.to))) desk.to = "";
     refilter(); return drawDesk();

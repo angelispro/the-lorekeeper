@@ -4086,8 +4086,30 @@ body.lk-book-gothic .lk-bk-open::first-letter { font-size: 3.4em; padding: 2px 6
 .lk-bk-count { font-size: 13px; color: var(--lk-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lk-bk-line.wait .lk-bk-count { color: var(--lk-rubric, var(--lk-gold)); font-weight: 600; }
 .lk-bk-hint { display: block; margin: -2px 0 4px; font-style: italic; font-size: 13px; line-height: 1.35; color: var(--lk-dim); }
-.lk-bk-also { margin: 6px 0 0 2.1em; font-size: 13px; color: var(--lk-dim); display: flex; flex-wrap: wrap; gap: 4px 10px; }
-.lk-bk-also .lk-link-button { font-size: 13px; }
+.lk-bk-then { margin: 0.6em 0 0 2.3em; font-style: italic; color: var(--lk-dim); }
+/* 1.85.0 (settings look A): a line's words sit under its name, on a row of their own. */
+.lk-bk-line { flex-wrap: wrap; row-gap: 0; }
+.lk-bk-line .lk-bk-hint { flex: 1 0 100%; margin: -0.35em 0 0.35em; }
+/* Voices and tells at the head of the contents: the one thing here in a frame. */
+.lk-bk-voices { margin: 0.7em 0 1.1em; padding: 0.8em 1em 0.9em; border: 1px solid var(--lk-rubric, var(--lk-gold)); border-left-width: 4px; }
+.lk-bk-vname { all: unset; cursor: pointer; font-family: var(--lkb-display); font-size: 1.75em; line-height: 1.1; color: var(--lk-rubric, var(--lk-gold)); }
+.lk-bk-vname:hover, .lk-bk-vgo button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lk-bk-voices p { margin: 0.25em 0 0; line-height: 1.4; }
+.lk-bk-voices .lk-bk-vnow { font-style: italic; color: var(--lk-dim); }
+.lk-bk-vgo { display: flex; flex-wrap: wrap; gap: 0.3em 1.1em; margin-top: 0.5em; }
+.lk-bk-vgo button { all: unset; cursor: pointer; font-weight: 600; color: var(--lk-ink); border-bottom: 1px solid var(--lk-rubric, var(--lk-gold)); border-radius: 0; }
+.lk-bk-vname:focus-visible, .lk-bk-vgo button:focus-visible { outline: 2px solid var(--lk-rubric, var(--lk-gold)); outline-offset: 2px; }
+#the-lorekeeper-card .lk-room-voices .lk-room-word { color: var(--lkf-trim, var(--lk-accent, #d3ae5e)); }
+#the-lorekeeper-card .lk-room-voices.on .lk-room-word { color: inherit; }
+#the-lorekeeper-card .lk-rooms .lk-room-voices { order: 1; }
+#the-lorekeeper-card .lk-rooms .lk-room-gear { order: 2; }
+#the-lorekeeper-card .lk-rooms .lk-clock { order: 3; }
+/* One page shape for the settings: a head, underlined tabs, a choice in one box, buttons at the foot; hovering never looks chosen. */
+.lk-set-head { margin: 0 0 0.6rem; }
+.lk-set-head h3 { margin: 0; border: 0; font-size: 1.7em; }
+.lk-set-head p { margin: 0.1rem 0 0; color: var(--lks-dim); }
+.lk-set-part { margin: 1rem 0 0.2rem; border: 0; font-size: 1.1em; }
+.lk-set-nav button:not(.on):hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
 
 /* the board: laid over the right leaf, it swings open on its spine (the Bestiary's 1.15 s curve), its inside an endpaper */
 .lk-bboard { position: absolute; z-index: 6; top: 0; bottom: 0; left: 50%; right: 0; transform-origin: left center; cursor: pointer; border-radius: 2px 7px 7px 2px;
@@ -4298,7 +4320,7 @@ body.lk-book-lich .lk-bk-leaf { background-color: var(--lkb-npaper); }
 /* 1.52.0: the factions ring on night paper, its names haloed in the same night */
 body.lk-book-lich .lk-fc { --lk-fc-paper: var(--lkb-npaper2); background-image: none; }
 /* found live: Foundry's own buttons kept dark ink on the night page */
-body.lk-book-lich .application.lorekeeper :is(.lk-fp-add, .lk-fp-drop, .lk-bk-also, .lk-dossier-buttons) button { color: var(--lkb-nink); background: rgba(255, 255, 255, 0.08); border-color: rgba(232, 224, 210, 0.3); }
+body.lk-book-lich .application.lorekeeper :is(.lk-fp-add, .lk-fp-drop, .lk-dossier-buttons) button { color: var(--lkb-nink); background: rgba(255, 255, 255, 0.08); border-color: rgba(232, 224, 210, 0.3); }
 
 /* ---- 1.34.0: a table card marked Happened folds to its one line; a click opens it ---- */
 .lk-tracked-card.lk-tracked-folded .lk-tracked-text, .lk-tracked-card.lk-tracked-folded .lk-tracked-gm { display: none; }
@@ -4545,7 +4567,15 @@ body.lk-book-lich .lk-between { --lkaw-paper: var(--lkb-npaper); --lkaw-pen: var
 .lk-vd p, .lk-vd h4 { margin: 0; }
 .lk-vd button { width: auto; flex: none; }
 .lk-vd-views, .lk-vd-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.lk-vd-views button { font-weight: 700; }
+.lk-vd-views { gap: 0; border-bottom: 1px solid var(--lkf-rule, var(--lk-rule-strong, #a8977a)); }
+.lk-vd .lk-vd-views button { margin: 0 0 -1px; padding: 0.35em 0.9em; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; box-shadow: none; }
+.lk-vd .lk-vd-views button.on { border-bottom-color: var(--lkf-rubric, var(--lk-accent, #8a2b1d)); }
+.lk-vd :is(.lk-vd-views, .lk-vd-seg) button:not(.on):hover { background: none; box-shadow: none; text-decoration: underline; text-underline-offset: 3px; }
+.lk-vd-seg { display: inline-flex; flex: none; border: 1px solid var(--lkf-rule, var(--lk-rule-strong, #a8977a)); border-radius: 5px; overflow: hidden; }
+.lk-vd .lk-vd-seg button { margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.lk-vd .lk-vd-seg button + button { border-left: 1px solid var(--lkf-rule, var(--lk-rule-strong, #a8977a)); }
+.lk-vd .lk-vd-seg button.on { background: color-mix(in srgb, var(--lkf-rubric, var(--lk-accent, #8a2b1d)) 18%, transparent); }
+.lk-vd-foot { padding-top: 10px; border-top: 1px solid var(--lkf-rule, var(--lk-rule-strong, #a8977a)); }
 .lk-vd button.on { font-weight: 700; border-color: var(--lkf-rubric, var(--lk-accent, #8a2b1d)); box-shadow: inset 0 -2px 0 var(--lkf-rubric, var(--lk-accent, #8a2b1d)); }
 .lk-vd-filters input { flex: 1 1 12rem; min-width: 0; }
 .lk-vd-filters select { flex: 1 1 8rem; width: auto; min-width: 0; }
@@ -4608,6 +4638,58 @@ body.lk-book-lich .lk-between { --lkaw-paper: var(--lkb-npaper); --lkaw-pen: var
 .lk-whisper .lk-vt-door { width: auto; margin: 4px 0 6px; padding: 0 12px; min-height: 28px; }
 @container lk-vt (max-width: 700px) { .lk-vt-cols { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } .lk-vt-nav { max-height: 9.5rem; border-right: 0; border-bottom: 1px solid var(--vt-rule); } .lk-vt-out { margin-left: 0; } }
 
+/* ---- 1.85.0: the GM's dossier in four parts (the owner's look A). The older parts carry data-pane and show only in theirs. ---- */
+.lk-four[data-now="tells"] [data-pane]:not([data-pane="tells"]), .lk-four[data-now="play"] [data-pane]:not([data-pane="play"]), .lk-four[data-now="known"] [data-pane]:not([data-pane="known"]), .lk-four[data-now="profile"] [data-pane]:not([data-pane="profile"]) { display: none !important; }
+.application.lorekeeper.lorekeeper-dossier .lk-dossier.lk-four { text-align: left; --lk4-red: var(--lk-rubric, var(--lk-gold, #d4b25f)); --lk4-rule: color-mix(in srgb, var(--lk-ink) 30%, transparent); display: flex; flex-direction: column; padding: 0 0 16px; }
+.application.lorekeeper.lorekeeper-dossier .lk-four :is(.lk-dossier-left, .lk-dossier-folds, .lk-dossier-right) { display: contents; text-align: left; }
+.lk-four .lk-dossier-head { order: -3; } .lk-four .lk-four-tabs { order: -2; }
+.lk-four :is(.lk-dossier-folds > *, .lk-dossier-right > *) { order: 4; }
+.lk-four .lk-dossier-right > .lk-dossier-told { order: 1; } .lk-four[data-now="profile"] .lk-dossier-right > .lk-dossier-toolrow { order: 1; } .lk-four :is(.lk-dossier-webbox, .lk-dossier-buttons) { order: 3; } .lk-four .lk-dossier-right > .lk-four-side { order: 2; } .lk-four .lk-dossier-folds > .lk-hunches { order: 3; }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-dossier-head { grid-template-columns: 60px minmax(0, 1fr); gap: 0 14px; padding: 14px 18px; }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-dossier-head > .lk-dossier-face { width: 60px; height: 60px; border: 2px solid var(--lk-trim); border-radius: 50%; object-fit: cover; }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-dossier-head .lk-dossier-name { font-size: 1.75em; }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-dossier-head .lk-four-sub { grid-column: 2; margin: 2px 0 0; display: grid; font-size: 14px; line-height: 1.35; color: color-mix(in srgb, var(--lk-on-plate) 86%, transparent); }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-dossier-head :is(.lk-plate-seals, .lk-dossier-ledger, .lk-dossier-headquote) { display: none; }
+.application.lorekeeper.lorekeeper-dossier .lk-four > .lk-dossier-left > .lk-four-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; margin: 0; padding: 0; overflow: visible; mask-image: none; border-bottom: 1px solid var(--lk4-rule); background: color-mix(in srgb, var(--lk-ink) 7%, transparent); }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-four-tabs > .lk-dossier-tab { width: 100%; height: auto; min-height: 46px; margin: 0; padding: 0 6px; display: grid; place-items: center; font-family: inherit; font-size: 15px; letter-spacing: 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; box-shadow: none; color: var(--lk-dim); }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-four-tabs > .lk-dossier-tab.active { color: var(--lk4-red); border-bottom-color: var(--lk4-red); font-weight: 600; background: color-mix(in srgb, var(--lk4-red) 7%, transparent); }
+.lk-four .lk-four-pane, .lk-four .lk-four-side { display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 6px; }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-dossier-right > :not(.lk-four-side):not(.lk-dossier-toolrow) { margin: 0; padding: 12px 18px 6px; }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-dossier-toolrow { margin: 0; padding: 6px 18px; }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-dossier-toolrow:not(:has(> :not([data-pane]))) { border: 0; }
+.application.lorekeeper.lorekeeper-dossier .lk-four :is(.lk-dossier-webbox, .lk-dossier-buttons) { margin: 12px 18px 0; }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-dossier-firstquote { display: block; order: -1; margin: 0; padding: 18px 18px 0; font-family: var(--lk-read); font-weight: 400; font-size: 20px; line-height: 1.35; text-align: left; color: var(--lk-ink); }
+.application.lorekeeper.lorekeeper-dossier .lk-four h2 { margin: 0; padding: 0; border: 0; font-family: var(--lk-display); font-weight: 400; font-size: 20px; line-height: 1.2; letter-spacing: 0; color: var(--lk4-red); }
+.application.lorekeeper.lorekeeper-dossier .lk-four.lk-dossier .lk-four-pane h3 { margin: 0; text-shadow: none; padding: 0; border: 0; font-family: inherit; font-weight: 600; font-size: 15px; line-height: 1.35; letter-spacing: 0; color: var(--lk-ink); }
+.application.lorekeeper.lorekeeper-dossier .lk-four :is(.lk-four-say, .lk-four-rows dd) { margin: 0; font-family: var(--lk-read); font-size: 17px; line-height: 1.42; color: var(--lk-ink); }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-four-who { margin: 0; font-size: 14px; line-height: 1.35; color: var(--lk-dim); }
+.lk-four .lk-four-step { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 14px; }
+.lk-four .lk-four-step .lk-four-say { margin-top: 3px; }
+.lk-four .lk-four-dc { width: 44px; height: 44px; box-sizing: border-box; display: grid; place-items: center; border: 2px solid var(--lk4-red); border-radius: 50%; font-size: 16px; font-weight: 600; color: var(--lk4-red); }
+.lk-four .lk-four-step.known .lk-four-dc { background: var(--lk4-red); color: var(--lk-vellum, var(--lk-bg)); }
+.lk-four .lk-four-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 7px; }
+.lk-four .lk-four-subjects { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--lk4-rule); }
+.lk-four :is(.lk-four-chips, .lk-four-acts) { display: flex; flex-wrap: wrap; gap: 8px; }
+.lk-four :is(.lk-four-give, .lk-four-roll) { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--lk4-rule); border-radius: 4px; background: color-mix(in srgb, var(--lk4-red) 6%, transparent); }
+.lk-four .lk-four-roll p { margin: 0; font-size: 15px; font-weight: 600; }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-four-pane :is(.lk-four-foot, .lk-four-acts, .lk-four-chips) button { flex: none; width: auto; height: auto; min-height: 36px; margin: 0; padding: 0 13px; border: 1px solid var(--lk4-red); border-radius: 4px; background: none; box-shadow: none; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.2; color: var(--lk4-red); }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-four-pane button.lk-four-main { background: var(--lk4-red); color: var(--lk-vellum, var(--lk-bg)); }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-four-pane button.lk-four-main:disabled { background: none; border-color: var(--lk4-rule); color: var(--lk-dim); opacity: 1; }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-four-pane .lk-four-chips button { border-color: var(--lk4-rule); border-radius: 19px; font-weight: 400; color: var(--lk-ink); }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-four-pane .lk-four-chips button.on { background: var(--lk-plate); border-color: var(--lk-plate); color: var(--lk-on-plate); }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-four-pane .lk-four-chips button.lk-four-add { border-style: dashed; color: var(--lk4-red); }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-four-pane button:not(:disabled):hover { border-color: var(--lk4-red); text-decoration: underline; text-underline-offset: 3px; }
+.application.lorekeeper.lorekeeper-dossier .lk-four button:focus-visible { outline: 2px solid var(--lk4-red); outline-offset: 2px; }
+.lk-four .lk-four-rows { margin: 0; }
+.lk-four .lk-four-rows dt { padding-top: 10px; text-shadow: none; font-size: 14px; font-weight: 600; color: var(--lk4-red); }
+.lk-four .lk-four-rows dd { padding: 2px 0 10px; border-bottom: 1px solid var(--lk4-rule); }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-four-pane .lk-dossier-ledger :is(.lk-ledger, p) { margin: 0; font-size: 15px; text-align: left; color: var(--lk-ink); }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-four-pane .lk-dossier-factions { justify-content: flex-start; text-align: left; }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-fold > summary { padding: 9px 18px; }
+.application.lorekeeper.lorekeeper-dossier .lk-four .lk-fold-body { padding: 0 18px 12px; text-align: left; }
+.lk-four .lk-dossier-notelabel { display: block; text-align: left; }
+.application.lorekeeper.lorekeeper-dossier .lk-four [data-fold="table"] .lk-dossier-tools { justify-content: flex-start; }
+
 /* ---- Window frame: "Paper under the plate" (the owner's pick, 2026-11-17; spec ~/Game/docs/window-look.md) ----
    frame.js puts .lk-frame on the windows named in L.FRAMED and the table colour's four colours (--lk-table-*) and its tick on the
    page's root; look.js gives those windows the light surface, so the older rules already read their paper colours. Every rule here
@@ -4657,11 +4739,11 @@ body.lk-book-lich .lk-between { --lkaw-paper: var(--lkb-npaper); --lkaw-pen: var
 .application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .window-content input[type="radio"]:checked { background: radial-gradient(circle, var(--lkf-rubric) 0 5px, var(--lkf-paper-light) 5.5px); }
 .application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .window-content input[type="radio"]::before, .application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .window-content input[type="radio"]::after { content: none; display: none; }
 /* Buttons: other actions are outlined in the pen; one main action a window is the plate; a plain link is italic and underlined. */
-.application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) :is(.lk-footer, .lk-face-buttons, .lk-session-buttons, .lk-set-row, .lk-set-tool, .lk-gs-nav, .lk-colours-foot, .lk-last-acts, .lk-befell-add, .lk-look-bands, .lk-colours-who, .lk-table, .lk-tell, .lk-map-views) > button:not(.lk-link-button, .lk-set-reset, .lk-table-tile),
+.application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) :is(.lk-footer, .lk-face-buttons, .lk-session-buttons, .lk-set-row, .lk-set-tool, .lk-gs-nav, .lk-colours-foot, .lk-last-acts, .lk-befell-add, .lk-look-bands, .lk-colours-who, .lk-table, .lk-tell, .lk-map-views, .lk-vd-bar, .lk-voice-list li, .lk-voice-own, .lk-voice-install) > button:not(.lk-link-button, .lk-set-reset, .lk-table-tile),
 .application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .lk-look-controls > button, .application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .lk-alike-acts > button {
   width: auto; min-height: 44px; height: auto; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: none; border: 1px solid var(--lkf-pen); border-radius: 3px; box-shadow: none;
   font-family: var(--lk-display); font-weight: 400; font-size: var(--lkf-t2); letter-spacing: 0.06em; text-transform: none; color: var(--lkf-pen); }
-.application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) :is(.lk-footer, .lk-face-buttons, .lk-session-buttons, .lk-set-row, .lk-set-tool, .lk-gs-nav, .lk-colours-foot, .lk-last-acts, .lk-befell-add, .lk-tell, .lk-map-views) > button:not(.lk-link-button, .lk-set-reset):hover:not(:disabled) { background: var(--lk-tint); }
+.application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) :is(.lk-footer, .lk-face-buttons, .lk-session-buttons, .lk-set-row, .lk-set-tool, .lk-gs-nav, .lk-colours-foot, .lk-last-acts, .lk-befell-add, .lk-tell, .lk-map-views, .lk-vd-bar, .lk-voice-list li, .lk-voice-own, .lk-voice-install) > button:not(.lk-link-button, .lk-set-reset):hover:not(:disabled) { background: var(--lk-tint); }
 .application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) :is(.lk-footer, .lk-face-buttons, .lk-session-buttons, .lk-gs-nav, .lk-map-views) > button:disabled { opacity: 0.5; }
 .application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) :is(.lk-gs-go, .lk-session-main, .lk-last-open, .lk-footer > button[data-action="whisperRoller"], .lk-map-views > button.active),
 .application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) :is(.lk-session-buttons, .lk-gs-nav, .lk-last-acts, .lk-footer, .lk-map-views) > :is(.lk-gs-go, .lk-session-main, .lk-last-open, button[data-action="whisperRoller"], button.active) {
@@ -4804,6 +4886,16 @@ body.lk-book-lich .lk-between { --lkaw-paper: var(--lkb-npaper); --lkaw-pen: var
 /* 1.84.0: Size Up lines reads as a document: its headings are a book's, its filled-in words red ink with no box. */
 .application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .window-content .lk-vt-doc h2 { margin: 34px 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--lkf-rule); font-size: var(--lkf-t5); letter-spacing: 0; line-height: 1.15; }
 .application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .window-content .lk-vt-doc h2:first-child { margin-top: 0; }
+/* 1.85.0 (settings look A): the settings pages' title, underlined tabs, a choice in one box, fields and buttons as everywhere else. */
+.application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .window-content .lk-set-head h3 { margin: 0; font-size: var(--lkf-t5); line-height: 1.15; letter-spacing: 0.01em; }
+.application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .window-content .lk-set-part { font-size: var(--lkf-t4); letter-spacing: 0.01em; }
+.application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .lk-set-nav button:not(.on):hover { background: none; text-decoration: underline 1px; text-underline-offset: 5px; }
+.application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) :is(.lk-vd-views, .lk-vd-seg) > button { border-radius: 0; font-family: var(--lk-read); font-size: var(--lkf-t2); color: var(--lkf-pen); }
+.application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .lk-vd-views > button.on { box-shadow: none; }
+.application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .lk-vd-seg > button.on { box-shadow: none; }
+.application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .lk-vd textarea { background: var(--lkf-field); color: var(--lkf-pen); font-family: var(--lk-read); font-size: var(--lkf-t2); }
+.application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .lk-bk-vgo > button { border-radius: 0; }
+.application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .lk-voices { background: none; border-color: var(--lkf-rule); }
 .application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .window-content .lk-vt-doc h3 { margin: 0; font-size: var(--lkf-t4); letter-spacing: 0; line-height: 1.25; color: var(--lkf-pen); }
 .application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .window-content .lk-vt-doc mark { background: none; color: var(--lkf-rubric); font-style: italic; }
 .application.lorekeeper.lk-frame:not(#lkf):not(#lkf2) .window-content .lk-vt-doc textarea { font-family: var(--lk-read); font-size: var(--lkf-t3); }

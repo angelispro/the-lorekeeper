@@ -16,6 +16,10 @@ globalThis.Lorekeeper ??= {};
   const WIDTH = 600;
   // Under this a page is the narrow one, beside a sheet or dragged there by hand (0.145.0).
   const NARROW = 560;
+  // 1.85.0: the GM's dossier in four parts is a slim page.
+  const FOUR = 460;
+  /** The GM's dossier of someone in the record is in four parts; a player's, a passer-by's and a place's stay as they were. */
+  const inFour = (key, persona) => { const e = L.getRecord?.()?.subjects?.[key]; return !!game.user?.isGM && !persona && !!e && !e.extra && e.kind !== "Places" && e.kind !== "Lore"; };
   const instances = new Map();
 
   const sectionsOfPage = (key) => L.pageSections?.(key) ?? {};
@@ -109,6 +113,13 @@ globalThis.Lorekeeper ??= {};
         profileAll: LorekeeperDossier.#onProfileAll, profileWrite: LorekeeperDossier.#onProfileWrite, profileSave: LorekeeperDossier.#onProfileSave, profileCancel: LorekeeperDossier.#onProfileCancel,
         tellsWrite: LorekeeperDossier.#onTellsWrite, tellsTake: LorekeeperDossier.#onTellsTake, tellsBack: LorekeeperDossier.#onTellsBack,
         aspectRoll: LorekeeperDossier.#onAspectRoll, aspectKeep: LorekeeperDossier.#onAspectKeep, aspectRollAll: LorekeeperDossier.#onAspectRollAll, aspectSave: LorekeeperDossier.#onAspectSave,
+        stepTell: async function (event, target) { const b = target?.dataset?.band; if (await (target?.dataset?.known === "true" ? L.untellStepNow : L.tellStepNow)(this.key, b)) this.render(); },
+        subjectPick: function (event, target) { this.subject = target?.dataset?.id ?? null; this.render(); },
+        subjectWhisper: async function (event, target) { const id = target?.dataset?.id; if (await L.whisperSubjectNow(this.key, id)) { this.whispered.add(id); this.render(); } },
+        subjectEdit: async function (event, target) { const id = await L.editSubjectTell(this.key, target?.dataset?.id ?? null); if (id) { this.subject = id; this.whispered.delete(id); } this.render(); },
+        insightTell: async function () { const roll = this.insight; this.insight = null; await L.tellInsightNow(this.key, roll); this.render(); },
+        insightDrop: function () { this.insight = null; this.render(); },
+        profileEdit: function () { this.profileEdit = !this.profileEdit; this.profileWriting = null; this.render(); },
         useFame: LorekeeperDossier.#onUseFame, clueTold: LorekeeperDossier.#onClueTold, reads: LorekeeperDossier.#onReads, readsPage: LorekeeperDossier.#onReadsPage, readsMine: LorekeeperDossier.#onReadsMine, writeLore: LorekeeperDossier.#onWriteLore, editLore: LorekeeperDossier.#onEditLore }
     };
     static PARTS = { body: { template: "modules/the-lorekeeper/templates/dossier.hbs" } };
@@ -116,10 +127,14 @@ globalThis.Lorekeeper ??= {};
     #observer = null;
 
     constructor(key, options = {}) {
-      super({ ...options, id: `the-lorekeeper-dossier-${L.slug(key)}` });
+      const four = inFour(key, options.persona);
+      super({ ...options, ...(four ? { position: { width: FOUR, height: Math.max(420, Math.min(760, (globalThis.innerHeight ?? 900) - 120)), ...(options.position ?? {}) } } : {}), id: `the-lorekeeper-dossier-${L.slug(key)}` });
       this.key = key;
+      this.four = four;
+      this.whispered = new Set();
       // 1.68.0: back on the tab it was last left on (on this computer); one that is gone falls back to the first.
-      this.tab = L.dossierTabOf?.(key) ?? null;
+      // 1.85.0: the four parts always open on Tells.
+      this.tab = four ? null : L.dossierTabOf?.(key) ?? null;
       // Show how it reads (0.60.0): the GM's switch, the face's page marked tier by tier in place of the tabs.
       this.reads = false;
       this.sheet = null;
@@ -193,7 +208,7 @@ globalThis.Lorekeeper ??= {};
         befell: this.model.told.befell.map((x) => ({ ...x, editing: ed?.kind === "befell" && ed.id === x.index })),
         theories: this.model.told.theories.map((x) => ({ ...x, options: [["none", t("LOREKEEPER.Told.VerdictNone")], ["true", t("LOREKEEPER.Theory.VerdictTrue")], ["false", t("LOREKEEPER.Theory.VerdictFalse")]].map(([v, label]) => ({ v, label, selected: v === x.verdict })) })) } : null;
       // What the profile holds and lacks (0.97.0): the GM's, for a face with a profile page to fill.
-      const profileCheck = fe && !fe.extra && fe.kind !== "Places" && fe.kind !== "Lore" ? L.profileCheck(sectionsOfPage(this.key), { t, writing: this.profileWriting ?? null, draft: this.profileDraft ?? "", all: !!this.profileAll, ties: (L.getRecord().ties ?? []).filter((x) => x.a === this.key || x.b === this.key).length }) : null;
+      const profileCheck = fe && !fe.extra && fe.kind !== "Places" && fe.kind !== "Lore" ? L.profileCheck(sectionsOfPage(this.key), { t, writing: this.profileWriting ?? null, draft: this.profileDraft ?? "", all: this.four || !!this.profileAll, ties: (L.getRecord().ties ?? []).filter((x) => x.a === this.key || x.b === this.key).length }) : null;
       // A little life for a face with no Tells or Heart (0.115.0, 32A): its five aspects, each to roll, keep or type, and the lines they make.
       const own = fe ? sectionsOfPage(this.key) : {};
       const aspects = fe && !fe.extra && (fe.kind ?? "People") === "People" && L.setting("aspectsOn") !== false && !L.plainFace?.(L.getRecord(), this.key)
@@ -217,7 +232,8 @@ globalThis.Lorekeeper ??= {};
       const glance = L.dossierGlance({ ...this.model, persona: !!this.persona }, { fame, board, isGM, t });
       // This person's creature in the Bestiary (1.22.0), for the GM: a Veteran's dossier opens the Veteran page.
       const bestiaryPage = isGM ? L.bestiaryPageFor(this.key, this.token ?? null) : null;
-      return { ...this.model, bestiaryPage, folds, glance, stripOn: !!((hurry && !hurry.empty && hurry.speak) || glance.standing), hurry: hurry && !hurry.empty ? { ...hurry, voice: L.voiceWords?.(L.pageSections?.(this.key) ?? {}) ?? [], same: L.hurrySame(hurry.heroes, glance.feelings) } : null, aspectsOpen: !!this.aspectsOpen, hurryEmpty: !!hurry?.empty, hunches, hunchesOn: !!hunches, hunchGlance: hunches ? t("LOREKEEPER.Hunch.Count", { n: hunches.length }) : "", halves, readAlone, told, fromPersona, board, fame, profileCheck, aspects, tellsTools, tabs, current, reads: !!readsHtml, readsHtml, canReads: isGM && !this.persona && !String(this.key ?? "").startsWith("Persona."), hasThreads: this.model.threads.length > 0, threadCount: this.model.threads.length, oneThread: this.model.threads.length === 1,
+      const four = this.four ? await L.fourNow(this, this.model) : null;
+      return { ...this.model, four, checkOn: !!profileCheck && (!four || four.editing), toolsOn: !four || four.editing, bestiaryPage, folds, glance, stripOn: !!((hurry && !hurry.empty && hurry.speak) || glance.standing), hurry: hurry && !hurry.empty ? { ...hurry, voice: L.voiceWords?.(L.pageSections?.(this.key) ?? {}) ?? [], same: L.hurrySame(hurry.heroes, glance.feelings) } : null, aspectsOpen: !!this.aspectsOpen, hurryEmpty: !!hurry?.empty, hunches, hunchesOn: !!hunches, hunchGlance: hunches ? t("LOREKEEPER.Hunch.Count", { n: hunches.length }) : "", halves, readAlone, told, fromPersona, board, fame, profileCheck, aspects, tellsTools, tabs, current, reads: !!readsHtml, readsHtml, canReads: isGM && !this.persona && !String(this.key ?? "").startsWith("Persona."), hasThreads: this.model.threads.length > 0, threadCount: this.model.threads.length, oneThread: this.model.threads.length === 1,
         unrevealed: this.model.threads.filter((x) => x.dashed).length, emptyText: t(isGM ? "LOREKEEPER.Dossier.EmptyGM" : "LOREKEEPER.Dossier.EmptyPlayer"),
         // A plain stat block is off the web (0.48.0): no button that would only be refused.
         webAllowed: (isGM || !!L.setting("playersWeb")) && !L.plainFace(L.getRecord(), this.key) };
@@ -261,7 +277,7 @@ globalThis.Lorekeeper ??= {};
       const out = super.setPosition(position);
       const width = Number(this.position?.width);
       if (Number.isFinite(width)) {
-        this.compact = width < NARROW;
+        this.compact = this.four || width < NARROW;
         this.element?.classList?.toggle?.("lk-dossier-compact", this.compact);
       }
       return out;
@@ -273,7 +289,7 @@ globalThis.Lorekeeper ??= {};
         this.pendingPlace = null;
         try { this.setPosition(place); } catch (err) { console.warn(`${L.ID} | dossier place`, err); }
       }
-      this.element?.classList?.toggle?.("lk-dossier-compact", !!this.compact);
+      this.element?.classList?.toggle?.("lk-dossier-compact", this.four || !!this.compact);
       this.#showLedger();
       // A part opened or shut stays so in every dossier this user opens (0.128.0).
       this.element?.querySelectorAll?.("details.lk-fold[data-fold]")?.forEach((d) => d.addEventListener("toggle", () => {
@@ -389,13 +405,13 @@ globalThis.Lorekeeper ??= {};
       const place = () => {
         if (instances.get(this.key) !== this || this.sheet !== sheet) return;
         const pos = sheet?.position ?? {};
-        const { left, top, width, compact } = L.dockFit({ left: pos.left, top: pos.top, width: pos.width }, { wide: WIDTH, viewport: { width: globalThis.innerWidth ?? Infinity, height: globalThis.innerHeight ?? Infinity } });
-        this.compact = compact;
+        const { left, top, width, compact } = L.dockFit({ left: pos.left, top: pos.top, width: pos.width }, { wide: this.four ? FOUR : WIDTH, viewport: { width: globalThis.innerWidth ?? Infinity, height: globalThis.innerHeight ?? Infinity } });
+        this.compact = this.four || compact;
         // Before the first paint there is no frame to move: remember the place and let the render apply it.
         // Never written into this.position: Foundry 13 guards it with a Proxy whose set trap returns the
         // value, so a sheet at the screen's top edge (top 0) threw out of the sheet's own setPosition.
         if (!this.rendered || !this.element) { this.pendingPlace = { left, top, width }; return; }
-        this.element.classList.toggle("lk-dossier-compact", compact);
+        this.element.classList.toggle("lk-dossier-compact", this.compact);
         try { this.setPosition({ left, top, width }); } catch (err) { console.warn(`${L.ID} | dossier place`, err); }
       };
       // The sheet follows its own drags and resizes through setPosition; the dossier follows the sheet.
@@ -656,7 +672,7 @@ globalThis.Lorekeeper ??= {};
     static #onPickTab(event, target) {
       this.tab = target?.dataset?.tab ?? null;
       this.#tabFocus = target?.classList?.contains?.("lk-dossier-tab") ? Date.now() : 0;
-      L.keepDossierTab?.(this.key, this.tab);
+      if (!this.four) L.keepDossierTab?.(this.key, this.tab);
       this.render();
     }
     static #onJump(event, target) {
@@ -1105,6 +1121,8 @@ globalThis.Lorekeeper ??= {};
     for (const d of instances.values()) if (d.sheet === app) d.close();
   };
 
+  /** The GM's dossier in front of the others, or null with none open. */
+  L.frontDossier = () => [...instances.values()].filter((d) => d.rendered && d.four).sort((a, b) => (Number(b.position?.zIndex) || 0) - (Number(a.position?.zIndex) || 0))[0] ?? null;
   /** The record changed: every open dossier follows it. */
   L.refreshDossiers = () => { for (const d of instances.values()) if (d.rendered) d.refresh(); };
 
@@ -1118,6 +1136,196 @@ globalThis.Lorekeeper ??= {};
       isNpc: (tk) => !!L.isNpcActor?.(actorOf(tk)), ownedByMe: (tk) => !game.user?.isGM && !!actorOf(tk)?.isOwner });
     const subject = token ? L.subjectFromToken(token.document ?? token) : null;
     return subject?.key ?? null;
+  };
+})();
+
+// ---- The four parts (kept in this file, so an update needs no world restart) ----
+// 1.85.0, the owner's look A: the GM's dossier in four parts (Tells, Play, Known, Profile), opening on what a read of this
+// person finds. The first half is pure; the second tells the table. A tell never says whether anyone lies.
+(() => {
+  const L = globalThis.Lorekeeper;
+  const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
+  const warn = (what, err) => console.warn(`${L.ID} | ${what}`, err);
+
+  L.DOSSIER_PANES = Object.freeze(["tells", "play", "known", "profile"]);
+  /** Which part a tab id belongs to: its own, the one its old tab moved into, else the first there is. Pure. */
+  const MOVED = { "lk-notes": "known", "lk-theories": "known", "lk-guesses": "known", seen: "known", "lk-feelings": "play", "lk-mine": "profile" };
+  L.paneOf = (tab, panes = L.DOSSIER_PANES) => [tab, MOVED[tab]].find((x) => panes.includes(x)) ?? panes[0];
+
+  const STEP_NAMES = { common: "LOREKEEPER.Four.Step.common", learned: "LOREKEEPER.Four.Step.learned", secret: "LOREKEEPER.Four.Step.secret" };
+  L.stepName = (band, tr = t) => tr(STEP_NAMES[band] ?? STEP_NAMES.common);
+
+  /** Who has read this deep: { open } when it is the whole party's, else the players' ids. A deeper read holds the ones above it. Pure. */
+  L.noticedBy = (entry, band) => {
+    const held = L.BANDS.slice(Math.max(0, L.BANDS.indexOf(band))).map((b) => entry?.reads?.[b]).filter((x) => x?.text?.length);
+    const priv = (x) => (x.privateTo ? L.privateIds(x.privateTo, x.by) ?? [] : null);
+    if (held.some((x) => priv(x) === null)) return { open: true, ids: [] };
+    return { open: false, ids: [...new Set(held.flatMap(priv))] };
+  };
+  /** The three steps of a read, first to deepest: its DC, its words, who has it and what the button does. Pure. */
+  L.tellSteps = ({ entry, read = null, dcs = {}, userName = (id) => id, t: tr = (k) => k } = {}) => L.BANDS.map((band) => {
+    const own = entry?.reads?.[band], who = L.noticedBy(entry, band), mine = !!own?.text?.length && !own.privateTo;
+    // Open only because a deeper step is: that step's Take back is the one to press, so this one has no button.
+    return { band, name: tr(STEP_NAMES[band]), dc: dcs?.[band] ?? "", lines: read?.[band] ?? [], known: who.open,
+      who: who.open ? tr("LOREKEEPER.Four.Everyone") : who.ids.map(userName).filter(Boolean).join(", ") || tr("LOREKEEPER.Four.NoOne"),
+      label: who.open ? (mine ? tr("LOREKEEPER.Told.TakeBack") : "") : tr(who.ids.length ? "LOREKEEPER.Four.TellRest" : "LOREKEEPER.Four.TellParty") };
+  }).filter((x) => x.lines.length);
+
+  /** One step told to the whole party: kept as a read in the open, remembering who had it before. Pure. */
+  L.openRead = (record, key, band, { lines = [], by = null, at = null, gameDate = null } = {}) => {
+    const e = record?.subjects?.[key], was = e?.reads?.[band];
+    if (!e || !L.BANDS.includes(band) || !lines.length || (was?.text?.length && !was.privateTo)) return record;
+    const before = was?.text?.length ? { ...was } : null, last = e.reads?.last;
+    const next = L.keepRead(record, key, { lines: { [band]: lines }, band, by, byName: before?.byName ?? "", at, gameDate });
+    const reads = next.subjects[key].reads;
+    // The mood last read in them is a reader's, not this telling's.
+    if (last) reads.last = structuredClone(last); else delete reads.last;
+    reads[band] = { ...reads[band], toldFrom: before ?? "none" };
+    return next;
+  };
+  /** A step told by hand, taken back to who had it before; a read the party made itself is not this one's to take. Pure. */
+  L.shutRead = (record, key, band) => {
+    const was = record?.subjects?.[key]?.reads?.[band]?.toldFrom;
+    if (!was) return record;
+    if (was === "none") return L.takeBackRead(record, key, band);
+    const next = structuredClone(record);
+    next.subjects[key].reads[band] = structuredClone(was);
+    return next;
+  };
+
+  /** What they give away when a subject comes up: the GM's own list, else the book's. Pure. */
+  L.subjectTellsOf = (entry, profile = null) => {
+    const list = Array.isArray(entry?.subjectTells) ? entry.subjectTells : Array.isArray(profile?.subjects) ? profile.subjects : [];
+    return list.map((x, i) => ({ id: String(x?.id ?? `s${i}`), about: String(x?.about ?? "").trim(), show: String(x?.show ?? "").trim(), band: L.BANDS.includes(x?.band) ? x.band : "learned" })).filter((x) => x.about && x.show);
+  };
+  /** The list with one subject written, changed (same id) or, with null words, taken out. Pure. */
+  L.subjectTellsWith = (list, id, words) => {
+    const rest = list.map((x) => (x.id === id && words ? { ...x, ...words } : x)).filter((x) => words || x.id !== id);
+    return words && !list.some((x) => x.id === id) ? [...rest, { id, ...words }] : rest;
+  };
+  L.setSubjectTells = (record, key, list) => {
+    if (!record?.subjects?.[key]) return record;
+    const next = structuredClone(record);
+    next.subjects[key].subjectTells = list;
+    return next;
+  };
+
+  const ONLY = (s) => /^only\b/i.test(s);
+  /** The profile as rows to read, in the GM's plain words: [label key, text], blanks left out. Pure. */
+  L.profileRows = (sections = {}) => {
+    const of = (k) => { const x = String(sections?.[k] ?? "").trim(); return x && !L.isCreditLine?.(x) ? x : ""; };
+    const persona = L.clueSentences(of("Persona")).map((s) => String(s).trim()).filter(Boolean);
+    return [["LOREKEEPER.Four.Row.Wants", of("Motivations")], ["LOREKEEPER.Four.Row.Feels", of("Emotions")], ["LOREKEEPER.Four.Row.Who", persona.filter((s) => !ONLY(s)).join(" ")],
+      ["LOREKEEPER.Four.Row.Like", of("Inspirations")], ["LOREKEEPER.Four.Row.Fight", of("Morale")], ["LOREKEEPER.Four.Row.Treat", of("Treatment")], ["LOREKEEPER.Four.Row.Win", of("Win")], ["LOREKEEPER.Four.Row.Loss", of("Loss")],
+      ["LOREKEEPER.Four.Row.Only", persona.filter(ONLY).join(" ")], ["LOREKEEPER.Four.Row.Table", of("Resonance")], ["LOREKEEPER.Four.Row.Ties", of("Relationships")]].filter(([, x]) => x);
+  };
+
+  // ---- the table ----
+  const players = () => (game.users?.contents ?? []).filter((u) => !u.isGM).map((u) => u.id);
+  const nameOf = (id) => L.authorName?.(id) || game.users?.get?.(id)?.name || "";
+  /** This person's own words for a read, with the book's laid on, and the book's profile. */
+  L.tellSourceNow = async (key, sections = L.pageSections?.(key) ?? {}) => {
+    const entry = L.getRecord().subjects?.[key], subject = L.recordSubject?.(key);
+    const profile = L.profileFor?.(await L.readyProfileBook?.(), [...(subject?.names ?? []), entry?.mask?.realName, entry?.name].filter(Boolean))?.profile ?? null;
+    const laid = L.withGlance(sections, profile);
+    const read = L.socialRead(laid, { t }) ?? (L.setting("aspectsOn") !== false && !L.plainFace?.(L.getRecord(), key) ? L.aspectsFor?.({ key })?.read : null) ?? null;
+    return { profile, sections: laid, read };
+  };
+  /** Everything the four parts show beyond what the dossier always had. */
+  L.fourNow = async (app, model) => {
+    const key = app.key, record = L.getRecord(), entry = record.subjects?.[key];
+    const { profile, sections, read } = await L.tellSourceNow(key);
+    const readable = (entry.kind ?? "People") === "People";
+    const panes = L.DOSSIER_PANES.filter((p) => p !== "tells" || readable), now = L.paneOf(app.tab, panes);
+    const steps = readable ? L.tellSteps({ entry, read, dcs: L.faceDcs(record, key, L.dcsSetting()), userName: nameOf, t }) : [];
+    const list = readable ? L.subjectTellsOf(entry, profile) : [];
+    const pick = list.find((x) => x.id === app.subject) ?? list[0] ?? null;
+    const who = pick ? L.noticedBy(entry, pick.band) : null;
+    const roll = app.insight;
+    return { now, panes: panes.map((id) => ({ id, label: t(`LOREKEEPER.Four.Pane.${id}`), active: id === now })), readable, steps,
+      sub: [model.factions?.[0]?.name, entry.place].filter(Boolean).join(", "), standing: t("LOREKEEPER.Four.Toward", { word: model.standing?.label ?? "" }),
+      subjects: list.map((x) => ({ ...x, on: x.id === pick?.id })),
+      pick: pick ? { ...pick, who: who.open ? t("LOREKEEPER.Four.NoticedAll") : who.ids.length ? t("LOREKEEPER.Four.NoticedBy", { names: who.ids.map(nameOf).join(", ") }) : t("LOREKEEPER.Four.NoticedNone", { step: L.stepName(pick.band) }),
+        can: who.open || who.ids.length > 0, label: t(app.whispered?.has(pick.id) ? "LOREKEEPER.Four.Whispered" : "LOREKEEPER.Four.Whisper") } : null,
+      roll: roll ? { ...roll, says: roll.band ? t("LOREKEEPER.Four.RollReaches", { name: roll.name, total: roll.total, step: L.stepName(roll.band) }) : t("LOREKEEPER.Four.RollMisses", { name: roll.name, total: roll.total }), tell: t("LOREKEEPER.Four.TellOne", { name: roll.name }) } : null,
+      // Their own words head the Play part, so the list below does not say them again.
+      lines: L.linesByUse(entry, { t }).map((g) => ({ ...g, lines: g.lines.filter((x) => x.text !== model.quote) })).filter((g) => g.lines.length), treat: String(sections.Treatment ?? "").trim(), rows: L.profileRows(sections).map(([k, text]) => ({ label: t(k), text })), editing: !!app.profileEdit,
+      side: [...model.tabs, ...(model.sideTabs ?? [])].filter((x) => MOVED[x.id] && (x.id !== "lk-feelings" || x.html.includes("lk-flog-line"))).map((x) => ({ id: x.id, label: x.label, html: x.html, pane: MOVED[x.id] })) };
+  };
+
+  /** Words sent to these players as a read of this face; the GMs see them too. */
+  const send = async (key, userIds, intro, lines) => {
+    const record = L.getRecord(), subject = L.recordSubject(key);
+    if (!subject || !userIds.length) return false;
+    await L.sendLook({ subject, intro, skill: "ins", userIds, extra: lines.map((x) => L.maskLabel(record, x)), bare: true, withHeld: false });
+    return true;
+  };
+  const shownName = (key) => L.cardName(L.recordSubject(key), L.getRecord().subjects?.[key]);
+  const keep = async (key, change) => {
+    const changed = await L.serial(async () => { const b = L.getRecord(), n = change(b); if (n === b) return false; await L.saveRecord(n); return true; });
+    if (changed) try { await L.syncSubject?.(L.getRecord(), key); } catch (err) { warn("The Lore", err); }
+    return changed;
+  };
+  /** Tell the rest: one step to every player who lacks it. */
+  L.tellStepNow = async (key, band) => {
+    if (!game.user?.isGM) return false;
+    const { read } = await L.tellSourceNow(key), lines = read?.[band] ?? [];
+    const had = L.noticedBy(L.getRecord().subjects?.[key], band);
+    const stamp = L.stampDate();
+    if (!(await keep(key, (r) => L.openRead(r, key, band, { lines, by: game.user.id, at: stamp.at, gameDate: stamp.gameDate })))) return false;
+    await send(key, had.open ? [] : players().filter((id) => !had.ids.includes(id)), t("LOREKEEPER.Social.Lead", { name: shownName(key) }), lines);
+    return true;
+  };
+  L.untellStepNow = async (key, band) => {
+    if (!game.user?.isGM) return false;
+    return (await keep(key, (r) => L.shutRead(r, key, band))) || L.takeBackReadNow(key, band);
+  };
+  /** What they give away on a subject, whispered to everyone who has read them deep enough. */
+  L.whisperSubjectNow = async (key, id) => {
+    const entry = L.getRecord().subjects?.[key];
+    if (!game.user?.isGM || !entry) return false;
+    const x = L.subjectTellsOf(entry, (await L.tellSourceNow(key)).profile).find((s) => s.id === id);
+    if (!x) return false;
+    const who = L.noticedBy(entry, x.band);
+    return send(key, who.open ? players() : who.ids, t("LOREKEEPER.Four.WhisperLead", { name: shownName(key), about: x.about }), [x.show]);
+  };
+  /** An Insight check on no one, with a person's dossier open on the GM's screen: the front one shows what it reaches. True when one did. */
+  L.dossierInsight = (row) => {
+    const app = L.frontDossier?.();
+    if (!app || !row || L.setting("insightReads") === false) return false;
+    const entry = L.getRecord().subjects?.[app.key];
+    if (!entry || (entry.kind ?? "People") !== "People") return false;
+    const band = L.earnedBand({ total: row.total, skill: "ins", natural: "ins", dcs: L.faceDcs(L.getRecord(), app.key, L.dcsSetting()) }).band;
+    app.insight = { userId: row.userId, name: row.actorName, total: row.total, band };
+    app.tab = "tells";
+    app.refresh();
+    return true;
+  };
+  /** That roll told: each step up to the one it reached, to the one who rolled. */
+  L.tellInsightNow = async (key, roll) => {
+    if (!game.user?.isGM || !roll?.band) return false;
+    const { read } = await L.tellSourceNow(key), upto = L.BANDS.slice(0, L.BANDS.indexOf(roll.band) + 1);
+    const lines = Object.fromEntries(upto.map((b) => [b, read?.[b] ?? []])), stamp = L.stampDate();
+    const gmIds = (game.users?.contents ?? []).filter((u) => u.isGM).map((u) => u.id);
+    const privateTo = L.privateRecipient({ mode: "roller", on: !!L.setting("privateKnowledge"), userIds: [roll.userId], gmIds });
+    await keep(key, (r) => L.keepRead(r, key, { lines, band: roll.band, by: roll.userId, byName: roll.name, at: stamp.at, gameDate: stamp.gameDate, privateTo, available: L.BANDS.filter((b) => read?.[b]?.length) }));
+    return send(key, [roll.userId], t("LOREKEEPER.Social.Lead", { name: shownName(key) }), Object.values(lines).flat());
+  };
+  /** Write or change one subject. */
+  L.editSubjectTell = async (key, id = null) => {
+    if (!game.user?.isGM || !L.getRecord().subjects?.[key]) return null;
+    const list = L.subjectTellsOf(L.getRecord().subjects[key], (await L.tellSourceNow(key)).profile), was = list.find((x) => x.id === id) ?? null;
+    const steps = L.BANDS.map((b) => `<option value="${b}"${b === (was?.band ?? "learned") ? " selected" : ""}>${L.escape(L.stepName(b))}</option>`).join("");
+    const content = `<p><label>${L.escape(t("LOREKEEPER.Four.Edit.About"))} <input type="text" name="about" maxlength="60" value="${L.escape(was?.about ?? "")}" autofocus /></label></p>`
+      + `<p><label>${L.escape(t("LOREKEEPER.Four.Edit.Show"))} <textarea name="show" rows="3" maxlength="400">${L.escape(was?.show ?? "")}</textarea></label></p>`
+      + `<p><label>${L.escape(t("LOREKEEPER.Four.Edit.Needs"))} <select name="band">${steps}</select></label></p>`;
+    const read = (ev, b) => ({ about: b.form.elements.about.value.trim(), show: b.form.elements.show.value.trim(), band: b.form.elements.band.value });
+    const got = await foundry.applications.api.DialogV2.wait({ window: { title: t(was ? "LOREKEEPER.Four.Edit.Title" : "LOREKEEPER.Four.AddSubject") }, position: { width: 420 }, content, rejectClose: false,
+      buttons: [{ action: "save", label: t("LOREKEEPER.Told.Save"), default: true, callback: read }, ...(was ? [{ action: "remove", label: t("LOREKEEPER.Told.Remove"), callback: () => "remove" }] : []), { action: "cancel", label: t("LOREKEEPER.Preview.Cancel"), callback: () => null }] });
+    if (!got || (got !== "remove" && (!got.about || !got.show))) return null;
+    const use = was?.id ?? foundry.utils.randomID();
+    await keep(key, (r) => L.setSubjectTells(r, key, L.subjectTellsWith(list, use, got === "remove" ? null : got)));
+    return got === "remove" ? null : use;
   };
 })();
 

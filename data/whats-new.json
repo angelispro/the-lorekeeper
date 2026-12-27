@@ -2,6 +2,92 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.86.1",
+      "items": [
+        {
+          "id": "conditions-said",
+          "text": "A creature that cannot be charmed or frightened is said to be just that. Its conditions are no longer read out as if they were kinds of damage."
+        },
+        {
+          "id": "generic-actions",
+          "text": "Size Up no longer reads out Generic Actions, the helper item Chris's Premades puts on creatures, as something the creature can do."
+        }
+      ]
+    },
+    {
+      "version": "1.86.0",
+      "items": [
+        {
+          "id": "edge-after",
+          "text": "In a fight, the best read reaches the player at once. You are asked about the edge afterwards, and it arrives on a card of its own."
+        },
+        {
+          "id": "weak-first",
+          "text": "A read as a foe opens on the weak spots, then what it fights with. Ordinary armour and an ordinary walk are left out when there is something better to say, so reads are shorter."
+        },
+        {
+          "id": "arms-said",
+          "text": "Weapons are said like weapons: its bite and claw, his warhammer. Sheet entries such as Bonus Strike and Riposte are no longer read out."
+        },
+        {
+          "id": "named-once",
+          "text": "A creature described as a man or a woman stays he or she to the end of the read, and a Social read names the person once."
+        },
+        {
+          "id": "voice-misfiled",
+          "text": "A file of Size Up lines now opens as a Size Up voice, not as creature lore. If one is already kept as creature lore, a button in the voices list, or on the card that tells you, puts it right.",
+          "show": "settings"
+        },
+        {
+          "id": "size-up-slips",
+          "text": "Size Up asks one question at a time, never asks Social or Combat of an undead or construct with a rolled name, and no longer calls a fight read a repeat of a talk."
+        }
+      ]
+    },
+    {
+      "version": "1.85.0",
+      "items": [
+        {
+          "id": "dossier-parts",
+          "text": "The Gamemaster's dossier has four parts: Tells, Play, Known and Profile. It opens on Tells, what a read of this person finds, at which DC, and who already has it."
+        },
+        {
+          "id": "dossier-tell",
+          "text": "Tell the party, or tell the rest, sends one step of a read from the dossier. Take back undoes it."
+        },
+        {
+          "id": "dossier-subjects",
+          "text": "When the talk turns to: write what a person gives away when a subject comes up, and whisper it to the players who read them well enough to notice."
+        },
+        {
+          "id": "insight-reads",
+          "text": "An Insight check with one person targeted, outside a fight, tells that player their tells. With no target, the dossier open on the Gamemaster's screen says what the roll reaches."
+        },
+        {
+          "id": "size-up-asks",
+          "text": "Before a fight starts, Size Up on a person asks first: Social or Combat. Once it has started, it goes straight to Combat. Settings, During play, can turn the question off."
+        },
+        {
+          "id": "titled-names",
+          "text": "A person whose name carries a title now finds the profile written under the short name."
+        },
+        {
+          "id": "voices-front",
+          "text": "Voices and tells has a tab of its own beside Before, At the table and After, and leads Contents. It says whose voice tells the reads now and how many lines you have changed.",
+          "show": "settings"
+        },
+        {
+          "id": "contents-words",
+          "text": "Contents says what each thing in the open part does, and the loose links below it are lines like the rest, under Now and then."
+        },
+        {
+          "id": "settings-shape",
+          "text": "Every settings page has one shape: its name and what it is for, words on the left, the control on the right, and buttons that say what a press does.",
+          "show": "settings"
+        }
+      ]
+    },
+    {
       "version": "1.84.0",
       "items": [
         {

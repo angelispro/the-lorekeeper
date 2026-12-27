@@ -1,17 +1,8 @@
-<div class="lk-dossier lk-dossier-wide">
+<div class="lk-dossier lk-dossier-wide{{#if this.four}} lk-four{{/if}}"{{#if this.four}} data-now="{{this.four.now}}"{{/if}}>
   {{#if this.gone}}
   <p class="lk-muted">{{this.goneText}}</p>
   {{else}}
-  <aside class="lk-dossier-left">
-  <header class="lk-dossier-head">
-    {{#if this.img}}<img class="lk-dossier-face" src="{{this.img}}" alt="" />{{else}}<span class="lk-dossier-face"></span>{{/if}}
-    <div>
-      <h1 class="lk-dossier-name">{{this.name}}</h1>
-      <span class="lk-seals lk-plate-seals">{{#each this.seals}}<i class="lk-seal lk-seal-{{this.band}}{{#if this.on}} on{{/if}}" title="{{this.label}}" style="--n: {{@index}}"></i>{{/each}}</span>
-      {{!-- 1.64.0: on the wide dossier their words sit right under the name (the narrow one has them under the band). --}}
-      {{#if this.quote}}<p class="lk-dossier-headquote">&ldquo;{{this.quote}}&rdquo;</p>{{/if}}
-      {{!-- 1.61.0 (the owner's look A): on the narrow dossier, one short line of the meetings; the whole line a press away. --}}
-      <div class="lk-dossier-ledger">{{{this.ledger}}}{{#if this.ledgerShort}}<p class="lk-ledger-short"><span>{{this.ledgerShort}}</span> <button type="button" class="lk-link-button lk-ledger-more" data-action="ledgerAll" aria-expanded="false" title="{{localize 'LOREKEEPER.Ledger.ShowAllHint'}}">{{localize "LOREKEEPER.Ledger.ShowAll"}}</button></p>{{/if}}</div>
+  {{#*inline "lkFactions"}}
       {{#if this.factions.length}}
       <div class="lk-dossier-factions">
         {{#each this.factions}}
@@ -24,19 +15,63 @@
         {{/each}}
       </div>
       {{/if}}
+  {{/inline}}
+  <aside class="lk-dossier-left">
+  <header class="lk-dossier-head">
+    {{#if this.img}}<img class="lk-dossier-face" src="{{this.img}}" alt="" />{{else}}<span class="lk-dossier-face"></span>{{/if}}
+    <div>
+      <h1 class="lk-dossier-name">{{this.name}}</h1>
+      {{#if this.four}}<p class="lk-four-sub">{{#if this.four.sub}}<span>{{this.four.sub}}</span>{{/if}}<span>{{this.four.standing}}</span></p>{{/if}}
+      <span class="lk-seals lk-plate-seals">{{#each this.seals}}<i class="lk-seal lk-seal-{{this.band}}{{#if this.on}} on{{/if}}" title="{{this.label}}" style="--n: {{@index}}"></i>{{/each}}</span>
+      {{!-- 1.64.0: on the wide dossier their words sit right under the name (the narrow one has them under the band). --}}
+      {{#if this.quote}}<p class="lk-dossier-headquote">&ldquo;{{this.quote}}&rdquo;</p>{{/if}}
+      {{!-- 1.61.0 (the owner's look A): on the narrow dossier, one short line of the meetings; the whole line a press away. --}}
+      <div class="lk-dossier-ledger">{{{this.ledger}}}{{#if this.ledgerShort}}<p class="lk-ledger-short"><span>{{this.ledgerShort}}</span> <button type="button" class="lk-link-button lk-ledger-more" data-action="ledgerAll" aria-expanded="false" title="{{localize 'LOREKEEPER.Ledger.ShowAllHint'}}">{{localize "LOREKEEPER.Ledger.ShowAll"}}</button></p>{{/if}}</div>
+      {{#unless this.four}}{{> lkFactions}}{{/unless}}
     </div>
     {{!-- The card's top kept quiet (0.144.0): the lore tools are small icons beside the GM badge. --}}
-    {{#if this.gm}}<span class="lk-dossier-headtools">{{#if this.canReads}}<button type="button" class="lk-head-tool" data-action="writeLore" title="{{localize 'LOREKEEPER.WriteLore.Write'}}: {{localize 'LOREKEEPER.WriteLore.WriteHint'}}" aria-label="{{localize 'LOREKEEPER.WriteLore.Write'}}"><i class="fa-solid fa-pen-nib"></i></button>
+    {{#unless this.four}}{{#if this.gm}}<span class="lk-dossier-headtools">{{#if this.canReads}}<button type="button" class="lk-head-tool" data-action="writeLore" title="{{localize 'LOREKEEPER.WriteLore.Write'}}: {{localize 'LOREKEEPER.WriteLore.WriteHint'}}" aria-label="{{localize 'LOREKEEPER.WriteLore.Write'}}"><i class="fa-solid fa-pen-nib"></i></button>
       <button type="button" class="lk-head-tool" data-action="editLore" title="{{localize 'LOREKEEPER.WriteLore.Edit'}}: {{localize 'LOREKEEPER.WriteLore.EditHint'}}" aria-label="{{localize 'LOREKEEPER.WriteLore.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></button>
       <button type="button" class="lk-head-tool" data-action="sayCanon" title="{{localize 'LOREKEEPER.Canon.Button'}}: {{localize 'LOREKEEPER.Canon.ButtonHint'}}" aria-label="{{localize 'LOREKEEPER.Canon.Button'}}"><i class="fa-solid fa-comment-dots"></i></button>
       <button type="button" class="lk-head-tool lk-reads-switch{{#if this.reads}} on{{/if}}" data-action="reads" aria-pressed="{{#if this.reads}}true{{else}}false{{/if}}" title="{{localize 'LOREKEEPER.Reads.Switch'}}: {{localize 'LOREKEEPER.Reads.SwitchHint'}}" aria-label="{{localize 'LOREKEEPER.Reads.Switch'}}"><i class="fa-solid fa-highlighter"></i></button>{{/if}}
       {{#if this.bestiaryPage}}<button type="button" class="lk-head-tool" data-action="openBestiary" data-key="{{this.bestiaryPage.key}}" title="{{localize 'LOREKEEPER.Dossier.Bestiary' name=this.bestiaryPage.name}}" aria-label="{{localize 'LOREKEEPER.Dossier.Bestiary' name=this.bestiaryPage.name}}"><i class="fa-solid fa-book-skull"></i></button>{{/if}}
-      <span class="lk-badge" title="{{localize 'LOREKEEPER.Dossier.GMOnly'}}">{{localize "LOREKEEPER.Dossier.GM"}}</span></span>{{/if}}
+      <span class="lk-badge" title="{{localize 'LOREKEEPER.Dossier.GMOnly'}}">{{localize "LOREKEEPER.Dossier.GM"}}</span></span>{{/if}}{{/unless}}
   </header>
+  {{#if this.four}}
+  {{!-- 1.85.0, the owner's look A: four parts, opening on what a read of them finds. The older parts below carry data-pane and show in theirs. --}}
+  <nav class="lk-dossier-tabs lk-four-tabs" role="tablist" aria-label="{{localize 'LOREKEEPER.Four.Parts'}}">{{#each this.four.panes}}<button type="button" role="tab" aria-selected="{{#if this.active}}true{{else}}false{{/if}}" tabindex="{{#if this.active}}0{{else}}-1{{/if}}" class="lk-dossier-tab{{#if this.active}} active{{/if}}" data-action="pickTab" data-tab="{{this.id}}">{{this.label}}</button>{{/each}}</nav>
+  {{#if this.four.readable}}<div class="lk-four-pane" data-pane="tells">
+    {{#if this.four.roll}}<div class="lk-four-roll" role="status"><p>{{this.four.roll.says}}</p><div class="lk-four-acts">{{#if this.four.roll.band}}<button type="button" class="lk-four-main" data-action="insightTell">{{this.four.roll.tell}}</button>{{/if}}<button type="button" data-action="insightDrop">{{localize "LOREKEEPER.Four.Dismiss"}}</button></div></div>{{/if}}
+    <h2>{{localize "LOREKEEPER.Four.Finds"}}</h2>
+    {{#each this.four.steps}}<div class="lk-four-step{{#if this.known}} known{{/if}}"><span class="lk-four-dc" title="{{localize 'LOREKEEPER.Four.DcHint' dc=this.dc}}">{{this.dc}}</span><div>
+      <h3>{{this.name}}</h3>{{#each this.lines}}<p class="lk-four-say">{{this}}</p>{{/each}}
+      <div class="lk-four-foot"><span class="lk-four-who">{{this.who}}</span>{{#if this.label}}<button type="button" data-action="stepTell" data-band="{{this.band}}" data-known="{{#if this.known}}true{{else}}false{{/if}}">{{this.label}}</button>{{/if}}</div></div></div>
+    {{else}}<p class="lk-four-who">{{localize "LOREKEEPER.Four.NoTells"}}</p>{{/each}}
+    <section class="lk-four-subjects"><h2>{{localize "LOREKEEPER.Four.Talk"}}</h2>
+      <div class="lk-four-chips">{{#each this.four.subjects}}<button type="button" class="lk-four-chip{{#if this.on}} on{{/if}}" aria-pressed="{{#if this.on}}true{{else}}false{{/if}}" data-action="subjectPick" data-id="{{this.id}}">{{this.about}}</button>{{/each}}<button type="button" class="lk-four-chip lk-four-add" data-action="subjectEdit">{{localize "LOREKEEPER.Four.AddSubject"}}</button></div>
+      {{#if this.four.pick}}<div class="lk-four-give"><p class="lk-four-say">{{this.four.pick.show}}</p><p class="lk-four-who">{{this.four.pick.who}}</p>
+        <div class="lk-four-acts"><button type="button" class="lk-four-main" data-action="subjectWhisper" data-id="{{this.four.pick.id}}"{{#unless this.four.pick.can}} disabled{{/unless}}>{{this.four.pick.label}}</button><button type="button" data-action="subjectEdit" data-id="{{this.four.pick.id}}">{{localize "LOREKEEPER.Four.Change"}}</button></div></div>
+      {{else}}<p class="lk-four-who">{{localize "LOREKEEPER.Four.NoSubjects"}}</p>{{/if}}</section>
+  </div>{{/if}}
+  <div class="lk-four-pane" data-pane="play">
+    {{#if this.hurry.voice.length}}<p class="lk-play-chips">{{#each this.hurry.voice}}<span class="lk-play-chip">{{this}}</span>{{/each}}</p>{{/if}}
+    <h2>{{localize "LOREKEEPER.Four.Lines"}}</h2>
+    {{#each this.four.lines}}<div class="lk-four-lines"><h3>{{this.label}}</h3>{{#each this.lines}}<p class="lk-four-say">&ldquo;{{this.text}}&rdquo;</p>{{/each}}</div>{{else}}<p class="lk-four-who">{{localize "LOREKEEPER.Four.NoLines"}}</p>{{/each}}
+    <div class="lk-four-acts">{{#if this.canSay}}<button type="button" data-action="say" title="{{localize 'LOREKEEPER.Dossier.SayHint'}}">{{localize "LOREKEEPER.Four.SayOne"}}</button>{{/if}}<button type="button" data-action="playThem">{{localize "LOREKEEPER.PlayCard.Open"}}</button></div>
+    {{#if this.four.treat}}<h2>{{localize "LOREKEEPER.Four.Row.Treat"}}</h2><p class="lk-four-say">{{this.four.treat}}</p>{{/if}}
+  </div>
+  <div class="lk-four-pane" data-pane="known"><div class="lk-dossier-ledger">{{{this.ledger}}}</div></div>
+  <div class="lk-four-pane" data-pane="profile">
+    <div class="lk-four-foot"><h2>{{localize "LOREKEEPER.Four.Pane.profile"}}</h2><button type="button" data-action="profileEdit" aria-pressed="{{#if this.four.editing}}true{{else}}false{{/if}}">{{#if this.four.editing}}{{localize "LOREKEEPER.Four.DoneEditing"}}{{else}}{{localize "LOREKEEPER.Four.EditProfile"}}{{/if}}</button></div>
+    {{#unless this.four.editing}}{{#if this.four.rows.length}}<dl class="lk-four-rows">{{#each this.four.rows}}<dt>{{this.label}}</dt><dd>{{this.text}}</dd>{{/each}}</dl>{{else}}<p class="lk-four-who">{{localize "LOREKEEPER.Four.NoProfile"}}</p>{{/if}}{{/unless}}
+    {{> lkFactions}}
+    {{#if this.canReads}}<div class="lk-four-acts"><button type="button" data-action="writeLore" title="{{localize 'LOREKEEPER.WriteLore.WriteHint'}}">{{localize "LOREKEEPER.WriteLore.Write"}}</button><button type="button" data-action="editLore" title="{{localize 'LOREKEEPER.WriteLore.EditHint'}}">{{localize "LOREKEEPER.WriteLore.Edit"}}</button><button type="button" data-action="sayCanon" title="{{localize 'LOREKEEPER.Canon.ButtonHint'}}">{{localize "LOREKEEPER.Canon.Button"}}</button><button type="button" data-action="reads" aria-pressed="{{#if this.reads}}true{{else}}false{{/if}}" title="{{localize 'LOREKEEPER.Reads.SwitchHint'}}">{{localize "LOREKEEPER.Reads.Switch"}}</button>{{#if this.bestiaryPage}}<button type="button" data-action="openBestiary" data-key="{{this.bestiaryPage.key}}">{{localize "LOREKEEPER.Dossier.Bestiary" name=this.bestiaryPage.name}}</button>{{/if}}</div>{{/if}}
+  </div>
+  {{/if}}
   {{!-- 1.61.0, the owner's ask: their words always come first, right under the name, in every width. --}}
-  {{#if this.quote}}<p class="lk-dossier-firstquote">&ldquo;{{this.quote}}&rdquo;</p>{{/if}}
+  {{#if this.quote}}<p class="lk-dossier-firstquote" data-pane="play">&ldquo;{{this.quote}}&rdquo;</p>{{/if}}
   {{!-- Two lines to read at a glance under the name, on the narrow card (0.144.0, pick C): how they come across, and how they stand. --}}
-  {{#if this.stripOn}}<div class="lk-dossier-strip">
+  {{#if this.stripOn}}<div class="lk-dossier-strip" data-pane="none">
     {{#if this.hurry.speak}}<span><b>{{#if this.hurry.manner}}{{localize "LOREKEEPER.Hurry.Manner"}}{{else}}{{localize "LOREKEEPER.Hurry.Speak"}}{{/if}}</b> {{this.hurry.speak}}</span>{{/if}}
     {{#if this.glance.standing}}<span><b>{{localize "LOREKEEPER.Part.Standing"}}</b> {{this.glance.standing}}{{#if this.glance.feelings}} · {{this.glance.feelings}}{{/if}}</span>{{/if}}
   </div>{{/if}}
@@ -44,7 +79,7 @@
   <div class="lk-dossier-folds">
   {{#if this.hurry}}
   {{!-- A face in a hurry (0.132.0): the GM's three lines in two seconds. --}}
-  <details class="lk-fold lk-hurry" data-fold="hurry"{{#if this.folds.hurry}} open{{/if}}>
+  <details class="lk-fold lk-hurry" data-pane="none" data-fold="hurry"{{#if this.folds.hurry}} open{{/if}}>
     <summary><span class="lk-fold-name">{{localize "LOREKEEPER.Hurry.Title"}}</span><span class="lk-fold-glance">{{this.hurry.speak}}</span></summary>
     <div class="lk-fold-body">
       {{!-- 1.11.0 (G2A): how they sound first, in three words; the whole roleplay card a press away. --}}
@@ -61,7 +96,7 @@
   </details>
   {{/if}}
   {{#if this.quote}}
-  <details class="lk-fold" data-fold="words"{{#if this.folds.words}} open{{/if}}>
+  <details class="lk-fold" data-fold="words" data-pane="none"{{#if this.folds.words}} open{{/if}}>
     <summary><span class="lk-fold-name">{{localize "LOREKEEPER.Part.Words"}}</span><span class="lk-fold-glance">&ldquo;{{this.quote}}&rdquo;</span></summary>
     <div class="lk-fold-body">
   <p class="lk-dossier-quote">&ldquo;{{this.quote}}&rdquo;</p>
@@ -69,7 +104,7 @@
   </details>
   {{/if}}
   {{#unless this.persona}}{{#unless this.plainCreature}}
-  <details class="lk-fold" data-fold="standing"{{#if this.folds.standing}} open{{/if}}>
+  <details class="lk-fold" data-fold="standing" data-pane="play"{{#if this.folds.standing}} open{{/if}}>
     <summary><span class="lk-fold-name">{{#if this.fame}}{{localize "LOREKEEPER.Part.StandingFame"}}{{else}}{{localize "LOREKEEPER.Part.Standing"}}{{/if}}</span><span class="lk-fold-glance">{{this.glance.standing}}</span></summary>
     <div class="lk-fold-body">
   <p class="lk-dossier-standing">{{#if this.feelings.length}}<span class="lk-muted">{{localize "LOREKEEPER.Feelings.TowardParty"}}</span> {{/if}}<span class="lk-standing lk-standing-{{this.standing.word}}" title="{{localize 'LOREKEEPER.Standing.Hint'}}">{{this.standing.label}}</span>{{#if this.gm}} <button type="button" class="lk-link-button" data-action="colder" title="{{localize 'LOREKEEPER.Standing.Colder'}}"><i class="fa-solid fa-minus"></i></button> <button type="button" class="lk-link-button" data-action="warmer" title="{{localize 'LOREKEEPER.Standing.Warmer'}}"><i class="fa-solid fa-plus"></i></button>{{/if}}</p>
@@ -87,7 +122,7 @@
     </div>
   </details>
   {{#if this.feelings.length}}
-  <details class="lk-fold" data-fold="feelings"{{#if this.folds.feelings}} open{{/if}}>
+  <details class="lk-fold" data-fold="feelings" data-pane="play"{{#if this.folds.feelings}} open{{/if}}>
     <summary><span class="lk-fold-name">{{localize "LOREKEEPER.Feelings.Tab"}}</span><span class="lk-fold-glance">{{this.glance.feelings}}</span></summary>
     <div class="lk-fold-body">
   <div class="lk-dossier-feelings{{#if this.gm}} gm{{/if}}">
@@ -103,7 +138,7 @@
   {{/unless}}{{/unless}}
   {{#if this.hunchesOn}}
   {{!-- Hunches (0.132.0): the party's guesses about this face; the GM rules each true or false. --}}
-  <details class="lk-fold lk-hunches" data-fold="hunches"{{#if this.folds.hunches}} open{{/if}}>
+  <details class="lk-fold lk-hunches" data-pane="known" data-fold="hunches"{{#if this.folds.hunches}} open{{/if}}>
     <summary><span class="lk-fold-name">{{localize "LOREKEEPER.Hunch.Title"}}</span><span class="lk-fold-glance">{{this.hunchGlance}}</span></summary>
     <div class="lk-fold-body">
       {{#each this.hunches}}<div class="lk-hunch" data-id="{{this.id}}" data-verdict="{{this.verdict}}">
@@ -117,7 +152,7 @@
   </details>
   {{/if}}
   {{#if this.glance.table}}
-  <details class="lk-fold" data-fold="table"{{#if this.folds.table}} open{{/if}}>
+  <details class="lk-fold" data-fold="table" data-pane="play"{{#if this.folds.table}} open{{/if}}>
     <summary><span class="lk-fold-name">{{localize "LOREKEEPER.Part.Table"}}</span><span class="lk-fold-glance">{{this.glance.table}}</span></summary>
     <div class="lk-fold-body">
   {{#if this.persona}}
@@ -141,7 +176,7 @@
   {{/if}}
   {{#if this.gm}}{{#unless this.persona}}
   {{#if this.board}}
-  <details class="lk-fold lk-dossier-board" data-fold="board"{{#if this.folds.board}} open{{/if}}>
+  <details class="lk-fold lk-dossier-board" data-pane="profile" data-fold="board"{{#if this.folds.board}} open{{/if}}>
     <summary><span class="lk-fold-name"><i class="fa-solid fa-thumbtack"></i> {{localize "LOREKEEPER.Cork.OnTheBoard"}}</span><span class="lk-fold-glance">{{this.glance.board}}</span></summary>
     <div class="lk-fold-body">
     <label>{{localize "LOREKEEPER.Cork.Place"}} <input type="text" class="lk-board-place" list="lk-board-places-{{this.key}}" value="{{this.board.place}}" placeholder="{{localize 'LOREKEEPER.Cork.PlaceHint'}}" /></label>
@@ -159,7 +194,10 @@
   </aside>
   <div class="lk-dossier-right">
   {{#if this.bandRows.length}}<div class="lk-dossier-bands" aria-label="{{localize 'LOREKEEPER.Clue.BandsLabel'}}">{{#each this.bandRows}}<button type="button" class="lk-band-row lk-band-{{this.band}}" title="{{this.meaning}}"{{#if this.tab}} data-action="pickTab" data-tab="{{this.tab}}"{{else}} disabled{{/if}}><span class="lk-band-name">{{this.label}}</span><span class="lk-pips" aria-hidden="true">{{#each this.pips}}<i class="lk-pip{{#if this}} on{{/if}}"></i>{{/each}}</span><span class="lk-band-note">{{this.note}}</span></button>{{/each}}</div>{{/if}}
-  {{#if this.readsHtml}}{{{this.readsHtml}}}
+  {{#if this.four}}{{#if this.readsHtml}}<div data-pane="profile">{{{this.readsHtml}}}</div>{{/if}}
+    {{#each this.four.side}}<section class="lk-four-side lk-four-side-{{this.id}}" data-pane="{{this.pane}}"><h2>{{this.label}}</h2><div class="lk-dossier-text">{{{this.html}}}</div></section>{{/each}}
+    {{#if this.readHalf}}<div class="lk-lore-halves" data-pane="known">{{{this.readHalf}}}</div>{{/if}}
+  {{else if this.readsHtml}}{{{this.readsHtml}}}
   {{else if this.tabs.length}}
   {{{this.personaLoreHtml}}}
   {{#if this.readAlone}}<div class="lk-lore-halves">{{{this.readHalf}}}</div>{{/if}}
@@ -174,11 +212,11 @@
   {{!-- The writing tools in one row of small links (0.144.0, pick C); an open profile check or A little life takes the row's full width below them. --}}
   <div class="lk-dossier-toolrow">
   {{!-- Tells and Heart for the campaign (0.116.0): write them, what changed since, Step back. --}}
-  {{#if this.tellsTools}}<span class="lk-th-tools-row"><button type="button" class="lk-link-button" data-action="tellsWrite" title="{{localize 'LOREKEEPER.TH.ButtonHintAi'}}"><i class="fa-solid fa-feather-pointed"></i> {{localize "LOREKEEPER.TH.Button"}}</button>
+  {{#if this.tellsTools}}<span class="lk-th-tools-row" data-pane="profile"><button type="button" class="lk-link-button" data-action="tellsWrite" title="{{localize 'LOREKEEPER.TH.ButtonHintAi'}}"><i class="fa-solid fa-feather-pointed"></i> {{localize "LOREKEEPER.TH.Button"}}</button>
     {{#if this.tellsTools.history}}<span class="lk-muted">{{this.tellsTools.history}}</span> <button type="button" class="lk-link-button" data-action="tellsBack">{{localize "LOREKEEPER.TH.StepBack"}}</button>{{/if}}</span>{{/if}}
-  {{#if this.clues}}<p class="lk-dossier-clues"><i class="fa-solid fa-puzzle-piece"></i> {{this.clues}}{{#if this.gm}} <button type="button" class="lk-link-button" data-action="clueTold" title="{{localize 'LOREKEEPER.Clue.ToldHint'}}">{{localize "LOREKEEPER.Clue.Told"}}</button>{{/if}}</p>{{else}}{{#if this.gm}}{{#if this.canReads}}<p class="lk-dossier-clues lk-muted"><button type="button" class="lk-link-button" data-action="clueTold" title="{{localize 'LOREKEEPER.Clue.ToldHint'}}">{{localize "LOREKEEPER.Clue.Told"}}</button></p>{{/if}}{{/if}}{{/if}}
+  {{#if this.clues}}<p class="lk-dossier-clues" data-pane="known"><i class="fa-solid fa-puzzle-piece"></i> {{this.clues}}{{#if this.gm}} <button type="button" class="lk-link-button" data-action="clueTold" title="{{localize 'LOREKEEPER.Clue.ToldHint'}}">{{localize "LOREKEEPER.Clue.Told"}}</button>{{/if}}</p>{{else}}{{#if this.gm}}{{#if this.canReads}}<p class="lk-dossier-clues lk-muted" data-pane="known"><button type="button" class="lk-link-button" data-action="clueTold" title="{{localize 'LOREKEEPER.Clue.ToldHint'}}">{{localize "LOREKEEPER.Clue.Told"}}</button></p>{{/if}}{{/if}}{{/if}}
   {{!-- What the profile holds and lacks (0.97.0): open while anything is missing, folded once it is full. --}}
-  {{#if this.profileCheck}}<details class="lk-profile-check"{{#unless this.profileCheck.full}} open{{/unless}}{{#if this.profileCheck.full}}{{#if this.profileCheck.writing}} open{{/if}}{{/if}}>
+  {{#if this.checkOn}}<details class="lk-profile-check" data-pane="profile"{{#unless this.profileCheck.full}} open{{/unless}}{{#if this.four}} open{{/if}}{{#if this.profileCheck.full}}{{#if this.profileCheck.writing}} open{{/if}}{{/if}}>
     <summary><i class="fa-solid fa-list-check"></i> {{this.profileCheck.summary}}</summary>
     {{#each this.profileCheck.rows}}{{#unless this.hidden}}<div class="lk-pc-row{{#if this.done}} done{{/if}}">
       <span class="lk-pc-mark" aria-hidden="true">{{#if this.done}}✓{{else}}○{{/if}}</span>
@@ -193,7 +231,7 @@
     </div>{{/unless}}{{/each}}
     {{#if this.profileCheck.canTrim}}<button type="button" class="lk-link-button lk-pc-all" data-action="profileAll">{{#if this.profileCheck.all}}{{localize "LOREKEEPER.ProfileCheck.ShowMissing"}}{{else}}{{localize "LOREKEEPER.ProfileCheck.ShowAll" total=this.profileCheck.total}}{{/if}}</button>{{/if}}
   </details>{{/if}}
-  {{#if this.aspects}}<details class="lk-aspects"{{#if this.aspectsOpen}} open{{/if}}><summary><i class="fa-solid fa-dice"></i> {{localize "LOREKEEPER.Aspects.Panel"}}</summary>
+  {{#if this.toolsOn}}{{#if this.aspects}}<details class="lk-aspects" data-pane="profile"{{#if this.aspectsOpen}} open{{/if}}><summary><i class="fa-solid fa-dice"></i> {{localize "LOREKEEPER.Aspects.Panel"}}</summary>
     <p class="lk-muted">{{localize "LOREKEEPER.Aspects.PanelHint"}}</p>
     {{#if this.aspects.traits}}<p class="lk-muted lk-asp-traits"><b>{{localize "LOREKEEPER.Aspects.FromStats"}}</b> {{this.aspects.traits}}</p>{{/if}}
     {{#each this.aspects.rows}}<div class="lk-asp-row{{#if this.kept}} kept{{/if}}"><span class="lk-asp-kind">{{this.label}}</span><input type="text" class="lk-asp-text" data-kind="{{this.kind}}" value="{{this.text}}" aria-label="{{this.label}}">
@@ -201,9 +239,9 @@
       <button type="button" data-action="aspectKeep" data-kind="{{this.kind}}" aria-pressed="{{#if this.kept}}true{{else}}false{{/if}}">{{#if this.kept}}{{localize "LOREKEEPER.Aspects.Kept"}}{{else}}{{localize "LOREKEEPER.Aspects.Keep"}}{{/if}}</button></div>{{/each}}
     <div class="lk-asp-preview"><b>{{localize "LOREKEEPER.Aspects.Preview"}}</b><p>{{this.aspects.tells}}</p><p>{{this.aspects.heart}}</p></div>
     <div class="lk-asp-foot"><button type="button" data-action="aspectRollAll"><i class="fa-solid fa-dice"></i> {{localize "LOREKEEPER.Aspects.RollAll"}}</button><button type="button" data-action="aspectSave"><i class="fa-solid fa-check"></i> {{localize "LOREKEEPER.Aspects.KeepAll"}}</button></div>
-  </details>{{/if}}
+  </details>{{/if}}{{/if}}
   </div>
-  {{#if this.tellsTools}}    {{#if this.tellsTools.changes.length}}<details class="lk-th-since" open><summary><i class="fa-solid fa-clock-rotate-left"></i> {{localize "LOREKEEPER.TH.Since"}} ({{this.tellsTools.changes.length}})</summary>
+  {{#if this.tellsTools}}    {{#if this.tellsTools.changes.length}}<details class="lk-th-since" data-pane="profile" open><summary><i class="fa-solid fa-clock-rotate-left"></i> {{localize "LOREKEEPER.TH.Since"}} ({{this.tellsTools.changes.length}})</summary>
       <p class="lk-muted">{{localize "LOREKEEPER.TH.SinceHint"}}</p>
       {{#each this.tellsTools.changes}}<div class="lk-th-change-row"><p class="lk-th-why">{{this.why}}</p><p><b>{{localize "LOREKEEPER.TH.Now"}}:</b> {{this.tells}}</p>
         <div class="lk-th-acts"><button type="button" data-action="tellsTake" data-act="use" data-id="{{this.id}}">{{localize "LOREKEEPER.TH.Use"}}</button><button type="button" data-action="tellsTake" data-act="change" data-id="{{this.id}}">{{localize "LOREKEEPER.TH.Change"}}</button><button type="button" data-action="tellsTake" data-act="keep" data-id="{{this.id}}">{{localize "LOREKEEPER.TH.Keep"}}</button></div></div>{{/each}}
@@ -211,7 +249,7 @@
   {{#if this.more}}<p class="lk-muted lk-dossier-more"><i class="fa-solid fa-book-open"></i> {{this.more}}</p>{{/if}}
   {{#if this.moreRead}}<p class="lk-muted lk-dossier-more"><i class="fa-solid fa-eye"></i> {{this.moreRead}}</p>{{/if}}
   {{!-- What the players know (0.65.0): every row put right here, for the GM. --}}
-  {{#if this.told}}<details class="lk-dossier-told" open>
+  {{#if this.told}}<details class="lk-dossier-told" data-pane="known" open>
     <summary><i class="fa-solid fa-eye"></i> {{localize "LOREKEEPER.Told.Title"}}</summary>
     {{#if this.told.empty}}<p class="lk-muted">{{localize "LOREKEEPER.Told.Nothing"}}</p>{{/if}}
     {{#if this.told.tiers.length}}<h5>{{localize "LOREKEEPER.Told.Tiers"}}</h5>{{/if}}
@@ -249,7 +287,7 @@
   </div>
   {{#unless this.persona}}
   {{#unless this.plainCreature}}
-  <section class="lk-dossier-webbox">
+  <section class="lk-dossier-webbox" data-pane="profile">
     {{#if this.hasThreads}}
     <canvas class="lk-dossier-web" title="{{localize 'LOREKEEPER.Dossier.WebHintTies'}}"></canvas>
     <p class="lk-dossier-websaid" aria-live="polite" hidden></p>
@@ -263,7 +301,7 @@
     {{#if this.sway.length}}<div class="lk-dossier-sway"><h4>{{localize "LOREKEEPER.Sway.Head"}}</h4><ul>{{#each this.sway}}<li><button type="button" class="lk-link-button" data-action="openFace" data-key="{{this.key}}">{{this.name}}</button>{{#if this.why}} <i>{{this.why}}</i>{{/if}}<span class="lk-sway-pips" title="{{this.strengthLabel}}" aria-label="{{this.strengthLabel}}">{{this.pips}}</span></li>{{/each}}</ul><p class="lk-muted">{{localize "LOREKEEPER.Sway.From"}}</p></div>{{/if}}
   </section>
   {{/unless}}
-  <footer class="lk-dossier-buttons">
+  <footer class="lk-dossier-buttons" data-pane="profile">
     {{#unless this.persona}}{{#if this.gm}}<button type="button" data-action="addTie" title="{{localize 'LOREKEEPER.Dossier.AddTieHint' name=this.name}}"><i class="fa-solid fa-plus"></i> {{localize "LOREKEEPER.Dossier.AddTie"}}</button>{{/if}}{{/unless}}
     {{#if this.webAllowed}}{{#unless this.plainCreature}}<button type="button" data-action="openWeb"><i class="fa-solid fa-circle-nodes"></i> {{localize "LOREKEEPER.Dossier.OpenWeb"}}</button>{{/unless}}{{/if}}
     {{#if this.gm}}<button type="button" data-action="openPage"><i class="fa-solid fa-scroll"></i> {{localize "LOREKEEPER.Dossier.OpenPage"}}</button>{{/if}}

@@ -56,6 +56,7 @@ globalThis.Lorekeeper ??= {};
     for (const [k, e] of Object.entries(r.subjects ?? {})) {
       if (!L.knownToPlayers(e)) continue;
       if (e.gmNote) e.gmNote = "";
+      delete e.subjectTells;
       if (e.mask && !e.mask.revealed) { delete e.mask.realName; delete e.mask.realImg; }
       subjects[k] = e;
     }
