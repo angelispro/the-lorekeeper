@@ -459,13 +459,13 @@ globalThis.Lorekeeper ??= {};
   /** Where each change's Show me goes. */
   const SHOWS = {
     factions: () => L.openFactions(null),
-    // 1.52.0: the ring of every faction (2A), and Start here (1A).
+    // 1.52.0: the ring of every faction (2A). Start here is Settings itself since its pages are short (1.87.0).
     factionChart: () => L.openFactionPage(null, { chart: true }),
-    startHere: () => L.openCard({ tab: "settings", section: "start" }),
+    startHere: () => L.openCard({ tab: "settings" }),
     ties: () => L.openTieReview(),
     rehearsal: () => L.openRehearsal?.(),
     web: () => L.openWeb({ mode: "web" }),
-    settings: (group, setting) => L.openCard({ tab: "settings", group: group ?? L.settingHeadingOf?.(setting)?.group ?? null, lit: setting ?? null }),
+    settings: (group, setting) => L.openCard({ tab: "settings", group, lit: setting ?? null }),
     faces: () => L.openCard({ tab: "faces" }),
     scene: () => L.openCard({ tab: "scene" }),
     lore: () => { const j = L.loreJournal?.(); if (!j) return ui.notifications?.info?.(t("LOREKEEPER.WhatsNew.NoLore")); return j.sheet?.render(true); },

@@ -2,6 +2,30 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.87.0",
+      "items": [
+        {
+          "id": "short-pages",
+          "text": "Settings is seven short pages. The choices most tables change are in view, the rest wait behind Show more, and a setting you changed says yours. Nothing you had set has moved off its value.",
+          "show": "settings",
+          "group": "voices"
+        },
+        {
+          "id": "who-tells",
+          "text": "Who tells the reads? is one choice at the top of Voices and tells: your campaign's voice, any voice in your library, or plain words.",
+          "show": "settings",
+          "group": "voices",
+          "setting": "teller"
+        },
+        {
+          "id": "prep-before",
+          "text": "Lore folders, factions, names and the cast moved from Settings to Before, with your prep.",
+          "show": "settings",
+          "group": "sources"
+        }
+      ]
+    },
+    {
       "version": "1.86.1",
       "items": [
         {

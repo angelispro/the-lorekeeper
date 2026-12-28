@@ -596,6 +596,19 @@ globalThis.Lorekeeper ??= {};
   };
   /** Whether the rows differ from the campaign's voice alone. */
   L.sizeUpMixed = (rows = {}) => Object.values(rows).filter((r) => (L.SIZEUP_OFTEN[r?.often] ?? 0) > 0).length > 1;
+  /**
+   * Who tells the reads, as one choice (1.87.0): "off" (plain words), "auto" (nothing set: the campaign's voice), one voice's id, or
+   * "mix" where several are on. Every voice switched off reads plainly too, so it is "off".
+   */
+  L.tellerChoice = (saved = {}, { on = true, ids = L.VOICES, campaign = "plain" } = {}) => {
+    if (on === false) return "off";
+    if (!saved || typeof saved !== "object" || !Object.keys(saved).length) return "auto";
+    const told = Object.entries(L.sizeUpRows(saved, { ids, campaign })).filter(([, r]) => (L.SIZEUP_OFTEN[r.often] ?? 0) > 0).map(([id]) => id);
+    return told.length > 1 ? "mix" : told[0] ?? "off";
+  };
+  /** The library's rows with one voice telling every read; each keeps how much it says. "auto" is nothing set. */
+  L.tellerRows = (id, saved = {}, { ids = L.VOICES, campaign = "plain" } = {}) => (id === "auto" ? {}
+    : Object.fromEntries(Object.entries(L.sizeUpRows(saved, { ids, campaign })).map(([v, r]) => [v, { ...r, often: v === id ? "often" : "off" }])));
   /** The voice that tells this read, drawn by weight from those switched on (`roll` in [0, 1)); null when every one is off. */
   L.pickSizeUpVoice = (rows = {}, roll = Math.random()) => {
     const on = Object.entries(rows).map(([id, r]) => [id, L.SIZEUP_OFTEN[r?.often] ?? 0]).filter(([, w]) => w > 0);

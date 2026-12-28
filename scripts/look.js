@@ -133,7 +133,7 @@ globalThis.Lorekeeper ??= {};
   L.screenPanelHtml = ({ screen = {}, t = (k) => k } = {}) => {
     const s = L.screenOf(screen);
     const MODE = { table: "LOREKEEPER.Screen.ModeOf.table", light: "LOREKEEPER.Screen.ModeOf.light", dark: "LOREKEEPER.Screen.ModeOf.dark" };
-    const box = (key, words, hint) => `<label class="lk-set-row lk-screen-check"><span class="lk-set-words"><b>${esc(t(words))}</b><small>${esc(t(hint))}</small></span><input type="checkbox" data-lk-screen="${key}"${s[key] ? " checked" : ""} /></label>`;
+    const box = (key, words, hint) => `<label class="lk-set-row lk-screen-check"><span class="lk-set-words"><b>${esc(t(words))}</b><small>${esc(t(hint))}</small></span><span class="lk-set-on" aria-hidden="true">${esc(t(s[key] ? "LOREKEEPER.SettingsCopy.On" : "LOREKEEPER.SettingsCopy.Off"))}</span><input type="checkbox" role="switch" class="lk-set-switch" data-lk-screen="${key}"${s[key] ? " checked" : ""} /></label>`;
     return `<section class="lk-screen"><h4>${esc(t("LOREKEEPER.Screen.Title"))}</h4><p class="lk-muted">${esc(t("LOREKEEPER.Screen.Lead"))}</p>`
       + `<div class="lk-look-row"><span>${esc(t("LOREKEEPER.Screen.Mode"))}</span><span class="lk-pills">${L.SCREEN_MODES.map((m) => pill("screenMode", m, s.mode === m, t(MODE[m]))).join("")}</span></div>`
       + `<label class="lk-look-row"><span>${esc(t("LOREKEEPER.Screen.Size"))}</span><input type="range" min="80" max="140" step="5" data-lk-screen="scale" value="${s.scale}" /><output>${s.scale}%</output></label>`

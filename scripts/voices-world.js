@@ -472,6 +472,24 @@ globalThis.Lorekeeper ??= {};
     return (await L.voicedLines((w) => L.observeLines(actor, { band: "learned", t: w, facts }), { actor, seed: `sample|${actor.id}|${n}`, t, extra, band, moment, name: actor.name, told, used })) ?? [];
   };
   const saveRows = async (rows) => { try { await game.settings.set(L.ID, "sizeUpVoices", rows); } catch (err) { warn("Size Up voices", err); } };
+  // ---- Who tells the reads, as one choice (1.87.0) ----
+  const tellerNow = () => L.tellerChoice(L.setting("sizeUpVoices") ?? {}, { on: L.setting("sizeUpVoice") !== false, ids: L.sizeUpVoiceIds(), campaign: L.voiceNameNow() });
+  /** The choice as Settings draws it: the campaign's voice, each voice of the library, a mix only while there is one, and plain words. */
+  L.tellerPick = () => {
+    const value = tellerNow();
+    return { value, choices: [["auto", t("LOREKEEPER.Teller.Auto", { name: L.sizeUpVoiceName(L.voiceNameNow(), t) })], ...L.sizeUpVoiceIds().filter((id) => id !== "plain").map((id) => [id, L.sizeUpVoiceName(id, t)]),
+      ...(value === "plain" ? [["plain", L.sizeUpVoiceName("plain", t)]] : []), ...(value === "mix" ? [["mix", t("LOREKEEPER.Teller.Mix")]] : []), ["off", t("LOREKEEPER.Teller.Off")]] };
+  };
+  /** The choice saved. Off leaves the library as it was, so choosing again brings it back. */
+  L.setTellerNow = async (id) => {
+    if (!game.user?.isGM || id === "mix") return false;
+    if (id === "off") { await game.settings.set(L.ID, "sizeUpVoice", false); return true; }
+    const ids = L.sizeUpVoiceIds();
+    if (id !== "auto" && !ids.includes(id)) return false;
+    await saveRows(L.tellerRows(id, L.setting("sizeUpVoices") ?? {}, { ids, campaign: L.voiceNameNow() }));
+    if (L.setting("sizeUpVoice") === false) await game.settings.set(L.ID, "sizeUpVoice", true);
+    return true;
+  };
   const fileName = (name) => `${String(name ?? "voice").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "voice"}.md`;
   /** A voice as prose, to download or to copy from: a voice of your own as written, one that ships from its lines. */
   L.sizeUpProseOf = async (id) => {
@@ -570,9 +588,11 @@ globalThis.Lorekeeper ??= {};
   const D = (k, d) => t(`LOREKEEPER.VoiceDesk.${k}`, d);
   /** Voices and tells on the card's strip and its contents (1.85.0): whose voice tells the reads now, how many lines the GM has changed, and the ways in. */
   L.voicesFront = () => {
-    const mine = (L.setting("voiceEdits") ?? []).length, name = L.sizeUpVoiceName(L.voiceNameNow?.() ?? L.VOICES[0], t);
+    const mine = (L.setting("voiceEdits") ?? []).length, who = tellerNow();
+    // 1.87.0: the voice the GM chose, not the campaign's (it named the Skald whoever was telling).
+    const name = who === "mix" ? D("Front.Mix") : L.sizeUpVoiceName(who === "auto" ? L.voiceNameNow?.() ?? L.VOICES[0] : who, t);
     return { title: D("Front.Title"), sub: D("Front.Sub"), lead: D("Front.Lead"),
-      now: L.setting("sizeUpVoice") === false ? D("Front.Off") : D(mine === 1 ? "Front.NowOne" : mine ? "Front.NowMine" : "Front.Now", { name, n: mine }),
+      now: who === "off" ? D("Front.Off") : D(mine === 1 ? "Front.NowOne" : mine ? "Front.NowMine" : "Front.Now", { name, n: mine }),
       lines: [...["read", "list", "files"].map((v) => ({ action: "openVoices", view: v, label: D(`View.${v}`), hint: D(`Lead.${v}`) })),
         { action: "openVoiceLines", label: D("Whole"), hint: t("LOREKEEPER.Room.Hint.table.voices") }, { action: "openCast", label: D("Front.Cast"), hint: D("Front.CastHint") }] };
   };

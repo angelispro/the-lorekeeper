@@ -96,7 +96,7 @@ globalThis.Lorekeeper ??= {};
    */
   L.FRAMED = Object.freeze({
     // 1.25.0: a room's own page says the room's name.
-    "the-lorekeeper-card": (app) => (app?.state?.tab === "room" ? `LOREKEEPER.Room.${app?.state?.room ?? "table"}` : app?.state?.tab === "settings" && app?.state?.settingsGroup === "colours" ? "LOREKEEPER.Frame.Look" : app?.state?.tab === "settings" && app?.state?.settingsGroup === "voices" && !app?.state?.settingsSection ? "LOREKEEPER.SettingsTab.voices" : CARD_WORDS[app?.state?.tab] ?? "LOREKEEPER.Tab.Lore"),
+    "the-lorekeeper-card": (app) => (app?.state?.tab === "room" ? `LOREKEEPER.Room.${app?.state?.room ?? "table"}` : app?.state?.tab === "settings" && app?.state?.settingsGroup === "colours" ? "LOREKEEPER.Frame.Look" : app?.state?.tab === "settings" && app?.state?.settingsGroup === "voices" && app?.state?.settingsDesk && !app?.state?.settingsTools ? "LOREKEEPER.SettingsTab.voices" : app?.state?.tab === "settings" && L.PREP_PAGES?.includes(app?.state?.settingsGroup) ? `LOREKEEPER.SettingsTab.${app.state.settingsGroup}` : CARD_WORDS[app?.state?.tab] ?? "LOREKEEPER.Tab.Lore"),
     "the-lorekeeper-colours": () => "LOREKEEPER.Tab.Settings",
     "the-lorekeeper-getting-started": () => "LOREKEEPER.GettingStarted.Title",
     // 1.17.0: the two windows of the night's start and end, from the usability looks.

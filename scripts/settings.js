@@ -285,7 +285,7 @@ globalThis.Lorekeeper ??= {};
    */
   L.SETTING_HEADINGS = Object.freeze([
     { id: "campaign", group: "campaign", label: "LOREKEEPER.SetHead.campaign", keys: ["campaign", "theme", "bookTitle", "bookCover", "dates"] },
-    { id: "voices", group: "voices", label: "LOREKEEPER.SetHead.voices", keys: ["sizeUpVoice", "sizeUpVoices", "sizeUpVillain", "monsterVoice", "openerVoice", "voice", "aspects", "heroLines"] },
+    { id: "voices", group: "voices", label: "LOREKEEPER.SetHead.voices", keys: ["teller", "voiceDesk", "sizeUpVoice", "sizeUpVoices", "sizeUpVillain", "monsterVoice", "openerVoice", "voice", "aspects", "heroLines"] },
     { id: "packs", group: "campaign", label: "LOREKEEPER.SetHead.packs", keys: ["packSave", "packInstall", "packRemove", "packJournal", "packExport"] },
     { id: "learnHow", group: "learn", label: "LOREKEEPER.SetHead.learnHow", keys: ["learnBy", "dcs", "bandWords", "rollOpens", "popup", "privateKnowledge", "rumours", "factionRolls"] },
     { id: "sizeUp", group: "learn", label: "LOREKEEPER.SetHead.sizeUp", keys: ["sizeUpAuto", "sizeUpAsk", "sizeUpsPerFight", "sizeUpPeoplePerFight", "sizeUpBonus", "healthSizeUp", "sizeUpLook", "vanRichtenWay", "factsTable", "sizeUpFacts", "sizeUpFightOnly"] },

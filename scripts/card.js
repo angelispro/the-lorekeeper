@@ -466,6 +466,8 @@ globalThis.Lorekeeper ??= {};
         openTables: () => L.openTables?.(),
         openVoiceLines: () => L.openVoiceLines?.(),
         openVoices: LorekeeperCard.#onVoices,
+        openSources: function () { this.showSettings("sources"); return this.render(); },
+        openNames: function () { this.showSettings("names"); return this.render(); },
         openScenePage: LorekeeperCard.#onOpenScenePage,
         sceneHandout: LorekeeperCard.#onSceneHandout,
         sceneMood: LorekeeperCard.#onSceneMood
@@ -517,12 +519,12 @@ globalThis.Lorekeeper ??= {};
       const clock = L.clockCardText?.() ?? "";
       // The three rooms (1.25.0, the owner's look B): the strip across the top, the open room's doors, and its own page when no tab is open.
       const isRoom = this.state.tab === "room";
-      const rooms = L.roomsModel({ room: this.state.room ?? "table", tab: this.state.tab, counts: { lore: tabCounts.lore, scene: tabCounts.scene, faces: tabCounts.faces }, fresh: { lore: tabCounts.loreNew },
+      const rooms = L.roomsModel({ room: this.state.room ?? "table", tab: isLook ? "look" : this.state.tab, counts: { lore: tabCounts.lore, scene: tabCounts.scene, faces: tabCounts.faces }, fresh: { lore: tabCounts.loreNew },
         has: (a) => typeof LorekeeperCard.DEFAULT_OPTIONS.actions?.[a] === "function", t });
       // The bound book (1.28.0, cover A): a room's own page is the book's first spread, the title page and the contents; the gear keeps its doors.
       const book = isRoom && rooms.room !== "setup" ? this.#bookModel(rooms, tabCounts) : null;
       // 1.85.0: Voices and tells on the strip and at the head of the contents; its page is lit there, not under Setup.
-      const voices = { ...(L.voicesFront?.() ?? {}), on: this.state.tab === "settings" && this.state.settingsGroup === "voices" && !this.state.settingsSection };
+      const voices = { ...(L.voicesFront?.() ?? {}), on: this.state.tab === "settings" && this.state.settingsGroup === "voices" && !!this.state.settingsDesk && !this.state.settingsTools };
       if (voices.on) for (const r of rooms.rooms) r.on = false;
       return { ...card, ...faces, ...scene, ...(isRoom ? { isLore: false } : {}), isRoom, rooms, voices, book, tabCounts, views, viewsMain, viewsMore, railTable, railStory, railFolded: !!L.setting("railFolded"), isLook, learned, lastFace, clock, settingsHtml: this.state.tab === "settings" ? this.#settingsHtml() : "", session: this.state.tab === "session" ? this.#sessionCtx() : null };
     }
@@ -587,10 +589,14 @@ globalThis.Lorekeeper ??= {};
     }
     /** Every group's options as Settings draws them. */
     #settingsModel() {
-      return L.settingsModel({ isGM: true, get: (k) => L.setting(k), t, voices: L.installedVoices?.() ?? [], active: (id) => !!game.modules.get(id)?.active,
+      // A setting asked for by name behind Show more: its page is drawn with that open (1.87.0), so there is a row to scroll to at once.
+      const lit = this.state.settingsLit, behind = lit ? L.SETTING_PAGES.find((p) => p.more.includes(lit))?.id : null;
+      const get = (k) => (k === "settingsFolded" && behind ? [...(L.setting(k) ?? []), `+${behind}.more`] : L.setting(k));
+      return L.settingsModel({ isGM: true, get, t, voices: L.installedVoices?.() ?? [], active: (id) => !!game.modules.get(id)?.active,
         packs: (L.packs?.() ?? []).map((p) => ({ id: p.id, title: L.packTitle?.(p.id) ?? p.title })), detected: L.activePackId?.({ setting: "auto", roots: L.sourceRoots?.() ?? [] }) ?? null,
         pack: L.packSummary?.(L.campaignNow?.()) ?? null,
         // Tables the players roll (1.4.0): the world's RollTable folders, by name.
+        teller: L.tellerPick?.() ?? null,
         tableFolders: (game.folders?.contents ?? []).filter((f) => f.type === "RollTable").map((f) => ({ id: f.id, name: f.name })).sort((a, b) => a.name.localeCompare(b.name)) });
     }
     static async #onSagaSession(event, target) {
@@ -606,11 +612,8 @@ globalThis.Lorekeeper ??= {};
       if (!L.settingsModel) return `<p class="lk-muted lk-settings-stale">${L.escape(t("LOREKEEPER.SettingsTab.NeedsRestart"))}</p>`;
       // The campaign packs and which other modules are on (0.59.0).
       const model = this.#settingsModel();
-      // During play first (0.94.0), on What players learn; Tools is a section of its own.
-      const group = model.groups.some((g) => g.id === this.state.settingsGroup) ? this.state.settingsGroup : "learn";
-      // 1.52.0 (1A): Start here when it is asked for, and the first time the tab opens with no group picked.
-      const start = this.state.settingsSection === "start" || (this.state.settingsSection == null && !this.state.settingsGroup && !!L.startHereHtml);
-      const section = start ? "start" : this.state.settingsSection === "tools" ? "tools" : L.settingsSectionOf?.(group) ?? "play";
+      // 1.87.0: the short pages; Tools is a page of its own, and the prep pages are Before's.
+      const group = L.settingsPageOf(this.state.settingsGroup) ?? "voices", tools = !!this.state.settingsTools, desk = group === "voices" && !!this.state.settingsDesk;
       // Look and feel (0.103.0): the look, the bands in the world's words, every colour folded below; Your screen (4C) above its options.
       const inkWho = this.state.inkWho ?? "table";
       const shownInk = inkWho === "table" ? L.inkResolve({ table: L.setting("tableInk") ?? {} }) : L.inkResolve({ table: L.setting("tableInk") ?? {}, mine: L.setting("ink") ?? {} });
@@ -623,16 +626,21 @@ globalThis.Lorekeeper ??= {};
         // 1.10.0 (D1A): the Dramatis Personae has a window of its own; this group is the door to it.
         : group === "dramatis" ? L.castDoorHtml(L.getRecord(), { t })
         : group === "names" ? L.personaNamesPanelHtml({ own: L.setting("personaNames") ?? {}, kind: this.state.namesKind ?? "humanoid", preview: this.state.namesPreview ?? [], art: L.setting("personaArt") ?? {}, t })
-        // Voices and tells (1.83.0): the page that reads and edits the lines, over the voice settings.
-        : group === "voices" ? `<div data-lk-voice-desk></div><h4 class="lk-set-part">${L.escape(t("LOREKEEPER.SettingsLead.VoicesUse"))}</h4>${L.settingsHtml(model, group)}`
+        // Voices and tells (1.83.0): the page that reads and edits the lines, under who tells them (1.87.0).
+        : desk ? `${L.settingRowHtml(model, "teller")}<div data-lk-voice-desk></div><p class="lk-set-part"><button type="button" class="lk-link-button" data-lk="settingsGroup" data-group="voices">${L.escape(t("LOREKEEPER.VoiceDesk.BackToPage"))}</button></p>`
         : L.settingsHtml(model, group);
       // A search typed above the groups shows every match in place of the group (0.61.0).
       const q = String(this.state.settingsQuery ?? "").trim();
-      // Every Do now in the Tools section (0.94.0, 5B), no longer at the foot of each group.
-      const main = q ? L.settingsSearchHtml(L.settingsSearch(model, q, { t }), { query: q, t }) : section === "tools" ? L.allToolsHtml(model, { t }) : section === "start" ? L.startHereHtml(model, { t }) : body;
-      // 1.85.0 (settings look A): every page opens the same way; Start here has a head of its own.
-      const head = q || section === "start" ? "" : L.settingsHeadHtml?.(section === "tools" ? "tools" : group, { label: section === "tools" ? "" : model.groups.find((g) => g.id === group)?.label ?? "", t }) ?? "";
-      return `<div class="lk-settings">${L.settingsNavHtml(model, group, { search: true, query: this.state.settingsQuery ?? "", t, sections: true, section })}<div class="lk-set-main">${head}${main}</div></div>`;
+      const main = q ? L.settingsSearchHtml(L.settingsSearch(model, q, { t }), { query: q, t }) : tools ? L.allToolsHtml(model, { t }) : body;
+      // 1.85.0 (settings look A): every page opens the same way.
+      const head = q ? "" : L.settingsHeadHtml(tools ? "tools" : group, { t });
+      return `<div class="lk-settings">${L.settingsNavHtml(model, group, { query: this.state.settingsQuery ?? "", t, tools })}<div class="lk-set-main">${head}${main}</div></div>`;
+    }
+    /** Settings on one page (1.87.0): the page a group or a setting sits on now, the prep pages under Before. */
+    showSettings(group = null, { key = null, desk = null } = {}) {
+      const page = L.settingsPageOf?.(group, key) ?? group;
+      Object.assign(this.state, { tab: "settings", room: L.PREP_PAGES?.includes(page) ? "before" : "setup", settingsGroup: page, settingsQuery: "", settingsTools: false, settingsDesk: !!desk });
+      if (desk) L.voiceDeskView?.(desk);
     }
 
     #map = null;
@@ -765,10 +773,9 @@ globalThis.Lorekeeper ??= {};
       // A beat ticked or unticked (1.8.0, S5).
       el.querySelectorAll("[data-lk-beat]").forEach((box) => box.addEventListener("change", () => L.tickBeatNow?.(box.dataset.lkBeat, box.checked)));
       L.bindSettingsPanel?.(el.querySelector(".lk-settings"), { who: () => this.state.inkWho ?? "table", setWho: (w) => { this.state.inkWho = w === "mine" ? "mine" : "table"; }, setPlace: (p) => { this.state.inkPlace = p; },
-        setGroup: (g) => { this.state.settingsGroup = g; this.state.settingsSection = null; }, rerender: () => this.render(),
-        // A section picked (0.94.0, 5B): Tools shows every Do now; During play and At setup open on their first group.
-        setSection: (x) => { this.state.settingsSection = x === "tools" || x === "start" ? x : null; if (x === "play") this.state.settingsGroup = "learn"; if (x === "setup") this.state.settingsGroup = "campaign"; },
-        settingReset: (key) => game.settings.set(L.ID, key, L.settingDefault(key)),
+        setGroup: (g) => this.showSettings(g), rerender: () => this.render(),
+        setTools: () => { this.state.settingsTools = true; }, openDesk: (view) => this.showSettings("voices", { desk: view }),
+        settingReset: (key) => (key === "teller" ? L.setTellerNow("auto") : game.settings.set(L.ID, key, L.settingDefault(key))),
         namesKind: () => this.state.namesKind ?? "humanoid", setNamesKind: (k) => { this.state.namesKind = k; this.state.namesPreview = []; },
         setNamesPreview: (list) => { this.state.namesPreview = list; },
         facSelected: () => { const ids = (L.getRecord().factions ?? []).map((f) => f.id); return ids.includes(this.state.facSelected) ? this.state.facSelected : ids[0] ?? null; }, setFacSelected: (id) => { this.state.facSelected = id; },
@@ -776,7 +783,6 @@ globalThis.Lorekeeper ??= {};
         toggleSourcesOpen: (id) => { const open = (this.state.sourcesOpen ??= new Set()); if (open.has(id)) open.delete(id); else open.add(id); },
         setSourcesQuery: (q) => { this.state.sourcesQuery = String(q ?? ""); this.state.sourcesFocus = true; },
         setSettingsQuery: (q) => { this.state.settingsQuery = String(q ?? ""); this.state.settingsSearchFocus = true; }, setLit: (key) => { this.state.settingsLit = key; },
-        setLitHeading: (id) => { this.state.settingsLitHeading = id; },
         // The Dramatis Personae editor (0.67.0): who is picked, the find box, what was saved last; a guarded redraw after each save.
         dpSelected: () => this.state.dpSelected ?? null, setDpSelected: (key) => { this.state.dpSelected = key; this.state.dpSaved = null; },
         setDpQuery: (q) => { this.state.dpQuery = String(q ?? ""); this.state.dpFindFocus = true; }, setDpSaved: (what) => { this.state.dpSaved = what; },
@@ -787,23 +793,20 @@ globalThis.Lorekeeper ??= {};
       // The search keeps its focus and caret across the redraw its typing causes; a match's row lit and brought into view.
       if (this.state.settingsSearchFocus) { this.state.settingsSearchFocus = false; const f = el.querySelector("[data-lk-set-search]"); if (f) { f.focus(); const n = f.value.length; f.setSelectionRange?.(n, n); } }
       if (this.state.settingsLit) {
-        const row = el.querySelector(`[data-setting="${CSS.escape(this.state.settingsLit)}"]`)?.closest?.(".lk-set-row");
+        const key = this.state.settingsLit;
         this.state.settingsLit = null;
-        // A match under a folded heading opens it (0.178.0).
-        // 1.51.0 (a recheck: Show me lit the row but left Settings at its top): every fold round it opens, a More list too, and the row is
-        // brought into view once the window has laid out.
-        if (row) {
+        // A match behind Show more opens it (0.178.0), and the row is brought into view once the window has laid out (1.51.0).
+        // 1.87.0 (found live): the row is found afresh each time, as opening Show more can redraw the page under it, and only the page
+        // scrolls: scrollIntoView moved the window too, and the bar with Before and Setup slid out of sight.
+        const bring = () => {
+          const row = this.element?.querySelector?.(`[data-setting="${CSS.escape(key)}"]`)?.closest?.(".lk-set-row"), page = row?.closest?.(".lk-settings-body");
+          if (!row) return;
           for (let fold = row.closest?.("details"); fold; fold = fold.parentElement?.closest?.("details")) if (!fold.open) fold.open = true;
           row.classList.add("lit");
-          const bring = () => row.scrollIntoView?.({ block: "center" });
-          bring();
-          (globalThis.requestAnimationFrame ?? ((f) => setTimeout(f, 16)))(() => setTimeout(bring, 60));
-        }
-      }
-      if (this.state.settingsLitHeading) {
-        const fold = el.querySelector(`details.lk-set-fold[data-lk-fold="${CSS.escape(this.state.settingsLitHeading)}"]`);
-        this.state.settingsLitHeading = null;
-        if (fold) { if (!fold.open) fold.open = true; fold.scrollIntoView?.({ block: "start" }); }
+          if (page) { const r = row.getBoundingClientRect(), p = page.getBoundingClientRect(); page.scrollTop += r.top - p.top - (p.height - r.height) / 2; }
+        };
+        bring();
+        (globalThis.requestAnimationFrame ?? ((f) => setTimeout(f, 16)))(() => { setTimeout(bring, 60); setTimeout(bring, 350); });
       }
       if (this.state.sourcesFocus) { this.state.sourcesFocus = false; const f = el.querySelector("[data-lk-sources-filter]"); if (f) { f.focus(); const n = f.value.length; f.setSelectionRange?.(n, n); } }
       L.renderVoices?.(el.querySelector("[data-lk-voices]"));
@@ -1113,8 +1116,8 @@ globalThis.Lorekeeper ??= {};
     }
     /** Look and feel from the rail (0.103.0): the Settings tab on its group. */
     /** Voices and tells (1.85.0), open on one of its three views. */
-    static #onVoices(event, target) { L.voiceDeskView?.(target?.dataset?.view ?? "read"); this.state.room = "setup"; this.state.tab = "settings"; this.state.settingsGroup = "voices"; this.state.settingsQuery = ""; this.state.settingsSection = null; return this.render(); }
-    static #onLook() { this.state.room = "setup"; this.state.tab = "settings"; this.state.settingsGroup = "colours"; this.state.settingsQuery = ""; this.state.settingsSection = null; return this.render(); }
+    static #onVoices(event, target) { this.showSettings("voices", { desk: target?.dataset?.view ?? "read" }); return this.render(); }
+    static #onLook() { this.showSettings("colours"); return this.render(); }
     /** The rail folded to its icons, or opened again; kept for this GM. */
     static async #onFoldRail() { await game.settings.set(L.ID, "railFolded", !L.setting("railFolded")); return this.render(); }
 
@@ -1131,6 +1134,8 @@ globalThis.Lorekeeper ??= {};
     static async #onTab(event, target) {
       this.state.tab = ["faces", "scene", "map", "settings", "session"].includes(target.dataset.tab) ? target.dataset.tab : "lore";
       this.state.room = L.roomOfTab?.(this.state.tab, this.state.room) ?? this.state.room;
+      // 1.87.0: the Settings door opens the short pages, never a look or a prep page left open from another door.
+      if (this.state.tab === "settings") this.showSettings(L.SETTING_PAGES?.some((p) => p.id === this.state.settingsGroup) ? this.state.settingsGroup : "voices");
       if (this.state.tab === "lore") this.state.loreNew = false;
       if (this.state.tab === "scene") { try { await this.loadScene(); } catch (err) { console.warn(`${L.ID} | scene`, err); } }
       return this.render();
@@ -1573,7 +1578,7 @@ globalThis.Lorekeeper ??= {};
   };
 
   /** Open the card. GM only; one instance. */
-  L.openCard = ({ tab = null, key = null, group = null, lit = null, section = null } = {}) => {
+  L.openCard = ({ tab = null, key = null, group = null, lit = null } = {}) => {
     if (!game.user.isGM) return ui.notifications.warn(t("LOREKEEPER.GmOnly"));
     const fresh = !instance?.rendered;
     instance ??= new LorekeeperCard();
@@ -1582,10 +1587,9 @@ globalThis.Lorekeeper ??= {};
     if (tab) { instance.state.tab = tab; instance.state.room = L.roomOfTab?.(tab, instance.state.room) ?? instance.state.room; }
     // Opened with no place named (1.25.0): on the room that fits the night, its page of doors.
     else if (fresh && L.roomForMoment) { instance.state.room = L.roomForMoment(L.roomMomentNow?.() ?? "before"); instance.state.tab = "room"; }
-    if (group) { instance.state.room = "setup"; }
-    // 1.52.0: a group named leaves Start here; Start here can be named itself (What's new's Show me).
-    if (group) { instance.state.settingsGroup = group; instance.state.settingsQuery = ""; instance.state.settingsSection = null; }
-    if (section === "start") { instance.state.room = "setup"; instance.state.settingsSection = "start"; instance.state.settingsQuery = ""; }
+    // 1.87.0: the page the group or the setting named sits on now; Settings asked for by itself never opens on a look or a prep page.
+    if (group || (tab === "settings" && lit)) instance.showSettings(group, { key: lit });
+    else if (tab === "settings" && !L.SETTING_PAGES?.some((p) => p.id === instance.state.settingsGroup)) instance.showSettings("voices");
     // 1.51.0: a What's new Show me can name its setting; its row is lit and brought into view.
     if (lit) instance.state.settingsLit = lit;
     if (instance.state.tab === "scene") {
@@ -1683,7 +1687,7 @@ globalThis.Lorekeeper ??= {};
       }
       const res = L.findAnyone(L.getRecord(), q, { pages: L.sourcePages?.() ?? [], scenes: (game.scenes?.contents ?? []).map((s) => ({ id: s.id, name: s.name })), t });
       let settings = [];
-      try { settings = L.settingsSearch(L.settingsModel({ isGM: true, get: (k) => L.setting(k), t, packs: L.packs?.() ?? [], active: (id) => !!game.modules.get(id)?.active }), q, { t }); } catch { settings = []; }
+      try { settings = L.settingsSearch(L.settingsModel({ isGM: true, get: (k) => L.setting(k), t, teller: L.tellerPick?.() ?? null, packs: L.packs?.() ?? [], active: (id) => !!game.modules.get(id)?.active }), q, { t }); } catch { settings = []; }
       const more = L.findDoors(q, { has, settings, t });
       // Faces, places and factions first, then windows, things to do and settings, and at most three lore pages last (found live:
       // a word in many pages pushed the windows out of sight).

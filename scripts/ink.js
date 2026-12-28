@@ -393,7 +393,8 @@ globalThis.Lorekeeper ??= {};
           // A number box saves a number (0.84.0); an empty or wrong one is left as it was.
           if (input.type === "number" && !Number.isFinite(Number(input.value)) || (input.type === "number" && String(input.value).trim() === "")) return host.rerender?.();
           const value = input.type === "checkbox" ? !!input.checked : input.type === "number" ? Number(input.value) : input.type === "range" ? Number(input.value) : String(input.value ?? "");
-          await game.settings.set(L.ID, input.dataset.setting, value);
+          if (input.dataset.setting === "teller") await L.setTellerNow(value);
+          else await game.settings.set(L.ID, input.dataset.setting, value);
           // Drawn again so a setting off its default shows its dot and Reset (0.59.0).
           return host.rerender?.();
         }
@@ -463,9 +464,9 @@ globalThis.Lorekeeper ??= {};
         // 1.40.0: a row's ? opens its whole explanation under its short line, and shuts it again; nothing is saved.
         if (act === "settingHelp") { const full = btn.closest(".lk-set-words")?.querySelector(".lk-set-full"); if (full) { full.hidden = !full.hidden; btn.setAttribute("aria-expanded", String(!full.hidden)); } return null; }
         if (act === "settingsGroup") { host.setGroup(btn.dataset.group); host.setSettingsQuery?.(""); return host.rerender(); }
-        if (act === "settingsSection") { host.setSection?.(btn.dataset.section); host.setSettingsQuery?.(""); return host.rerender(); }
-        // A heading found by its name (0.178.0): its group opens on it.
-        if (act === "settingsGo" && btn.dataset.heading) host.setLitHeading?.(btn.dataset.heading);
+        if (act === "settingsTools") { host.setTools?.(); host.setSettingsQuery?.(""); return host.rerender(); }
+        // 1.87.0: every line the voices can say, a press from the page's short list; what the search finds of the desk opens there too.
+        if (act === "voiceDesk" || (act === "settingsGo" && btn.dataset.desk)) { host.openDesk?.(btn.dataset.desk ?? "read"); host.setSettingsQuery?.(""); return host.rerender(); }
         if (act === "settingsGo") { host.setGroup(btn.dataset.group); host.setSettingsQuery?.(""); host.setLit?.(btn.dataset.key ?? null); return host.rerender(); }
         if (act === "inkTarget") { host.setWho(btn.dataset.target); return host.rerender(); }
         if (act === "inkPlace") { host.setPlace?.(btn.dataset.place); return host.rerender(); }

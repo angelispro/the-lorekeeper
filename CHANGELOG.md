@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.87.0 (public beta)
+
+From 1.76.0, a reload is enough. Everything you had set stays as you set it.
+
+- **Settings on short pages.** Seven pages down one side, with the choices most tables change in view and the rest behind Show more. A setting you changed says "yours", with Reset beside it. Find a setting looks through every page.
+- **Who tells the reads?** One choice at the top of Voices and tells: your campaign's voice, any voice in your library, or plain words. The front page now names the voice you chose.
+- **Prep with your prep.** Lore folders, factions, names and the cast moved out of Settings to Before.
+- **Simpler controls.** On and off is a switch, and short choices stand side by side, for players too.
+
 ## 1.86.1 (public beta)
 
 From 1.76.0, a reload is enough.
