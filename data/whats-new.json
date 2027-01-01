@@ -2,6 +2,15 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.87.1",
+      "items": [
+        {
+          "id": "typed-commands",
+          "text": "Lorekeeper's commands, such as /web and /card, work again when typed in the chat box on Foundry 14. The D&D system now answers /check itself, so the check of what was told is /lorecheck."
+        }
+      ]
+    },
+    {
       "version": "1.87.0",
       "items": [
         {

@@ -43,7 +43,8 @@ globalThis.Lorekeeper ??= {};
     { name: "notes", gm: true, help: "LOREKEEPER.Help.notes" },
     // 0.191.0 (the table's lore kept): a fact said aloud, kept as told; the check of what was told.
     { name: "canon", gm: true, help: "LOREKEEPER.Help.canon" },
-    { name: "check", gm: true, help: "LOREKEEPER.Help.check" }
+    // 1.87.1: dnd5e 6 answers /check itself, so this is /lorecheck; /check still works where the system leaves it.
+    { name: "lorecheck", gm: true, help: "LOREKEEPER.Help.check" }
   ]);
 
   /**
@@ -63,7 +64,7 @@ globalThis.Lorekeeper ??= {};
   L.matchCommand = (text) => {
     const m = /^\/([a-z]+)\b\s*(.*)$/i.exec(String(text ?? "").trim());
     if (!m) return null;
-    const name = m[1].toLowerCase();
+    const typed = m[1].toLowerCase(), name = typed === "check" ? "lorecheck" : typed;
     return L.COMMANDS.some((c) => c.name === name) ? { name, rest: m[2].trim() } : null;
   };
 

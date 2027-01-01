@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.87.1 (public beta)
+
+From 1.76.0, a reload is enough.
+
+- **Typing Lorekeeper's commands, such as /web and /card, in chat works again on Foundry 14.** Its chat box hands the line over with formatting round it, so the command was not recognised.
+- **`/lorecheck` opens the check of what was told.** The D&D system on Foundry 14 answers `/check` itself, so the old name no longer reached Lorekeeper.
+
 ## 1.87.0 (public beta)
 
 From 1.76.0, a reload is enough. Everything you had set stays as you set it.

@@ -97,7 +97,7 @@ globalThis.Lorekeeper ??= {};
       case "ties": L.openPartyTies?.(); break;
       case "spoilers": L.openSpoilerCheck?.(); break;
       case "canon": { const c = L.parseCanon(text); if (c) run(L.sayCanon(c)); else ui.notifications?.info?.(game.i18n.localize("LOREKEEPER.Canon.Usage")); break; }
-      case "check": L.openLoreCheck?.(); break;
+      case "lorecheck": L.openLoreCheck?.(); break;
       case "notes": run(L.readNotesDialog()); break;
       case "recap": run(L.postRecap()); break;
       case "ask": { const ask = L.parseAsk(text); if (ask) run(L.askAround(ask)); else ui.notifications?.info?.(game.i18n.localize("LOREKEEPER.Ask.Usage")); break; }
@@ -368,7 +368,14 @@ globalThis.Lorekeeper ??= {};
   for (const hook of ["renderActorSheetV2", "renderActorSheet"]) Hooks.on(hook, (app) => { try { L.dossierForSheet?.(app); } catch (err) { console.warn(`${L.ID} | dossier`, err); } });
   for (const hook of ["closeActorSheetV2", "closeActorSheet"]) Hooks.on(hook, (app) => L.closeDossierFor?.(app));
   // /web opens The Web; a player with the setting off is told so.
-  Hooks.on("chatMessage", (log, text) => L.onChatCommand(text));
+  /** What was typed in chat, as plain text. Foundry 14 hands the line over as HTML ("<p>/items</p>"), Foundry 13 as typed. */
+  const plainChat = (text) => {
+    const s = String(text ?? "");
+    if (!/^\s*<p[\s>]/i.test(s)) return s.trim();
+    return s.replace(/<br\b[^>]*>|<\/p>\s*<p\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;|\u00a0/g, " ")
+      .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").trim();
+  };
+  Hooks.on("chatMessage", (log, text) => L.onChatCommand(plainChat(text)));
   // 1.67.0: one list of what follows the record, so a GM who reads the vault again after another GM saved redraws the same.
   L.onRecordChanged = () => { L.syncFactionPagesSoon?.(); L.refreshWeb?.(); L.refreshDossiers?.(); L.refreshTimeline?.(); L.refreshGallery?.(); L.refreshWhoKnows?.(); L.refreshTokenMarks?.(); L.refreshNight?.(); L.refreshBoard?.(); L.refreshMap?.(); L.refreshCorks?.(); L.refreshAskTray?.(); L.refreshPartyCount?.(); L.refreshTracker?.(); L.syncMaskedTokensSoon?.(); };
   // The record changed: an open web follows it.
