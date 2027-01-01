@@ -756,7 +756,16 @@ globalThis.Lorekeeper ??= {};
   // like, plus its own Check Cover, Underwater, Fall and Squeeze. They are not what makes this creature dangerous.
   const UNIVERSAL = new Set(["readyAction", "readySpell", "underwater", "fall", "search", "checkCover", "disengage", "grapple", "stabilize", "hide", "help", "dash", "dodge", "shove", "squeeze", "influence", "study", "utilize", "magic"]);
   // 1.86.1: or its one item that opens a list of them all, named Generic Actions, "Generic Actions (2014)" in its compendium.
-  L.isUniversalAction = (item) => { const id = item?.flags?.["chris-premades"]?.info?.identifier; return UNIVERSAL.has(id) || id === "genericActions" || /^generic actions\b/i.test(String(item?.name ?? "").trim()); };
+  // 1.87.2: CPR 2 (Foundry 14) marks them through CAT (flags.cat.automation) and names them by system.identifier, kebab-case,
+  // with a few more of its own (Jump, Knock Out, Hold Breath).
+  const kebab = (key) => key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  const UNIVERSAL_CAT = new Set([...[...UNIVERSAL].map(kebab), "generic-actions", "jump", "knock-out", "hold-breath", "healing-surge", "ready"]);
+  const fromCprTwo = (item) => !!item?.flags?.cat?.automation?.source || /^Compendium\.chris-premades\.(CPRMisc|cpr-)/.test(String(item?._stats?.compendiumSource ?? ""));
+  L.isUniversalAction = (item) => {
+    const id = item?.flags?.["chris-premades"]?.info?.identifier;
+    if (UNIVERSAL.has(id) || id === "genericActions" || /^generic actions\b/i.test(String(item?.name ?? "").trim())) return true;
+    return fromCprTwo(item) && UNIVERSAL_CAT.has(String(item?.system?.identifier ?? ""));
+  };
   /**
    * 1.73.2: a sheet's name as a teller would say it: "Acid Spit (Recharge 4-6)" is Acid Spit, "Longsword +1" is a Longsword,
    * "Magic Weapons." has no stop of its own. A name that is nothing else is left as it was.

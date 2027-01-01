@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.87.2 (public beta)
+
+From 1.76.0, a reload is enough.
+
+- **Chris's Premades 2's actions are not read as a creature's gifts.** On Foundry 14 it gives every token Dash, Hide, Grapple, Check Cover and the rest through CAT, named the new way; Size Up now leaves them out as it did with Chris's Premades 1.
+
 ## 1.87.1 (public beta)
 
 From 1.76.0, a reload is enough.

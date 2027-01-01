@@ -2,6 +2,15 @@
   "floor": "0.48.0",
   "versions": [
     {
+      "version": "1.87.2",
+      "items": [
+        {
+          "id": "cpr2-actions",
+          "text": "With Chris's Premades 2 on Foundry 14, the actions it gives every creature (Dash, Hide, Grapple, Check Cover and the rest) no longer show in Size Up as the creature's own gifts."
+        }
+      ]
+    },
+    {
       "version": "1.87.1",
       "items": [
         {
